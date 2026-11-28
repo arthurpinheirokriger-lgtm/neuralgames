@@ -1,0 +1,26 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { PROTOCOLO, TOOLS } from "@/mcp/schema";
+
+export const Route = createFileRoute("/protocolo")({ component: Protocolo });
+
+function Protocolo() {
+  return (
+    <main className="mcp-doc">
+      <p><a href="/">Voltar à mesa</a></p>
+      <h1>neuralGAmes {PROTOCOLO}</h1>
+      <p>Protocolo para uma IA criar o jogo. O documento vai em <code>params.jogo</code> e volta em <code>structuredContent.jogo</code>.</p>
+      <ol>
+        <li><code>POST /api/mcp</code> com <code>initialize</code>, <code>tools/list</code> ou <code>tools/call</code>.</li>
+        <li><code>projeto.salvar</code> devolve um id. Outra IA chama <code>projeto.abrir</code>.</li>
+        <li>A pessoa abre o jogo na biblioteca. O motor é o mesmo da prévia.</li>
+        <li>O SDK está em <a href="/sdk/neuralgames.js">/sdk/neuralgames.js</a>.</li>
+      </ol>
+      <h2>Ferramentas</h2>
+      <ul>
+        {TOOLS.map((tool) => (
+          <li key={tool.name}><code>{tool.name}</code> — {tool.description}</li>
+        ))}
+      </ul>
+    </main>
+  );
+}

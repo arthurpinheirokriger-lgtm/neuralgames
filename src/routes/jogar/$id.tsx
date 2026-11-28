@@ -1,0 +1,44 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Palco } from "@/mcp/Palco";
+import { sanitizeJogo, type Jogo } from "@/mcp/document";
+import { jogoPronto } from "@/mcp/prontos";
+
+export const Route = createFileRoute("/jogar/$id")({ component: Jogar });
+
+function Jogar() {
+  const { id } = Route.useParams();
+  const incluso = jogoPronto(id);
+  const [jogo, setJogo] = useState<Jogo | null>(incluso);
+  const [erro, setErro] = useState("");
+  useEffect(() => {
+    if (incluso) return;
+    let vivo = true;
+    fetch(`/api/projetos/${id}`)
+      .then(async (resposta) => {
+        if (!resposta.ok) throw new Error("nao");
+        const data = (await resposta.json()) as { jogo?: unknown; nome?: string };
+        const documento = sanitizeJogo(data.jogo);
+        if (!vivo) return;
+        if (!documento) setErro("Documento inválido.");
+        else setJogo(documento);
+      })
+      .catch(() => {
+        if (vivo) setErro("Projeto não encontrado.");
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [id]);
+  return (
+    <main className="mcp-jogar">
+      <p className="mcp-jogar-nota">
+        <a href="/biblioteca">Biblioteca</a>
+        <strong>{jogo?.titulo || id}</strong>
+        <span>{jogo?.dimensao === "3d" ? "3D" : "2D"}</span>
+      </p>
+      {erro ? <p className="mcp-jogar-nota">{erro}</p> : null}
+      {jogo ? <Palco jogo={jogo} /> : null}
+    </main>
+  );
+}

@@ -1,0 +1,2565 @@
+# Assets ausentes
+
+O documento de origem diz que binário não entra no texto e lista 2458 caminhos em `public/`. Nenhum desses bytes veio junto. Este arquivo só registra o que falta. Nenhum arquivo foi inventado para preencher a lista.
+
+- Total listado na origem: 2458
+- Binários pela extensão (glb, png, ogg, bin, wav, jpg): 2379
+- Também ausentes, embora o conteúdo seja texto ou descritor (svg, css, txt, js, gltf): 79
+
+A prévia desenha com cor e forma mesmo sem estes arquivos. Modelo, sprite, música e som só aparecem quando o arquivo correspondente existir em `public/`.
+
+## `public/__grok/` (8)
+
+Chrome da página de instalação PWA. `src/routes/__root.tsx` aponta o apple-touch-icon para `icon-180.png`. A página de instalação referencia `styles.css` e os SVG/PNG de homescreen.
+
+- `public/__grok/icon-180.png` — imagem
+- `public/__grok/install/assets/homescreen/glass-puzzle.svg` — vetor
+- `public/__grok/install/assets/homescreen/glass-share.svg` — vetor
+- `public/__grok/install/assets/homescreen/logo-grok.svg` — vetor
+- `public/__grok/install/assets/homescreen/ob-ipad.png` — imagem
+- `public/__grok/install/assets/homescreen/ob-phone.png` — imagem
+- `public/__grok/install/assets/homescreen/plus.svg` — vetor
+- `public/__grok/install/styles.css` — folha de estilo da página de instalação
+
+## `public/assets/cc0/barco/` (46)
+
+Pacote visual CC0 (em geral Kenney) de barcos, navios e objetos náuticos. O catálogo em `src/mcp/catalog.ts` aponta ids para arquivos em `public/assets/cc0`.
+
+- `public/assets/cc0/barco/arrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/arrow_standing.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_fan.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_fishing_small.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_house_a.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_house_b.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_house_c.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_house_d.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_row_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_row_small.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_sail_a.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_sail_b.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_speed_a.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_speed_b.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_speed_c.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_speed_d.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_speed_e.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_speed_f.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_speed_g.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_speed_h.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_speed_i.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_speed_j.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_tow_a.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_tow_b.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_tug_a.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_tug_b.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/boat_tug_c.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/buoy.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/buoy_flag.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/cargo_container_a.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/cargo_container_b.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/cargo_container_c.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/cargo_pile_a.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/cargo_pile_b.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/gate.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/gate_finish.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/ramp.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/ramp_wide.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/ship_cargo_a.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/ship_cargo_b.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/ship_cargo_c.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/ship_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/ship_ocean_liner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/ship_ocean_liner_small.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/ship_small.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/barco/ship_small_ghost.glb` — modelo 3D (glTF binário)
+
+## `public/assets/cc0/bloco/` (18)
+
+Pacote visual CC0 de personagens em bloco.
+
+- `public/assets/cc0/bloco/character_a.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/bloco/character_b.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/bloco/character_c.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/bloco/character_d.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/bloco/character_e.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/bloco/character_f.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/bloco/character_g.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/bloco/character_h.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/bloco/character_i.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/bloco/character_j.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/bloco/character_k.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/bloco/character_l.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/bloco/character_m.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/bloco/character_n.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/bloco/character_o.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/bloco/character_p.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/bloco/character_q.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/bloco/character_r.glb` — modelo 3D (glTF binário)
+
+## `public/assets/cc0/carro/` (50)
+
+Pacote visual CC0 de carros, caminhões e peças de veículo.
+
+- `public/assets/cc0/carro/ambulance.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/box.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/cone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/cone_flat.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/debris_bolt.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/debris_bumper.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/debris_door.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/debris_door_window.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/debris_drivetrain.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/debris_drivetrain_axle.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/debris_nut.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/debris_plate_a.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/debris_plate_b.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/debris_plate_small_a.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/debris_plate_small_b.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/debris_spoiler_a.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/debris_spoiler_b.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/debris_tire.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/delivery.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/delivery_flat.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/firetruck.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/garbage_truck.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/hatchback_sports.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/kart_oobi.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/kart_oodi.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/kart_ooli.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/kart_oopi.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/kart_oozi.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/police.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/race.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/race_future.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/sedan.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/sedan_sports.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/suv.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/suv_luxury.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/taxi.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/tractor.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/tractor_police.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/tractor_shovel.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/truck.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/truck_flat.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/van.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/wheel_dark.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/wheel_default.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/wheel_racing.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/wheel_tractor_back.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/wheel_tractor_dark_back.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/wheel_tractor_dark_front.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/wheel_tractor_front.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/carro/wheel_truck.glb` — modelo 3D (glTF binário)
+
+## `public/assets/cc0/cemiterio/` (91)
+
+Pacote visual CC0 de cemitério (túmulos, criptas, personagens).
+
+- `public/assets/cc0/cemiterio/altar_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/altar_wood.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/bench.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/bench_damaged.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/border_pillar.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/brick_wall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/brick_wall_curve.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/brick_wall_curve_small.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/brick_wall_end.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/candle.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/candle_multiple.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/character_ghost.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/character_keeper.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/character_skeleton.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/character_vampire.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/character_zombie.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/coffin.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/coffin_old.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/column_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/cross.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/cross_column.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/cross_wood.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/crypt.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/crypt_a.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/crypt_b.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/crypt_door.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/crypt_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/crypt_large_door.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/crypt_large_roof.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/crypt_small.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/crypt_small_roof.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/debris.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/debris_wood.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/detail_bowl.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/detail_chalice.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/detail_plate.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/fence.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/fence_damaged.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/fence_gate.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/fire_basket.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/grave.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/grave_border.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/gravestone_bevel.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/gravestone_broken.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/gravestone_cross.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/gravestone_cross_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/gravestone_debris.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/gravestone_decorative.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/gravestone_roof.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/gravestone_round.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/gravestone_wide.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/hay_bale.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/hay_bale_bundled.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/iron_fence.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/iron_fence_bar.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/iron_fence_border.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/iron_fence_border_column.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/iron_fence_border_curve.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/iron_fence_border_gate.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/iron_fence_curve.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/iron_fence_damaged.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/lantern_candle.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/lantern_glass.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/lightpost_all.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/lightpost_double.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/lightpost_single.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/pillar_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/pillar_obelisk.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/pillar_small.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/pillar_square.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/pine.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/pine_crooked.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/pine_fall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/pine_fall_crooked.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/pumpkin.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/pumpkin_carved.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/pumpkin_tall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/pumpkin_tall_carved.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/road.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/rocks.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/rocks_tall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/shovel.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/shovel_dirt.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/stone_wall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/stone_wall_column.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/stone_wall_curve.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/stone_wall_damaged.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/trunk.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/trunk_long.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/urn_round.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cemiterio/urn_square.glb` — modelo 3D (glTF binário)
+
+## `public/assets/cc0/cidade/` (40)
+
+Pacote visual CC0 de prédios e objetos de cidade.
+
+- `public/assets/cc0/cidade/building_type_a.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/building_type_b.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/building_type_c.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/building_type_d.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/building_type_e.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/building_type_f.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/building_type_g.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/building_type_h.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/building_type_i.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/building_type_j.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/building_type_k.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/building_type_l.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/building_type_m.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/building_type_n.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/building_type_o.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/building_type_p.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/building_type_q.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/building_type_r.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/building_type_s.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/building_type_t.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/building_type_u.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/driveway_long.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/driveway_short.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/fence.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/fence_1x2.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/fence_1x3.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/fence_1x4.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/fence_2x2.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/fence_2x3.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/fence_3x2.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/fence_3x3.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/fence_low.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/path_long.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/path_short.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/path_stones_long.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/path_stones_messy.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/path_stones_short.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/planter.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/tree_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/cidade/tree_small.glb` — modelo 3D (glTF binário)
+
+## `public/assets/cc0/comercial/` (41)
+
+Pacote visual CC0 de lojas e objetos comerciais.
+
+- `public/assets/cc0/comercial/building_a.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/building_b.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/building_c.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/building_d.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/building_e.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/building_f.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/building_g.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/building_h.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/building_i.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/building_j.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/building_k.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/building_l.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/building_m.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/building_n.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/building_skyscraper_a.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/building_skyscraper_b.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/building_skyscraper_c.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/building_skyscraper_d.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/building_skyscraper_e.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/detail_awning.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/detail_awning_wide.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/detail_overhang.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/detail_overhang_wide.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/detail_parasol_a.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/detail_parasol_b.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/low_detail_building_a.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/low_detail_building_b.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/low_detail_building_c.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/low_detail_building_d.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/low_detail_building_e.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/low_detail_building_f.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/low_detail_building_g.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/low_detail_building_h.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/low_detail_building_i.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/low_detail_building_j.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/low_detail_building_k.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/low_detail_building_l.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/low_detail_building_m.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/low_detail_building_n.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/low_detail_building_wide_a.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comercial/low_detail_building_wide_b.glb` — modelo 3D (glTF binário)
+
+## `public/assets/cc0/comida/` (200)
+
+Pacote visual CC0 de comidas.
+
+- `public/assets/cc0/comida/apple.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/applehalf.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/avocado.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/avocadohalf.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/bacon.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/baconraw.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/bag.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/bagflat.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/banana.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/barrel.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/beet.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/bottleketchup.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/bottlemusterd.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/bottleoil.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/bowl.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/bowlbroth.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/bowlcereal.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/bowlsoup.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/bread.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/broccoli.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/burger.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/burgercheese.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/burgercheesedouble.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/burgerdouble.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cabbage.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cake.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cakebirthday.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cakeslicer.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/can.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/candybar.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/candybarwrapper.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/canopen.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cansmall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/carrot.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/carton.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cartonsmall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cauliflower.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/celerystick.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cheese.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cheesecut.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cheeseslicer.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cherries.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/chinese.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/chocolate.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/chocolatewrapper.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/chopstick.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/chopstickfancy.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cocktail.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/coconut.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/coconuthalf.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cookie.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cookiechocolate.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cookingfork.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cookingknife.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cookingknifechopping.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cookingspatula.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cookingspoon.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/corn.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/corndog.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/croissant.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cup.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cupcake.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cupsaucer.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cuptea.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cupthea.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cuttingboard.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cuttingboardjapanese.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/cuttingboardround.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/dimsum.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/donut.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/donutchocolate.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/donutsprinkles.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/egg.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/eggcooked.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/eggcup.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/egghalf.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/eggplant.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/fish.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/fishbones.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/frappe.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/fries.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/friesempty.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/frikandelspeciaal.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/fryingpan.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/fryingpanlid.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/gingerbread.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/gingerbreadcutter.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/glass.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/glasswine.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/grapes.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/honey.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/hotdog.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/hotdograw.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/icecream.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/icecreamcone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/icecreamcup.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/icecreamscoop.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/icecreamscoopmint.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/knifeblock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/leek.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/lemon.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/lemonhalf.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/loaf.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/loafbaguette.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/loafround.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/lollypop.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/makiroe.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/makisalmon.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/makivegetable.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/meatcooked.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/meatpatty.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/meatraw.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/meatribs.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/meatsausage.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/meattenderizer.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/mincemeatpie.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/mortar.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/mortarpestle.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/muffin.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/mug.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/mushroom.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/mushroomhalf.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/mussel.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/musselopen.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/onion.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/onionhalf.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/orange.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/pan.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/pancakes.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/panstew.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/paprika.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/paprikaslice.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/peanutbutter.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/pear.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/pearhalf.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/pepper.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/peppermill.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/pie.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/pineapple.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/pizza.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/pizzabox.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/pizzacutter.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/plate.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/platebroken.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/platedeep.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/platedinner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/platerectangle.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/platesauerkraut.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/popsicle.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/popsiclechocolate.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/popsiclestick.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/pot.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/potlid.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/potstew.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/potstewlid.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/pudding.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/pumpkin.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/pumpkinbasic.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/radish.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/riceball.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/rollingpin.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/salad.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/sandwich.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/sausage.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/sausagehalf.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/shakerpepper.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/shakersalt.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/skewer.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/skewervegetables.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/soda.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/sodabottle.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/sodacan.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/sodacancrushed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/sodaglass.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/soy.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/steamer.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/strawberry.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/styrofoam.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/styrofoamdinner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/sub.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/sundae.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/sushiegg.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/sushisalmon.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/taco.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/tajine.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/tajinelid.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/tomato.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/tomatoslice.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/turkey.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/utensilfork.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/utensilknife.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/utensilspoon.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/waffle.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/watermelon.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/whippedcream.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/whisk.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/wholeham.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/wholerham.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/winered.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/comida/winewhite.glb` — modelo 3D (glTF binário)
+
+## `public/assets/cc0/corrida/` (145)
+
+Pacote visual CC0 de pista e corrida.
+
+- `public/assets/cc0/corrida/barrierred.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/barrierred.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/barrierwall.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/barrierwall.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/barrierwhite.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/barrierwhite.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/billboard.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/billboard.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/billboardlow.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/billboardlow.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/billboardlower.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/billboardlower.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/checkers.png` — imagem
+- `public/assets/cc0/corrida/fencecurved.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/fencecurved.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/fencestraight.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/fencestraight.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/flagcheckers.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/flagcheckers.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/flagcheckerssmall.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/flagcheckerssmall.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/flaggreen.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/flaggreen.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/flagred.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/flagred.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/flagtankco.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/flagtankco.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/grandstand.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/grandstand.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/grandstandcovered.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/grandstandcovered.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/grass.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/grass.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/lightcolored.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/lightcolored.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/lightred.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/lightred.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/lightreddouble.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/lightreddouble.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/net.png` — imagem
+- `public/assets/cc0/corrida/overhead.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/overhead.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/overheadlights.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/overheadlights.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/overheadround.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/overheadround.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/overheadroundcolored.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/overheadroundcolored.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/pitsgarage.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/pitsgarage.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/pitsgaragecorner.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/pitsgaragecorner.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/pitsoffice.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/pitsoffice.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/pitsofficecorner.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/pitsofficecorner.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/pylon.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/pylon.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/radarequipment.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/radarequipment.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/rail.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/rail.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/ramp.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/ramp.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadbump.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadbump.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadcornerlarge.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadcornerlarge.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadcornerlargeborder.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadcornerlargeborder.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadcornerlargeborderinner.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadcornerlargeborderinner.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadcornerlarger.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadcornerlarger.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadcornerlargerborder.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadcornerlargerborder.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadcornerlargerborderinner.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadcornerlargerborderinner.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadcornersmall.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadcornersmall.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadcornersmallborder.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadcornersmallborder.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadcornersmallsquare.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadcornersmallsquare.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadcurved.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadcurved.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadend.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadend.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadhalfcircle.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadhalfcircle.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadhalfcircleborder.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadhalfcircleborder.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadpitentry.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadpitentry.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadpitgarage.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadpitgarage.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadpitstraight.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadpitstraight.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadpitstraightlong.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadpitstraightlong.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadramp.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadramp.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadramplong.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadramplong.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadramplongcurved.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadramplongcurved.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadramplongcurvedwall.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadramplongcurvedwall.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadramplongwall.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadramplongwall.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadrampwall.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadrampwall.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadsplit.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadsplit.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadstart.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadstart.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadstartpositions.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadstartpositions.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadstraight.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadstraight.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadstraightarrow.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadstraightarrow.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadstraightbridge.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadstraightbridge.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadstraightbridgemid.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadstraightbridgemid.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadstraightbridgestart.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadstraightbridgestart.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadstraightlong.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadstraightlong.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/roadstraightskew.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/roadstraightskew.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/tankcobanner.png` — imagem
+- `public/assets/cc0/corrida/tent.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/tent.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/tentclosed.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/tentclosed.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/tentclosedlong.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/tentclosedlong.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/tentlong.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/tentlong.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/treelarge.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/treelarge.gltf` — descritor glTF do modelo 3D
+- `public/assets/cc0/corrida/treesmall.bin` — buffer binário do modelo glTF
+- `public/assets/cc0/corrida/treesmall.gltf` — descritor glTF do modelo 3D
+
+## `public/assets/cc0/espaco/` (153)
+
+Pacote visual CC0 de espaço (foguetes, naves, cenário).
+
+- `public/assets/cc0/espaco/alien.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/astronauta.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/astronautb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/barrel.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/barrels.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/barrels_rail.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/bones.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/chimney.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/chimney_detailed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/corridor.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/corridor_corner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/corridor_cornerround.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/corridor_cornerroundwindow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/corridor_cross.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/corridor_detailed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/corridor_end.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/corridor_open.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/corridor_roof.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/corridor_split.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/corridor_wall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/corridor_wallcorner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/corridor_window.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/corridor_windowclosed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/craft_cargoa.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/craft_cargob.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/craft_miner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/craft_racer.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/craft_speedera.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/craft_speederb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/craft_speederc.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/craft_speederd.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/crater.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/craterlarge.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/desk_chair.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/desk_chairarms.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/desk_chairstool.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/desk_computer.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/desk_computercorner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/desk_computerscreen.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/gate_complex.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/gate_simple.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/hangar_largea.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/hangar_largeb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/hangar_rounda.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/hangar_roundb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/hangar_roundglass.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/hangar_smalla.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/hangar_smallb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/machine_barrel.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/machine_barrellarge.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/machine_generator.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/machine_generatorlarge.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/machine_wireless.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/machine_wirelesscable.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/meteor.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/meteor_detailed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/meteor_half.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/monorail_trackcornerlarge.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/monorail_trackcornersmall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/monorail_trackslope.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/monorail_trackstraight.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/monorail_tracksupport.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/monorail_tracksupportcorner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/monorail_trainbox.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/monorail_traincargo.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/monorail_trainend.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/monorail_trainflat.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/monorail_trainfront.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/monorail_trainpassenger.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/pipe_corner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/pipe_cornerdiagonal.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/pipe_cornerround.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/pipe_cornerroundlarge.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/pipe_cross.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/pipe_end.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/pipe_entrance.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/pipe_open.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/pipe_ramplarge.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/pipe_rampsmall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/pipe_ring.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/pipe_ringhigh.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/pipe_ringhighend.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/pipe_ringsupport.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/pipe_split.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/pipe_straight.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/pipe_supporthigh.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/pipe_supportlow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/platform_center.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/platform_corner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/platform_corneropen.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/platform_cornerround.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/platform_end.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/platform_high.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/platform_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/platform_long.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/platform_low.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/platform_side.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/platform_small.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/platform_smalldiagonal.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/platform_straight.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rail.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rail_corner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rail_end.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rail_middle.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rock_crystals.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rock_crystalslargea.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rock_crystalslargeb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rock_largea.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rock_largeb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rocket_basea.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rocket_baseb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rocket_finsa.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rocket_finsb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rocket_fuela.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rocket_fuelb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rocket_sidesa.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rocket_sidesb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rocket_topa.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rocket_topb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rocks_smalla.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rocks_smallb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/rover.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/satellitedish.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/satellitedish_detailed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/satellitedish_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/stairs.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/stairs_corner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/stairs_short.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/structure.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/structure_closed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/structure_detailed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/structure_diagonal.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/supports_high.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/supports_low.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/terrain.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/terrain_ramp.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/terrain_ramplarge.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/terrain_ramplarge_detailed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/terrain_roadcorner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/terrain_roadcross.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/terrain_roadend.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/terrain_roadsplit.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/terrain_roadstraight.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/terrain_side.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/terrain_sidecliff.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/terrain_sidecorner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/terrain_sidecornerinner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/terrain_sideend.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/turret_double.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/turret_single.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/weapon_gun.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/espaco/weapon_rifle.glb` — modelo 3D (glTF binário)
+
+## `public/assets/cc0/natureza/` (329)
+
+Pacote visual CC0 de natureza (árvores, rochas, plantas).
+
+- `public/assets/cc0/natureza/bed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/bed_floor.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/bridge_center_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/bridge_center_stoneround.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/bridge_center_wood.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/bridge_center_woodround.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/bridge_side_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/bridge_side_stoneround.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/bridge_side_wood.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/bridge_side_woodround.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/bridge_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/bridge_stonenarrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/bridge_stoneround.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/bridge_stoneroundnarrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/bridge_wood.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/bridge_woodnarrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/bridge_woodround.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/bridge_woodroundnarrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cactus_short.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cactus_tall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/campfire_bricks.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/campfire_logs.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/campfire_planks.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/campfire_stones.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/canoe.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/canoe_paddle.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_block_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_block_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_blockcave_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_blockcave_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_blockdiagonal_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_blockdiagonal_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_blockhalf_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_blockhalf_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_blockquarter_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_blockquarter_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_blockslope_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_blockslope_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_blockslopehalfwalls_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_blockslopehalfwalls_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_blockslopewalls_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_blockslopewalls_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_cave_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_cave_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_corner_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_corner_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_cornerinner_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_cornerinner_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_cornerinnerlarge_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_cornerinnerlarge_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_cornerinnertop_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_cornerinnertop_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_cornerlarge_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_cornerlarge_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_cornertop_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_cornertop_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_diagonal_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_diagonal_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_half_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_half_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_halfcorner_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_halfcorner_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_halfcornerinner_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_halfcornerinner_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_large_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_large_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_steps_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_steps_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_stepscorner_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_stepscorner_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_stepscornerinner_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_stepscornerinner_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_top_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_top_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_topdiagonal_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_topdiagonal_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_waterfall_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_waterfall_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_waterfalltop_rock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/cliff_waterfalltop_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/crop_carrot.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/crop_melon.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/crop_pumpkin.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/crop_turnip.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/crops_bamboostagea.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/crops_bamboostageb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/crops_cornstagea.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/crops_cornstageb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/crops_cornstagec.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/crops_cornstaged.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/crops_dirtdoublerow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/crops_dirtdoublerowcorner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/crops_dirtdoublerowend.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/crops_dirtrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/crops_dirtrowcorner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/crops_dirtrowend.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/crops_dirtsingle.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/crops_leafsstagea.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/crops_leafsstageb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/crops_wheatstagea.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/crops_wheatstageb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/fence_bend.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/fence_bendcenter.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/fence_corner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/fence_gate.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/fence_planks.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/fence_planksdouble.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/fence_simple.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/fence_simplecenter.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/fence_simplediagonal.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/fence_simplediagonalcenter.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/fence_simplehigh.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/fence_simplelow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/flower_purplea.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/flower_purpleb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/flower_purplec.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/flower_reda.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/flower_redb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/flower_redc.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/flower_yellowa.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/flower_yellowb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/flower_yellowc.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/grass.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/grass_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/grass_leafs.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/grass_leafslarge.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_grass.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_pathbend.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_pathbendbank.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_pathcorner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_pathcornersmall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_pathcross.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_pathend.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_pathendclosed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_pathopen.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_pathrocks.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_pathside.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_pathsideopen.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_pathsplit.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_pathstraight.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_pathtile.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_riverbend.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_riverbendbank.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_rivercorner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_rivercornersmall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_rivercross.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_riverend.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_riverendclosed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_riveropen.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_riverrocks.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_riverside.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_riversideopen.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_riversplit.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_riverstraight.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/ground_rivertile.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/hanging_moss.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/lily_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/lily_small.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/log.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/log_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/log_stack.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/log_stacklarge.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/mushroom_red.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/mushroom_redgroup.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/mushroom_redtall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/mushroom_tan.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/mushroom_tangroup.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/mushroom_tantall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/path_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/path_stonecircle.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/path_stonecorner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/path_stoneend.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/path_wood.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/path_woodcorner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/path_woodend.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/plant_bush.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/plant_bushdetailed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/plant_bushlarge.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/plant_bushlargetriangle.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/plant_bushsmall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/plant_bushtriangle.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/plant_flatshort.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/plant_flattall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/platform_beach.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/platform_grass.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/platform_stone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/pot_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/pot_small.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_largea.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_largeb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_largec.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_larged.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_largee.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_largef.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_smalla.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_smallb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_smallc.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_smalld.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_smalle.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_smallf.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_smallflata.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_smallflatb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_smallflatc.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_smallg.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_smallh.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_smalli.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_smalltopa.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_smalltopb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_talla.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_tallb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_tallc.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_talld.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_talle.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_tallf.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_tallg.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_tallh.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_talli.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/rock_tallj.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/sign.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/statue_block.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/statue_column.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/statue_columndamaged.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/statue_head.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/statue_obelisk.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/statue_ring.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_largea.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_largeb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_largec.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_larged.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_largee.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_largef.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_smalla.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_smallb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_smallc.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_smalld.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_smalle.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_smallf.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_smallflata.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_smallflatb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_smallflatc.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_smallg.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_smallh.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_smalli.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_smalltopa.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_smalltopb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_talla.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_tallb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_tallc.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_talld.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_talle.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_tallf.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_tallg.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_tallh.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_talli.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stone_tallj.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stump_old.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stump_oldtall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stump_round.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stump_rounddetailed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stump_square.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stump_squaredetailed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/stump_squaredetailedwide.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tent_detailedclosed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tent_detailedopen.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tent_smallclosed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tent_smallopen.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_blocks.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_blocks_dark.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_blocks_fall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_cone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_cone_dark.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_cone_fall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_default.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_default_dark.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_default_fall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_detailed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_detailed_dark.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_detailed_fall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_fat.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_fat_darkh.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_fat_fall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_oak.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_oak_dark.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_oak_fall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_palm.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_palmbend.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_palmdetailedshort.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_palmdetailedtall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_palmshort.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_palmtall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pinedefaulta.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pinedefaultb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pinegrounda.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pinegroundb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pinerounda.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pineroundb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pineroundc.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pineroundd.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pinerounde.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pineroundf.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pinesmalla.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pinesmallb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pinesmallc.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pinesmalld.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pinetalla.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pinetalla_detailed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pinetallb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pinetallb_detailed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pinetallc.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pinetallc_detailed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pinetalld.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_pinetalld_detailed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_plateau.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_plateau_dark.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_plateau_fall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_simple.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_simple_dark.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_simple_fall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_small.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_small_dark.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_small_fall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_tall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_tall_dark.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_tall_fall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_thin.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_thin_dark.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/natureza/tree_thin_fall.glb` — modelo 3D (glTF binário)
+
+## `public/assets/cc0/novo/` (433)
+
+Pacote visual CC0 de sprites e blocos 2D (personagens, moedas, portas, chão). Vários atalhos de `src/mcp/assets.ts` caem aqui.
+
+- `public/assets/cc0/novo/background_clouds.png` — imagem
+- `public/assets/cc0/novo/background_color_desert.png` — imagem
+- `public/assets/cc0/novo/background_color_hills.png` — imagem
+- `public/assets/cc0/novo/background_color_mushrooms.png` — imagem
+- `public/assets/cc0/novo/background_color_trees.png` — imagem
+- `public/assets/cc0/novo/background_fade_desert.png` — imagem
+- `public/assets/cc0/novo/background_fade_hills.png` — imagem
+- `public/assets/cc0/novo/background_fade_mushrooms.png` — imagem
+- `public/assets/cc0/novo/background_fade_trees.png` — imagem
+- `public/assets/cc0/novo/background_solid_cloud.png` — imagem
+- `public/assets/cc0/novo/background_solid_dirt.png` — imagem
+- `public/assets/cc0/novo/background_solid_grass.png` — imagem
+- `public/assets/cc0/novo/background_solid_sand.png` — imagem
+- `public/assets/cc0/novo/background_solid_sky.png` — imagem
+- `public/assets/cc0/novo/barnacle_attack_a.png` — imagem
+- `public/assets/cc0/novo/barnacle_attack_b.png` — imagem
+- `public/assets/cc0/novo/barnacle_attack_rest.png` — imagem
+- `public/assets/cc0/novo/bee_a.png` — imagem
+- `public/assets/cc0/novo/bee_b.png` — imagem
+- `public/assets/cc0/novo/bee_rest.png` — imagem
+- `public/assets/cc0/novo/block_blue.png` — imagem
+- `public/assets/cc0/novo/block_coin.png` — imagem
+- `public/assets/cc0/novo/block_coin_active.png` — imagem
+- `public/assets/cc0/novo/block_empty.png` — imagem
+- `public/assets/cc0/novo/block_empty_warning.png` — imagem
+- `public/assets/cc0/novo/block_exclamation.png` — imagem
+- `public/assets/cc0/novo/block_exclamation_active.png` — imagem
+- `public/assets/cc0/novo/block_fall.png` — imagem
+- `public/assets/cc0/novo/block_green.png` — imagem
+- `public/assets/cc0/novo/block_idle.png` — imagem
+- `public/assets/cc0/novo/block_plank.png` — imagem
+- `public/assets/cc0/novo/block_planks.png` — imagem
+- `public/assets/cc0/novo/block_red.png` — imagem
+- `public/assets/cc0/novo/block_rest.png` — imagem
+- `public/assets/cc0/novo/block_spikes.png` — imagem
+- `public/assets/cc0/novo/block_strong_coin.png` — imagem
+- `public/assets/cc0/novo/block_strong_coin_active.png` — imagem
+- `public/assets/cc0/novo/block_strong_danger.png` — imagem
+- `public/assets/cc0/novo/block_strong_danger_active.png` — imagem
+- `public/assets/cc0/novo/block_strong_empty.png` — imagem
+- `public/assets/cc0/novo/block_strong_empty_active.png` — imagem
+- `public/assets/cc0/novo/block_strong_exclamation.png` — imagem
+- `public/assets/cc0/novo/block_strong_exclamation_active.png` — imagem
+- `public/assets/cc0/novo/block_yellow.png` — imagem
+- `public/assets/cc0/novo/bomb.png` — imagem
+- `public/assets/cc0/novo/bomb_active.png` — imagem
+- `public/assets/cc0/novo/brick_brown.png` — imagem
+- `public/assets/cc0/novo/brick_brown_diagonal.png` — imagem
+- `public/assets/cc0/novo/brick_grey.png` — imagem
+- `public/assets/cc0/novo/brick_grey_diagonal.png` — imagem
+- `public/assets/cc0/novo/bricks_brown.png` — imagem
+- `public/assets/cc0/novo/bricks_grey.png` — imagem
+- `public/assets/cc0/novo/bridge.png` — imagem
+- `public/assets/cc0/novo/bridge_logs.png` — imagem
+- `public/assets/cc0/novo/bush.png` — imagem
+- `public/assets/cc0/novo/cactus.png` — imagem
+- `public/assets/cc0/novo/chain.png` — imagem
+- `public/assets/cc0/novo/character_beige_climb_a.png` — imagem
+- `public/assets/cc0/novo/character_beige_climb_b.png` — imagem
+- `public/assets/cc0/novo/character_beige_duck.png` — imagem
+- `public/assets/cc0/novo/character_beige_front.png` — imagem
+- `public/assets/cc0/novo/character_beige_hit.png` — imagem
+- `public/assets/cc0/novo/character_beige_idle.png` — imagem
+- `public/assets/cc0/novo/character_beige_jump.png` — imagem
+- `public/assets/cc0/novo/character_beige_walk_a.png` — imagem
+- `public/assets/cc0/novo/character_beige_walk_b.png` — imagem
+- `public/assets/cc0/novo/character_green_climb_a.png` — imagem
+- `public/assets/cc0/novo/character_green_climb_b.png` — imagem
+- `public/assets/cc0/novo/character_green_duck.png` — imagem
+- `public/assets/cc0/novo/character_green_front.png` — imagem
+- `public/assets/cc0/novo/character_green_hit.png` — imagem
+- `public/assets/cc0/novo/character_green_idle.png` — imagem
+- `public/assets/cc0/novo/character_green_jump.png` — imagem
+- `public/assets/cc0/novo/character_green_walk_a.png` — imagem
+- `public/assets/cc0/novo/character_green_walk_b.png` — imagem
+- `public/assets/cc0/novo/character_pink_climb_a.png` — imagem
+- `public/assets/cc0/novo/character_pink_climb_b.png` — imagem
+- `public/assets/cc0/novo/character_pink_duck.png` — imagem
+- `public/assets/cc0/novo/character_pink_front.png` — imagem
+- `public/assets/cc0/novo/character_pink_hit.png` — imagem
+- `public/assets/cc0/novo/character_pink_idle.png` — imagem
+- `public/assets/cc0/novo/character_pink_jump.png` — imagem
+- `public/assets/cc0/novo/character_pink_walk_a.png` — imagem
+- `public/assets/cc0/novo/character_pink_walk_b.png` — imagem
+- `public/assets/cc0/novo/character_purple_climb_a.png` — imagem
+- `public/assets/cc0/novo/character_purple_climb_b.png` — imagem
+- `public/assets/cc0/novo/character_purple_duck.png` — imagem
+- `public/assets/cc0/novo/character_purple_front.png` — imagem
+- `public/assets/cc0/novo/character_purple_hit.png` — imagem
+- `public/assets/cc0/novo/character_purple_idle.png` — imagem
+- `public/assets/cc0/novo/character_purple_jump.png` — imagem
+- `public/assets/cc0/novo/character_purple_walk_a.png` — imagem
+- `public/assets/cc0/novo/character_purple_walk_b.png` — imagem
+- `public/assets/cc0/novo/character_yellow_climb_a.png` — imagem
+- `public/assets/cc0/novo/character_yellow_climb_b.png` — imagem
+- `public/assets/cc0/novo/character_yellow_duck.png` — imagem
+- `public/assets/cc0/novo/character_yellow_front.png` — imagem
+- `public/assets/cc0/novo/character_yellow_hit.png` — imagem
+- `public/assets/cc0/novo/character_yellow_idle.png` — imagem
+- `public/assets/cc0/novo/character_yellow_jump.png` — imagem
+- `public/assets/cc0/novo/character_yellow_walk_a.png` — imagem
+- `public/assets/cc0/novo/character_yellow_walk_b.png` — imagem
+- `public/assets/cc0/novo/coin_bronze.png` — imagem
+- `public/assets/cc0/novo/coin_bronze_side.png` — imagem
+- `public/assets/cc0/novo/coin_gold.png` — imagem
+- `public/assets/cc0/novo/coin_gold_side.png` — imagem
+- `public/assets/cc0/novo/coin_silver.png` — imagem
+- `public/assets/cc0/novo/coin_silver_side.png` — imagem
+- `public/assets/cc0/novo/conveyor.png` — imagem
+- `public/assets/cc0/novo/door_closed.png` — imagem
+- `public/assets/cc0/novo/door_closed_top.png` — imagem
+- `public/assets/cc0/novo/door_open.png` — imagem
+- `public/assets/cc0/novo/door_open_top.png` — imagem
+- `public/assets/cc0/novo/fence.png` — imagem
+- `public/assets/cc0/novo/fence_broken.png` — imagem
+- `public/assets/cc0/novo/fireball.png` — imagem
+- `public/assets/cc0/novo/fish_blue_rest.png` — imagem
+- `public/assets/cc0/novo/fish_blue_swim_a.png` — imagem
+- `public/assets/cc0/novo/fish_blue_swim_b.png` — imagem
+- `public/assets/cc0/novo/fish_purple_down.png` — imagem
+- `public/assets/cc0/novo/fish_purple_rest.png` — imagem
+- `public/assets/cc0/novo/fish_purple_up.png` — imagem
+- `public/assets/cc0/novo/fish_yellow_rest.png` — imagem
+- `public/assets/cc0/novo/fish_yellow_swim_a.png` — imagem
+- `public/assets/cc0/novo/fish_yellow_swim_b.png` — imagem
+- `public/assets/cc0/novo/flag_blue_a.png` — imagem
+- `public/assets/cc0/novo/flag_blue_b.png` — imagem
+- `public/assets/cc0/novo/flag_green_a.png` — imagem
+- `public/assets/cc0/novo/flag_green_b.png` — imagem
+- `public/assets/cc0/novo/flag_off.png` — imagem
+- `public/assets/cc0/novo/flag_red_a.png` — imagem
+- `public/assets/cc0/novo/flag_red_b.png` — imagem
+- `public/assets/cc0/novo/flag_yellow_a.png` — imagem
+- `public/assets/cc0/novo/flag_yellow_b.png` — imagem
+- `public/assets/cc0/novo/fly_a.png` — imagem
+- `public/assets/cc0/novo/fly_b.png` — imagem
+- `public/assets/cc0/novo/fly_rest.png` — imagem
+- `public/assets/cc0/novo/frog_idle.png` — imagem
+- `public/assets/cc0/novo/frog_jump.png` — imagem
+- `public/assets/cc0/novo/frog_rest.png` — imagem
+- `public/assets/cc0/novo/gem_blue.png` — imagem
+- `public/assets/cc0/novo/gem_green.png` — imagem
+- `public/assets/cc0/novo/gem_red.png` — imagem
+- `public/assets/cc0/novo/gem_yellow.png` — imagem
+- `public/assets/cc0/novo/grass.png` — imagem
+- `public/assets/cc0/novo/grass_purple.png` — imagem
+- `public/assets/cc0/novo/heart.png` — imagem
+- `public/assets/cc0/novo/hill.png` — imagem
+- `public/assets/cc0/novo/hill_top.png` — imagem
+- `public/assets/cc0/novo/hill_top_smile.png` — imagem
+- `public/assets/cc0/novo/hud_character_0.png` — imagem
+- `public/assets/cc0/novo/hud_character_1.png` — imagem
+- `public/assets/cc0/novo/hud_character_2.png` — imagem
+- `public/assets/cc0/novo/hud_character_3.png` — imagem
+- `public/assets/cc0/novo/hud_character_4.png` — imagem
+- `public/assets/cc0/novo/hud_character_5.png` — imagem
+- `public/assets/cc0/novo/hud_character_6.png` — imagem
+- `public/assets/cc0/novo/hud_character_7.png` — imagem
+- `public/assets/cc0/novo/hud_character_8.png` — imagem
+- `public/assets/cc0/novo/hud_character_9.png` — imagem
+- `public/assets/cc0/novo/hud_character_multiply.png` — imagem
+- `public/assets/cc0/novo/hud_character_percent.png` — imagem
+- `public/assets/cc0/novo/hud_coin.png` — imagem
+- `public/assets/cc0/novo/hud_heart.png` — imagem
+- `public/assets/cc0/novo/hud_heart_empty.png` — imagem
+- `public/assets/cc0/novo/hud_heart_half.png` — imagem
+- `public/assets/cc0/novo/hud_key_blue.png` — imagem
+- `public/assets/cc0/novo/hud_key_green.png` — imagem
+- `public/assets/cc0/novo/hud_key_red.png` — imagem
+- `public/assets/cc0/novo/hud_key_yellow.png` — imagem
+- `public/assets/cc0/novo/hud_player_beige.png` — imagem
+- `public/assets/cc0/novo/hud_player_green.png` — imagem
+- `public/assets/cc0/novo/hud_player_helmet_beige.png` — imagem
+- `public/assets/cc0/novo/hud_player_helmet_green.png` — imagem
+- `public/assets/cc0/novo/hud_player_helmet_pink.png` — imagem
+- `public/assets/cc0/novo/hud_player_helmet_purple.png` — imagem
+- `public/assets/cc0/novo/hud_player_helmet_yellow.png` — imagem
+- `public/assets/cc0/novo/hud_player_pink.png` — imagem
+- `public/assets/cc0/novo/hud_player_purple.png` — imagem
+- `public/assets/cc0/novo/hud_player_yellow.png` — imagem
+- `public/assets/cc0/novo/key_blue.png` — imagem
+- `public/assets/cc0/novo/key_green.png` — imagem
+- `public/assets/cc0/novo/key_red.png` — imagem
+- `public/assets/cc0/novo/key_yellow.png` — imagem
+- `public/assets/cc0/novo/ladder_bottom.png` — imagem
+- `public/assets/cc0/novo/ladder_middle.png` — imagem
+- `public/assets/cc0/novo/ladder_top.png` — imagem
+- `public/assets/cc0/novo/ladybug_fly.png` — imagem
+- `public/assets/cc0/novo/ladybug_rest.png` — imagem
+- `public/assets/cc0/novo/ladybug_walk_a.png` — imagem
+- `public/assets/cc0/novo/ladybug_walk_b.png` — imagem
+- `public/assets/cc0/novo/lava.png` — imagem
+- `public/assets/cc0/novo/lava_top.png` — imagem
+- `public/assets/cc0/novo/lava_top_low.png` — imagem
+- `public/assets/cc0/novo/lever.png` — imagem
+- `public/assets/cc0/novo/lever_left.png` — imagem
+- `public/assets/cc0/novo/lever_right.png` — imagem
+- `public/assets/cc0/novo/lock_blue.png` — imagem
+- `public/assets/cc0/novo/lock_green.png` — imagem
+- `public/assets/cc0/novo/lock_red.png` — imagem
+- `public/assets/cc0/novo/lock_yellow.png` — imagem
+- `public/assets/cc0/novo/mouse_rest.png` — imagem
+- `public/assets/cc0/novo/mouse_walk_a.png` — imagem
+- `public/assets/cc0/novo/mouse_walk_b.png` — imagem
+- `public/assets/cc0/novo/mushroom_brown.png` — imagem
+- `public/assets/cc0/novo/mushroom_red.png` — imagem
+- `public/assets/cc0/novo/ramp.png` — imagem
+- `public/assets/cc0/novo/rock.png` — imagem
+- `public/assets/cc0/novo/rop_attached.png` — imagem
+- `public/assets/cc0/novo/rope.png` — imagem
+- `public/assets/cc0/novo/saw.png` — imagem
+- `public/assets/cc0/novo/saw_a.png` — imagem
+- `public/assets/cc0/novo/saw_b.png` — imagem
+- `public/assets/cc0/novo/saw_rest.png` — imagem
+- `public/assets/cc0/novo/sign.png` — imagem
+- `public/assets/cc0/novo/sign_exit.png` — imagem
+- `public/assets/cc0/novo/sign_left.png` — imagem
+- `public/assets/cc0/novo/sign_right.png` — imagem
+- `public/assets/cc0/novo/slime_block_jump.png` — imagem
+- `public/assets/cc0/novo/slime_block_rest.png` — imagem
+- `public/assets/cc0/novo/slime_block_walk_a.png` — imagem
+- `public/assets/cc0/novo/slime_block_walk_b.png` — imagem
+- `public/assets/cc0/novo/slime_fire_flat.png` — imagem
+- `public/assets/cc0/novo/slime_fire_rest.png` — imagem
+- `public/assets/cc0/novo/slime_fire_walk_a.png` — imagem
+- `public/assets/cc0/novo/slime_fire_walk_b.png` — imagem
+- `public/assets/cc0/novo/slime_normal_flat.png` — imagem
+- `public/assets/cc0/novo/slime_normal_rest.png` — imagem
+- `public/assets/cc0/novo/slime_normal_walk_a.png` — imagem
+- `public/assets/cc0/novo/slime_normal_walk_b.png` — imagem
+- `public/assets/cc0/novo/slime_spike_flat.png` — imagem
+- `public/assets/cc0/novo/slime_spike_rest.png` — imagem
+- `public/assets/cc0/novo/slime_spike_walk_a.png` — imagem
+- `public/assets/cc0/novo/slime_spike_walk_b.png` — imagem
+- `public/assets/cc0/novo/snail_rest.png` — imagem
+- `public/assets/cc0/novo/snail_shell.png` — imagem
+- `public/assets/cc0/novo/snail_walk_a.png` — imagem
+- `public/assets/cc0/novo/snail_walk_b.png` — imagem
+- `public/assets/cc0/novo/snow.png` — imagem
+- `public/assets/cc0/novo/spikes.png` — imagem
+- `public/assets/cc0/novo/spring.png` — imagem
+- `public/assets/cc0/novo/spring_out.png` — imagem
+- `public/assets/cc0/novo/star.png` — imagem
+- `public/assets/cc0/novo/switch_blue.png` — imagem
+- `public/assets/cc0/novo/switch_blue_pressed.png` — imagem
+- `public/assets/cc0/novo/switch_green.png` — imagem
+- `public/assets/cc0/novo/switch_green_pressed.png` — imagem
+- `public/assets/cc0/novo/switch_red.png` — imagem
+- `public/assets/cc0/novo/switch_red_pressed.png` — imagem
+- `public/assets/cc0/novo/switch_yellow.png` — imagem
+- `public/assets/cc0/novo/switch_yellow_pressed.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_block.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_block_bottom.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_block_bottom_left.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_block_bottom_right.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_block_center.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_block_left.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_block_right.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_block_top.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_block_top_left.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_block_top_right.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_cloud.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_cloud_background.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_cloud_left.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_cloud_middle.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_cloud_right.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_horizontal_left.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_horizontal_middle.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_horizontal_overhang_left.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_horizontal_overhang_right.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_horizontal_right.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_ramp_long_a.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_ramp_long_b.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_ramp_long_c.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_ramp_short_a.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_ramp_short_b.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_vertical_bottom.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_vertical_middle.png` — imagem
+- `public/assets/cc0/novo/terrain_dirt_vertical_top.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_block.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_block_bottom.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_block_bottom_left.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_block_bottom_right.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_block_center.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_block_left.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_block_right.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_block_top.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_block_top_left.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_block_top_right.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_cloud.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_cloud_background.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_cloud_left.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_cloud_middle.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_cloud_right.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_horizontal_left.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_horizontal_middle.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_horizontal_overhang_left.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_horizontal_overhang_right.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_horizontal_right.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_ramp_long_a.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_ramp_long_b.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_ramp_long_c.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_ramp_short_a.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_ramp_short_b.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_vertical_bottom.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_vertical_middle.png` — imagem
+- `public/assets/cc0/novo/terrain_grass_vertical_top.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_block.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_block_bottom.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_block_bottom_left.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_block_bottom_right.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_block_center.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_block_left.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_block_right.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_block_top.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_block_top_left.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_block_top_right.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_cloud.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_cloud_background.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_cloud_left.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_cloud_middle.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_cloud_right.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_horizontal_left.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_horizontal_middle.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_horizontal_overhang_left.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_horizontal_overhang_right.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_horizontal_right.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_ramp_long_a.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_ramp_long_b.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_ramp_long_c.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_ramp_short_a.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_ramp_short_b.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_vertical_bottom.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_vertical_middle.png` — imagem
+- `public/assets/cc0/novo/terrain_purple_vertical_top.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_block.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_block_bottom.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_block_bottom_left.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_block_bottom_right.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_block_center.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_block_left.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_block_right.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_block_top.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_block_top_left.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_block_top_right.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_cloud.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_cloud_background.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_cloud_left.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_cloud_middle.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_cloud_right.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_horizontal_left.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_horizontal_middle.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_horizontal_overhang_left.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_horizontal_overhang_right.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_horizontal_right.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_ramp_long_a.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_ramp_long_b.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_ramp_long_c.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_ramp_short_a.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_ramp_short_b.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_vertical_bottom.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_vertical_middle.png` — imagem
+- `public/assets/cc0/novo/terrain_sand_vertical_top.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_block.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_block_bottom.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_block_bottom_left.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_block_bottom_right.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_block_center.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_block_left.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_block_right.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_block_top.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_block_top_left.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_block_top_right.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_cloud.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_cloud_background.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_cloud_left.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_cloud_middle.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_cloud_right.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_horizontal_left.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_horizontal_middle.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_horizontal_overhang_left.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_horizontal_overhang_right.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_horizontal_right.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_ramp_long_a.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_ramp_long_b.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_ramp_long_c.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_ramp_short_a.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_ramp_short_b.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_vertical_bottom.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_vertical_middle.png` — imagem
+- `public/assets/cc0/novo/terrain_snow_vertical_top.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_block.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_block_bottom.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_block_bottom_left.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_block_bottom_right.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_block_center.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_block_left.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_block_right.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_block_top.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_block_top_left.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_block_top_right.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_cloud.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_cloud_background.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_cloud_left.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_cloud_middle.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_cloud_right.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_horizontal_left.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_horizontal_middle.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_horizontal_overhang_left.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_horizontal_overhang_right.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_horizontal_right.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_ramp_long_a.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_ramp_long_b.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_ramp_long_c.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_ramp_short_a.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_ramp_short_b.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_vertical_bottom.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_vertical_middle.png` — imagem
+- `public/assets/cc0/novo/terrain_stone_vertical_top.png` — imagem
+- `public/assets/cc0/novo/torch_off.png` — imagem
+- `public/assets/cc0/novo/torch_on_a.png` — imagem
+- `public/assets/cc0/novo/torch_on_b.png` — imagem
+- `public/assets/cc0/novo/water.png` — imagem
+- `public/assets/cc0/novo/water_top.png` — imagem
+- `public/assets/cc0/novo/water_top_low.png` — imagem
+- `public/assets/cc0/novo/weight.png` — imagem
+- `public/assets/cc0/novo/window.png` — imagem
+- `public/assets/cc0/novo/worm_normal_move_a.png` — imagem
+- `public/assets/cc0/novo/worm_normal_move_b.png` — imagem
+- `public/assets/cc0/novo/worm_normal_rest.png` — imagem
+- `public/assets/cc0/novo/worm_ring_move_a.png` — imagem
+- `public/assets/cc0/novo/worm_ring_move_b.png` — imagem
+- `public/assets/cc0/novo/worm_ring_rest.png` — imagem
+
+## `public/assets/cc0/pessoa/` (120)
+
+Pacote visual CC0 de pessoas (jogador, inimigos, poses).
+
+- `public/assets/cc0/pessoa/adventurer_action1.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_action2.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_back.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_cheer1.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_cheer2.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_climb1.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_climb2.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_duck.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_fall.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_hang.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_hold1.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_hold2.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_hurt.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_idle.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_jump.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_kick.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_skid.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_slide.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_stand.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_swim1.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_swim2.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_talk.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_walk1.png` — imagem
+- `public/assets/cc0/pessoa/adventurer_walk2.png` — imagem
+- `public/assets/cc0/pessoa/female_action1.png` — imagem
+- `public/assets/cc0/pessoa/female_action2.png` — imagem
+- `public/assets/cc0/pessoa/female_back.png` — imagem
+- `public/assets/cc0/pessoa/female_cheer1.png` — imagem
+- `public/assets/cc0/pessoa/female_cheer2.png` — imagem
+- `public/assets/cc0/pessoa/female_climb1.png` — imagem
+- `public/assets/cc0/pessoa/female_climb2.png` — imagem
+- `public/assets/cc0/pessoa/female_duck.png` — imagem
+- `public/assets/cc0/pessoa/female_fall.png` — imagem
+- `public/assets/cc0/pessoa/female_hang.png` — imagem
+- `public/assets/cc0/pessoa/female_hold1.png` — imagem
+- `public/assets/cc0/pessoa/female_hold2.png` — imagem
+- `public/assets/cc0/pessoa/female_hurt.png` — imagem
+- `public/assets/cc0/pessoa/female_idle.png` — imagem
+- `public/assets/cc0/pessoa/female_jump.png` — imagem
+- `public/assets/cc0/pessoa/female_kick.png` — imagem
+- `public/assets/cc0/pessoa/female_skid.png` — imagem
+- `public/assets/cc0/pessoa/female_slide.png` — imagem
+- `public/assets/cc0/pessoa/female_stand.png` — imagem
+- `public/assets/cc0/pessoa/female_swim1.png` — imagem
+- `public/assets/cc0/pessoa/female_swim2.png` — imagem
+- `public/assets/cc0/pessoa/female_talk.png` — imagem
+- `public/assets/cc0/pessoa/female_walk1.png` — imagem
+- `public/assets/cc0/pessoa/female_walk2.png` — imagem
+- `public/assets/cc0/pessoa/player_action1.png` — imagem
+- `public/assets/cc0/pessoa/player_action2.png` — imagem
+- `public/assets/cc0/pessoa/player_back.png` — imagem
+- `public/assets/cc0/pessoa/player_cheer1.png` — imagem
+- `public/assets/cc0/pessoa/player_cheer2.png` — imagem
+- `public/assets/cc0/pessoa/player_climb1.png` — imagem
+- `public/assets/cc0/pessoa/player_climb2.png` — imagem
+- `public/assets/cc0/pessoa/player_duck.png` — imagem
+- `public/assets/cc0/pessoa/player_fall.png` — imagem
+- `public/assets/cc0/pessoa/player_hang.png` — imagem
+- `public/assets/cc0/pessoa/player_hold1.png` — imagem
+- `public/assets/cc0/pessoa/player_hold2.png` — imagem
+- `public/assets/cc0/pessoa/player_hurt.png` — imagem
+- `public/assets/cc0/pessoa/player_idle.png` — imagem
+- `public/assets/cc0/pessoa/player_jump.png` — imagem
+- `public/assets/cc0/pessoa/player_kick.png` — imagem
+- `public/assets/cc0/pessoa/player_skid.png` — imagem
+- `public/assets/cc0/pessoa/player_slide.png` — imagem
+- `public/assets/cc0/pessoa/player_stand.png` — imagem
+- `public/assets/cc0/pessoa/player_swim1.png` — imagem
+- `public/assets/cc0/pessoa/player_swim2.png` — imagem
+- `public/assets/cc0/pessoa/player_talk.png` — imagem
+- `public/assets/cc0/pessoa/player_walk1.png` — imagem
+- `public/assets/cc0/pessoa/player_walk2.png` — imagem
+- `public/assets/cc0/pessoa/soldier_action1.png` — imagem
+- `public/assets/cc0/pessoa/soldier_action2.png` — imagem
+- `public/assets/cc0/pessoa/soldier_back.png` — imagem
+- `public/assets/cc0/pessoa/soldier_cheer1.png` — imagem
+- `public/assets/cc0/pessoa/soldier_cheer2.png` — imagem
+- `public/assets/cc0/pessoa/soldier_climb1.png` — imagem
+- `public/assets/cc0/pessoa/soldier_climb2.png` — imagem
+- `public/assets/cc0/pessoa/soldier_duck.png` — imagem
+- `public/assets/cc0/pessoa/soldier_fall.png` — imagem
+- `public/assets/cc0/pessoa/soldier_hang.png` — imagem
+- `public/assets/cc0/pessoa/soldier_hold1.png` — imagem
+- `public/assets/cc0/pessoa/soldier_hold2.png` — imagem
+- `public/assets/cc0/pessoa/soldier_hurt.png` — imagem
+- `public/assets/cc0/pessoa/soldier_idle.png` — imagem
+- `public/assets/cc0/pessoa/soldier_jump.png` — imagem
+- `public/assets/cc0/pessoa/soldier_kick.png` — imagem
+- `public/assets/cc0/pessoa/soldier_skid.png` — imagem
+- `public/assets/cc0/pessoa/soldier_slide.png` — imagem
+- `public/assets/cc0/pessoa/soldier_stand.png` — imagem
+- `public/assets/cc0/pessoa/soldier_swim1.png` — imagem
+- `public/assets/cc0/pessoa/soldier_swim2.png` — imagem
+- `public/assets/cc0/pessoa/soldier_talk.png` — imagem
+- `public/assets/cc0/pessoa/soldier_walk1.png` — imagem
+- `public/assets/cc0/pessoa/soldier_walk2.png` — imagem
+- `public/assets/cc0/pessoa/zombie_action1.png` — imagem
+- `public/assets/cc0/pessoa/zombie_action2.png` — imagem
+- `public/assets/cc0/pessoa/zombie_back.png` — imagem
+- `public/assets/cc0/pessoa/zombie_cheer1.png` — imagem
+- `public/assets/cc0/pessoa/zombie_cheer2.png` — imagem
+- `public/assets/cc0/pessoa/zombie_climb1.png` — imagem
+- `public/assets/cc0/pessoa/zombie_climb2.png` — imagem
+- `public/assets/cc0/pessoa/zombie_duck.png` — imagem
+- `public/assets/cc0/pessoa/zombie_fall.png` — imagem
+- `public/assets/cc0/pessoa/zombie_hang.png` — imagem
+- `public/assets/cc0/pessoa/zombie_hold1.png` — imagem
+- `public/assets/cc0/pessoa/zombie_hold2.png` — imagem
+- `public/assets/cc0/pessoa/zombie_hurt.png` — imagem
+- `public/assets/cc0/pessoa/zombie_idle.png` — imagem
+- `public/assets/cc0/pessoa/zombie_jump.png` — imagem
+- `public/assets/cc0/pessoa/zombie_kick.png` — imagem
+- `public/assets/cc0/pessoa/zombie_skid.png` — imagem
+- `public/assets/cc0/pessoa/zombie_slide.png` — imagem
+- `public/assets/cc0/pessoa/zombie_stand.png` — imagem
+- `public/assets/cc0/pessoa/zombie_swim1.png` — imagem
+- `public/assets/cc0/pessoa/zombie_swim2.png` — imagem
+- `public/assets/cc0/pessoa/zombie_talk.png` — imagem
+- `public/assets/cc0/pessoa/zombie_walk1.png` — imagem
+- `public/assets/cc0/pessoa/zombie_walk2.png` — imagem
+
+## `public/assets/cc0/plataforma/` (153)
+
+Pacote visual CC0 de plataforma 3D (personagens e blocos).
+
+- `public/assets/cc0/plataforma/arrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/arrows.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/barrel.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_corner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_corner_low.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_corner_overhang.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_corner_overhang_low.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_curve.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_curve_half.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_curve_low.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_edge.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_hexagon.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_large_slope.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_large_slope_narrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_large_slope_steep.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_large_slope_steep_narrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_large_tall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_long.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_low.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_low_hexagon.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_low_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_low_long.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_low_narrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_narrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_overhang_corner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_overhang_edge.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_overhang_hexagon.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_overhang_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_overhang_large_slope.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_overhang_large_slope_narrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_overhang_large_slope_steep.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_overhang_large_slope_steep_narrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_overhang_large_tall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_overhang_long.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_overhang_low.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_overhang_low_hexagon.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_overhang_low_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_overhang_low_long.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_overhang_low_narrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_grass_overhang_narrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_moving.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_moving_blue.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_moving_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_corner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_corner_low.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_corner_overhang.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_corner_overhang_low.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_curve.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_curve_half.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_curve_low.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_edge.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_hexagon.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_large_slope.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_large_slope_narrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_large_slope_steep.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_large_slope_steep_narrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_large_tall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_long.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_low.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_low_hexagon.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_low_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_low_long.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_low_narrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_narrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_overhang_corner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_overhang_edge.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_overhang_hexagon.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_overhang_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_overhang_large_slope.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_overhang_large_slope_narrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_overhang_large_slope_steep.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_overhang_large_slope_steep_narrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_overhang_large_tall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_overhang_long.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_overhang_low.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_overhang_low_hexagon.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_overhang_low_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_overhang_low_long.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_overhang_low_narrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/block_snow_overhang_narrow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/bomb.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/brick.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/button_round.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/button_square.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/character_oobi.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/character_oodi.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/character_ooli.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/character_oopi.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/character_oozi.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/chest.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/coin_bronze.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/coin_gold.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/coin_silver.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/conveyor_belt.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/crate.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/crate_item.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/crate_item_strong.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/crate_strong.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/door_large_open.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/door_open.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/door_rotate.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/door_rotate_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/fence_broken.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/fence_corner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/fence_corner_curved.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/fence_low_broken.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/fence_low_corner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/fence_low_corner_curved.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/fence_low_straight.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/fence_rope.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/fence_straight.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/flag.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/flowers.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/flowers_tall.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/grass.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/heart.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/hedge.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/hedge_corner.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/jewel.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/key.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/ladder.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/ladder_broken.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/ladder_long.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/lever.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/lock.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/mushrooms.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/pipe.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/plant.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/platform.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/platform_fortified.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/platform_overhang.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/platform_ramp.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/poles.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/rocks.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/saw.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/sign.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/spike_block.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/spike_block_wide.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/spring.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/star.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/stones.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/trap_spikes.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/trap_spikes_large.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/tree.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/tree_pine.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/tree_pine_small.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/tree_pine_snow.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/tree_pine_snow_small.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/plataforma/tree_snow.glb` — modelo 3D (glTF binário)
+
+## `public/assets/cc0/redux/` (359)
+
+Pacote visual CC0 de sprites de plataforma (chão, itens, bandeiras).
+
+- `public/assets/cc0/redux/alienbeige_climb1.png` — imagem
+- `public/assets/cc0/redux/alienbeige_climb2.png` — imagem
+- `public/assets/cc0/redux/alienbeige_duck.png` — imagem
+- `public/assets/cc0/redux/alienbeige_front.png` — imagem
+- `public/assets/cc0/redux/alienbeige_hit.png` — imagem
+- `public/assets/cc0/redux/alienbeige_jump.png` — imagem
+- `public/assets/cc0/redux/alienbeige_stand.png` — imagem
+- `public/assets/cc0/redux/alienbeige_swim1.png` — imagem
+- `public/assets/cc0/redux/alienbeige_swim2.png` — imagem
+- `public/assets/cc0/redux/alienbeige_walk1.png` — imagem
+- `public/assets/cc0/redux/alienbeige_walk2.png` — imagem
+- `public/assets/cc0/redux/alienblue_climb1.png` — imagem
+- `public/assets/cc0/redux/alienblue_climb2.png` — imagem
+- `public/assets/cc0/redux/alienblue_duck.png` — imagem
+- `public/assets/cc0/redux/alienblue_front.png` — imagem
+- `public/assets/cc0/redux/alienblue_hit.png` — imagem
+- `public/assets/cc0/redux/alienblue_jump.png` — imagem
+- `public/assets/cc0/redux/alienblue_stand.png` — imagem
+- `public/assets/cc0/redux/alienblue_swim1.png` — imagem
+- `public/assets/cc0/redux/alienblue_swim2.png` — imagem
+- `public/assets/cc0/redux/alienblue_walk1.png` — imagem
+- `public/assets/cc0/redux/alienblue_walk2.png` — imagem
+- `public/assets/cc0/redux/aliengreen_climb1.png` — imagem
+- `public/assets/cc0/redux/aliengreen_climb2.png` — imagem
+- `public/assets/cc0/redux/aliengreen_duck.png` — imagem
+- `public/assets/cc0/redux/aliengreen_front.png` — imagem
+- `public/assets/cc0/redux/aliengreen_hit.png` — imagem
+- `public/assets/cc0/redux/aliengreen_jump.png` — imagem
+- `public/assets/cc0/redux/aliengreen_stand.png` — imagem
+- `public/assets/cc0/redux/aliengreen_swim1.png` — imagem
+- `public/assets/cc0/redux/aliengreen_swim2.png` — imagem
+- `public/assets/cc0/redux/aliengreen_walk1.png` — imagem
+- `public/assets/cc0/redux/aliengreen_walk2.png` — imagem
+- `public/assets/cc0/redux/alienpink_climb1.png` — imagem
+- `public/assets/cc0/redux/alienpink_climb2.png` — imagem
+- `public/assets/cc0/redux/alienpink_duck.png` — imagem
+- `public/assets/cc0/redux/alienpink_front.png` — imagem
+- `public/assets/cc0/redux/alienpink_hit.png` — imagem
+- `public/assets/cc0/redux/alienpink_jump.png` — imagem
+- `public/assets/cc0/redux/alienpink_stand.png` — imagem
+- `public/assets/cc0/redux/alienpink_swim1.png` — imagem
+- `public/assets/cc0/redux/alienpink_swim2.png` — imagem
+- `public/assets/cc0/redux/alienpink_walk1.png` — imagem
+- `public/assets/cc0/redux/alienpink_walk2.png` — imagem
+- `public/assets/cc0/redux/alienyellow_climb1.png` — imagem
+- `public/assets/cc0/redux/alienyellow_climb2.png` — imagem
+- `public/assets/cc0/redux/alienyellow_duck.png` — imagem
+- `public/assets/cc0/redux/alienyellow_front.png` — imagem
+- `public/assets/cc0/redux/alienyellow_hit.png` — imagem
+- `public/assets/cc0/redux/alienyellow_jump.png` — imagem
+- `public/assets/cc0/redux/alienyellow_stand.png` — imagem
+- `public/assets/cc0/redux/alienyellow_swim1.png` — imagem
+- `public/assets/cc0/redux/alienyellow_swim2.png` — imagem
+- `public/assets/cc0/redux/alienyellow_walk1.png` — imagem
+- `public/assets/cc0/redux/alienyellow_walk2.png` — imagem
+- `public/assets/cc0/redux/barnacle.png` — imagem
+- `public/assets/cc0/redux/barnacle_attack.png` — imagem
+- `public/assets/cc0/redux/barnacle_dead.png` — imagem
+- `public/assets/cc0/redux/bee.png` — imagem
+- `public/assets/cc0/redux/bee_dead.png` — imagem
+- `public/assets/cc0/redux/bee_move.png` — imagem
+- `public/assets/cc0/redux/blue_desert.png` — imagem
+- `public/assets/cc0/redux/blue_grass.png` — imagem
+- `public/assets/cc0/redux/blue_land.png` — imagem
+- `public/assets/cc0/redux/blue_shroom.png` — imagem
+- `public/assets/cc0/redux/bomb.png` — imagem
+- `public/assets/cc0/redux/bombwhite.png` — imagem
+- `public/assets/cc0/redux/boxcoin.png` — imagem
+- `public/assets/cc0/redux/boxcoin_boxed.png` — imagem
+- `public/assets/cc0/redux/boxcoin_disabled.png` — imagem
+- `public/assets/cc0/redux/boxcoin_disabled_boxed.png` — imagem
+- `public/assets/cc0/redux/boxcrate.png` — imagem
+- `public/assets/cc0/redux/boxcrate_double.png` — imagem
+- `public/assets/cc0/redux/boxcrate_single.png` — imagem
+- `public/assets/cc0/redux/boxcrate_warning.png` — imagem
+- `public/assets/cc0/redux/boxexplosive.png` — imagem
+- `public/assets/cc0/redux/boxexplosive_disabled.png` — imagem
+- `public/assets/cc0/redux/boxexplosive_used.png` — imagem
+- `public/assets/cc0/redux/boxitem.png` — imagem
+- `public/assets/cc0/redux/boxitem_boxed.png` — imagem
+- `public/assets/cc0/redux/boxitem_disabled.png` — imagem
+- `public/assets/cc0/redux/boxitem_disabled_boxed.png` — imagem
+- `public/assets/cc0/redux/brickbrown.png` — imagem
+- `public/assets/cc0/redux/brickgrey.png` — imagem
+- `public/assets/cc0/redux/bridgea.png` — imagem
+- `public/assets/cc0/redux/bridgeb.png` — imagem
+- `public/assets/cc0/redux/bush.png` — imagem
+- `public/assets/cc0/redux/cactus.png` — imagem
+- `public/assets/cc0/redux/chain.png` — imagem
+- `public/assets/cc0/redux/coinbronze.png` — imagem
+- `public/assets/cc0/redux/coingold.png` — imagem
+- `public/assets/cc0/redux/coinsilver.png` — imagem
+- `public/assets/cc0/redux/colored_desert.png` — imagem
+- `public/assets/cc0/redux/colored_grass.png` — imagem
+- `public/assets/cc0/redux/colored_land.png` — imagem
+- `public/assets/cc0/redux/colored_shroom.png` — imagem
+- `public/assets/cc0/redux/dirt.png` — imagem
+- `public/assets/cc0/redux/dirtcenter.png` — imagem
+- `public/assets/cc0/redux/dirtcenter_rounded.png` — imagem
+- `public/assets/cc0/redux/dirtcliff_left.png` — imagem
+- `public/assets/cc0/redux/dirtcliff_right.png` — imagem
+- `public/assets/cc0/redux/dirtcliffalt_left.png` — imagem
+- `public/assets/cc0/redux/dirtcliffalt_right.png` — imagem
+- `public/assets/cc0/redux/dirtcorner_left.png` — imagem
+- `public/assets/cc0/redux/dirtcorner_right.png` — imagem
+- `public/assets/cc0/redux/dirthalf.png` — imagem
+- `public/assets/cc0/redux/dirthalf_left.png` — imagem
+- `public/assets/cc0/redux/dirthalf_mid.png` — imagem
+- `public/assets/cc0/redux/dirthalf_right.png` — imagem
+- `public/assets/cc0/redux/dirthill_left.png` — imagem
+- `public/assets/cc0/redux/dirthill_right.png` — imagem
+- `public/assets/cc0/redux/dirtleft.png` — imagem
+- `public/assets/cc0/redux/dirtmid.png` — imagem
+- `public/assets/cc0/redux/dirtright.png` — imagem
+- `public/assets/cc0/redux/doorclosed_mid.png` — imagem
+- `public/assets/cc0/redux/doorclosed_top.png` — imagem
+- `public/assets/cc0/redux/dooropen_mid.png` — imagem
+- `public/assets/cc0/redux/dooropen_top.png` — imagem
+- `public/assets/cc0/redux/fence.png` — imagem
+- `public/assets/cc0/redux/fencebroken.png` — imagem
+- `public/assets/cc0/redux/fireball.png` — imagem
+- `public/assets/cc0/redux/fishblue.png` — imagem
+- `public/assets/cc0/redux/fishblue_dead.png` — imagem
+- `public/assets/cc0/redux/fishblue_fall.png` — imagem
+- `public/assets/cc0/redux/fishgreen.png` — imagem
+- `public/assets/cc0/redux/fishgreen_dead.png` — imagem
+- `public/assets/cc0/redux/fishgreen_move.png` — imagem
+- `public/assets/cc0/redux/fishpink.png` — imagem
+- `public/assets/cc0/redux/fishpink_dead.png` — imagem
+- `public/assets/cc0/redux/fishpink_move.png` — imagem
+- `public/assets/cc0/redux/flagblue1.png` — imagem
+- `public/assets/cc0/redux/flagblue2.png` — imagem
+- `public/assets/cc0/redux/flagblue_down.png` — imagem
+- `public/assets/cc0/redux/flaggreen1.png` — imagem
+- `public/assets/cc0/redux/flaggreen2.png` — imagem
+- `public/assets/cc0/redux/flaggreen_down.png` — imagem
+- `public/assets/cc0/redux/flagred1.png` — imagem
+- `public/assets/cc0/redux/flagred2.png` — imagem
+- `public/assets/cc0/redux/flagred_down.png` — imagem
+- `public/assets/cc0/redux/flagyellow1.png` — imagem
+- `public/assets/cc0/redux/flagyellow2.png` — imagem
+- `public/assets/cc0/redux/flagyellow_down.png` — imagem
+- `public/assets/cc0/redux/fly.png` — imagem
+- `public/assets/cc0/redux/fly_dead.png` — imagem
+- `public/assets/cc0/redux/fly_move.png` — imagem
+- `public/assets/cc0/redux/frog.png` — imagem
+- `public/assets/cc0/redux/frog_dead.png` — imagem
+- `public/assets/cc0/redux/frog_move.png` — imagem
+- `public/assets/cc0/redux/gemblue.png` — imagem
+- `public/assets/cc0/redux/gemgreen.png` — imagem
+- `public/assets/cc0/redux/gemred.png` — imagem
+- `public/assets/cc0/redux/gemyellow.png` — imagem
+- `public/assets/cc0/redux/grass.png` — imagem
+- `public/assets/cc0/redux/grasscenter.png` — imagem
+- `public/assets/cc0/redux/grasscenter_round.png` — imagem
+- `public/assets/cc0/redux/grasscliff_left.png` — imagem
+- `public/assets/cc0/redux/grasscliff_right.png` — imagem
+- `public/assets/cc0/redux/grasscliffalt_left.png` — imagem
+- `public/assets/cc0/redux/grasscliffalt_right.png` — imagem
+- `public/assets/cc0/redux/grasscorner_left.png` — imagem
+- `public/assets/cc0/redux/grasscorner_right.png` — imagem
+- `public/assets/cc0/redux/grasshalf.png` — imagem
+- `public/assets/cc0/redux/grasshalf_left.png` — imagem
+- `public/assets/cc0/redux/grasshalf_mid.png` — imagem
+- `public/assets/cc0/redux/grasshalf_right.png` — imagem
+- `public/assets/cc0/redux/grasshill_left.png` — imagem
+- `public/assets/cc0/redux/grasshill_right.png` — imagem
+- `public/assets/cc0/redux/grassleft.png` — imagem
+- `public/assets/cc0/redux/grassmid.png` — imagem
+- `public/assets/cc0/redux/grassright.png` — imagem
+- `public/assets/cc0/redux/hud0.png` — imagem
+- `public/assets/cc0/redux/hud1.png` — imagem
+- `public/assets/cc0/redux/hud2.png` — imagem
+- `public/assets/cc0/redux/hud3.png` — imagem
+- `public/assets/cc0/redux/hud4.png` — imagem
+- `public/assets/cc0/redux/hud5.png` — imagem
+- `public/assets/cc0/redux/hud6.png` — imagem
+- `public/assets/cc0/redux/hud7.png` — imagem
+- `public/assets/cc0/redux/hud8.png` — imagem
+- `public/assets/cc0/redux/hud9.png` — imagem
+- `public/assets/cc0/redux/hudcoin.png` — imagem
+- `public/assets/cc0/redux/hudheart_empty.png` — imagem
+- `public/assets/cc0/redux/hudheart_full.png` — imagem
+- `public/assets/cc0/redux/hudheart_half.png` — imagem
+- `public/assets/cc0/redux/hudjewel_blue.png` — imagem
+- `public/assets/cc0/redux/hudjewel_blue_empty.png` — imagem
+- `public/assets/cc0/redux/hudjewel_green.png` — imagem
+- `public/assets/cc0/redux/hudjewel_green_empty.png` — imagem
+- `public/assets/cc0/redux/hudjewel_red.png` — imagem
+- `public/assets/cc0/redux/hudjewel_red_empty.png` — imagem
+- `public/assets/cc0/redux/hudjewel_yellow.png` — imagem
+- `public/assets/cc0/redux/hudjewel_yellow_empty.png` — imagem
+- `public/assets/cc0/redux/hudkey_blue.png` — imagem
+- `public/assets/cc0/redux/hudkey_blue_empty.png` — imagem
+- `public/assets/cc0/redux/hudkey_green.png` — imagem
+- `public/assets/cc0/redux/hudkey_green_empty.png` — imagem
+- `public/assets/cc0/redux/hudkey_red.png` — imagem
+- `public/assets/cc0/redux/hudkey_red_empty.png` — imagem
+- `public/assets/cc0/redux/hudkey_yellow.png` — imagem
+- `public/assets/cc0/redux/hudkey_yellow_empty.png` — imagem
+- `public/assets/cc0/redux/hudplayer_beige.png` — imagem
+- `public/assets/cc0/redux/hudplayer_blue.png` — imagem
+- `public/assets/cc0/redux/hudplayer_green.png` — imagem
+- `public/assets/cc0/redux/hudplayer_pink.png` — imagem
+- `public/assets/cc0/redux/hudplayer_yellow.png` — imagem
+- `public/assets/cc0/redux/hudx.png` — imagem
+- `public/assets/cc0/redux/keyblue.png` — imagem
+- `public/assets/cc0/redux/keygreen.png` — imagem
+- `public/assets/cc0/redux/keyred.png` — imagem
+- `public/assets/cc0/redux/keyyellow.png` — imagem
+- `public/assets/cc0/redux/laddermid.png` — imagem
+- `public/assets/cc0/redux/laddertop.png` — imagem
+- `public/assets/cc0/redux/ladybug.png` — imagem
+- `public/assets/cc0/redux/ladybug_fly.png` — imagem
+- `public/assets/cc0/redux/ladybug_move.png` — imagem
+- `public/assets/cc0/redux/lava.png` — imagem
+- `public/assets/cc0/redux/lavatop_high.png` — imagem
+- `public/assets/cc0/redux/lavatop_low.png` — imagem
+- `public/assets/cc0/redux/leverleft.png` — imagem
+- `public/assets/cc0/redux/levermid.png` — imagem
+- `public/assets/cc0/redux/leverright.png` — imagem
+- `public/assets/cc0/redux/lockblue.png` — imagem
+- `public/assets/cc0/redux/lockgreen.png` — imagem
+- `public/assets/cc0/redux/lockred.png` — imagem
+- `public/assets/cc0/redux/lockyellow.png` — imagem
+- `public/assets/cc0/redux/mouse.png` — imagem
+- `public/assets/cc0/redux/mouse_dead.png` — imagem
+- `public/assets/cc0/redux/mouse_move.png` — imagem
+- `public/assets/cc0/redux/mushroombrown.png` — imagem
+- `public/assets/cc0/redux/mushroomred.png` — imagem
+- `public/assets/cc0/redux/planet.png` — imagem
+- `public/assets/cc0/redux/planetcenter.png` — imagem
+- `public/assets/cc0/redux/planetcenter_rounded.png` — imagem
+- `public/assets/cc0/redux/planetcliff_left.png` — imagem
+- `public/assets/cc0/redux/planetcliff_right.png` — imagem
+- `public/assets/cc0/redux/planetcliffalt_left.png` — imagem
+- `public/assets/cc0/redux/planetcliffalt_right.png` — imagem
+- `public/assets/cc0/redux/planetcorner_left.png` — imagem
+- `public/assets/cc0/redux/planetcorner_right.png` — imagem
+- `public/assets/cc0/redux/planethalf.png` — imagem
+- `public/assets/cc0/redux/planethalf_left.png` — imagem
+- `public/assets/cc0/redux/planethalf_mid.png` — imagem
+- `public/assets/cc0/redux/planethalf_right.png` — imagem
+- `public/assets/cc0/redux/planethill_left.png` — imagem
+- `public/assets/cc0/redux/planethill_right.png` — imagem
+- `public/assets/cc0/redux/planetleft.png` — imagem
+- `public/assets/cc0/redux/planetmid.png` — imagem
+- `public/assets/cc0/redux/planetright.png` — imagem
+- `public/assets/cc0/redux/plantpurple.png` — imagem
+- `public/assets/cc0/redux/rock.png` — imagem
+- `public/assets/cc0/redux/sand.png` — imagem
+- `public/assets/cc0/redux/sandcenter.png` — imagem
+- `public/assets/cc0/redux/sandcenter_rounded.png` — imagem
+- `public/assets/cc0/redux/sandcliff_left.png` — imagem
+- `public/assets/cc0/redux/sandcliff_right.png` — imagem
+- `public/assets/cc0/redux/sandcliffalt_left.png` — imagem
+- `public/assets/cc0/redux/sandcliffalt_right.png` — imagem
+- `public/assets/cc0/redux/sandcorner_leftg.png` — imagem
+- `public/assets/cc0/redux/sandcorner_right.png` — imagem
+- `public/assets/cc0/redux/sandhalf.png` — imagem
+- `public/assets/cc0/redux/sandhalf_left.png` — imagem
+- `public/assets/cc0/redux/sandhalf_mid.png` — imagem
+- `public/assets/cc0/redux/sandhalf_right.png` — imagem
+- `public/assets/cc0/redux/sandhill_left.png` — imagem
+- `public/assets/cc0/redux/sandhill_right.png` — imagem
+- `public/assets/cc0/redux/sandleft.png` — imagem
+- `public/assets/cc0/redux/sandmid.png` — imagem
+- `public/assets/cc0/redux/sandright.png` — imagem
+- `public/assets/cc0/redux/saw.png` — imagem
+- `public/assets/cc0/redux/saw_dead.png` — imagem
+- `public/assets/cc0/redux/saw_move.png` — imagem
+- `public/assets/cc0/redux/sawhalf.png` — imagem
+- `public/assets/cc0/redux/sawhalf_dead.png` — imagem
+- `public/assets/cc0/redux/sawhalf_move.png` — imagem
+- `public/assets/cc0/redux/sign.png` — imagem
+- `public/assets/cc0/redux/signexit.png` — imagem
+- `public/assets/cc0/redux/signleft.png` — imagem
+- `public/assets/cc0/redux/signright.png` — imagem
+- `public/assets/cc0/redux/slimeblock.png` — imagem
+- `public/assets/cc0/redux/slimeblock_dead.png` — imagem
+- `public/assets/cc0/redux/slimeblock_move.png` — imagem
+- `public/assets/cc0/redux/slimeblue.png` — imagem
+- `public/assets/cc0/redux/slimeblue_dead.png` — imagem
+- `public/assets/cc0/redux/slimeblue_hit.png` — imagem
+- `public/assets/cc0/redux/slimeblue_move.png` — imagem
+- `public/assets/cc0/redux/slimegreen.png` — imagem
+- `public/assets/cc0/redux/slimegreen_dead.png` — imagem
+- `public/assets/cc0/redux/slimegreen_hit.png` — imagem
+- `public/assets/cc0/redux/slimegreen_move.png` — imagem
+- `public/assets/cc0/redux/slimepurple.png` — imagem
+- `public/assets/cc0/redux/slimepurple_dead.png` — imagem
+- `public/assets/cc0/redux/slimepurple_hit.png` — imagem
+- `public/assets/cc0/redux/slimepurple_move.png` — imagem
+- `public/assets/cc0/redux/snail.png` — imagem
+- `public/assets/cc0/redux/snail_move.png` — imagem
+- `public/assets/cc0/redux/snail_shell.png` — imagem
+- `public/assets/cc0/redux/snow.png` — imagem
+- `public/assets/cc0/redux/snowcenter.png` — imagem
+- `public/assets/cc0/redux/snowcenter_rounded.png` — imagem
+- `public/assets/cc0/redux/snowcliff_left.png` — imagem
+- `public/assets/cc0/redux/snowcliff_right.png` — imagem
+- `public/assets/cc0/redux/snowcliffalt_left.png` — imagem
+- `public/assets/cc0/redux/snowcliffalt_right.png` — imagem
+- `public/assets/cc0/redux/snowcorner_left.png` — imagem
+- `public/assets/cc0/redux/snowcorner_right.png` — imagem
+- `public/assets/cc0/redux/snowhalf.png` — imagem
+- `public/assets/cc0/redux/snowhalf_left.png` — imagem
+- `public/assets/cc0/redux/snowhalf_mid.png` — imagem
+- `public/assets/cc0/redux/snowhalf_right.png` — imagem
+- `public/assets/cc0/redux/snowhill_left.png` — imagem
+- `public/assets/cc0/redux/snowhill_right.png` — imagem
+- `public/assets/cc0/redux/snowleft.png` — imagem
+- `public/assets/cc0/redux/snowmid.png` — imagem
+- `public/assets/cc0/redux/snowright.png` — imagem
+- `public/assets/cc0/redux/spikes.png` — imagem
+- `public/assets/cc0/redux/spring.png` — imagem
+- `public/assets/cc0/redux/sprung.png` — imagem
+- `public/assets/cc0/redux/star.png` — imagem
+- `public/assets/cc0/redux/stone.png` — imagem
+- `public/assets/cc0/redux/stonecenter.png` — imagem
+- `public/assets/cc0/redux/stonecenter_rounded.png` — imagem
+- `public/assets/cc0/redux/stonecliff_left.png` — imagem
+- `public/assets/cc0/redux/stonecliff_right.png` — imagem
+- `public/assets/cc0/redux/stonecliffalt_left.png` — imagem
+- `public/assets/cc0/redux/stonecliffalt_right.png` — imagem
+- `public/assets/cc0/redux/stonecorner_left.png` — imagem
+- `public/assets/cc0/redux/stonecorner_right.png` — imagem
+- `public/assets/cc0/redux/stonehalf.png` — imagem
+- `public/assets/cc0/redux/stonehalf_left.png` — imagem
+- `public/assets/cc0/redux/stonehalf_mid.png` — imagem
+- `public/assets/cc0/redux/stonehalf_right.png` — imagem
+- `public/assets/cc0/redux/stonehill_left.png` — imagem
+- `public/assets/cc0/redux/stonehill_right.png` — imagem
+- `public/assets/cc0/redux/stoneleft.png` — imagem
+- `public/assets/cc0/redux/stonemid.png` — imagem
+- `public/assets/cc0/redux/stoneright.png` — imagem
+- `public/assets/cc0/redux/switchblue.png` — imagem
+- `public/assets/cc0/redux/switchblue_pressed.png` — imagem
+- `public/assets/cc0/redux/switchgreen.png` — imagem
+- `public/assets/cc0/redux/switchgreen_pressed.png` — imagem
+- `public/assets/cc0/redux/switchred.png` — imagem
+- `public/assets/cc0/redux/switchred_pressed.png` — imagem
+- `public/assets/cc0/redux/switchyellow.png` — imagem
+- `public/assets/cc0/redux/switchyellow_pressed.png` — imagem
+- `public/assets/cc0/redux/torch1.png` — imagem
+- `public/assets/cc0/redux/torch2.png` — imagem
+- `public/assets/cc0/redux/torchoff.png` — imagem
+- `public/assets/cc0/redux/water.png` — imagem
+- `public/assets/cc0/redux/watertop_high.png` — imagem
+- `public/assets/cc0/redux/watertop_low.png` — imagem
+- `public/assets/cc0/redux/weight.png` — imagem
+- `public/assets/cc0/redux/weightattached.png` — imagem
+- `public/assets/cc0/redux/window.png` — imagem
+- `public/assets/cc0/redux/wormgreen.png` — imagem
+- `public/assets/cc0/redux/wormgreen_dead.png` — imagem
+- `public/assets/cc0/redux/wormgreen_move.png` — imagem
+- `public/assets/cc0/redux/wormpink.png` — imagem
+- `public/assets/cc0/redux/wormpink_dead.png` — imagem
+- `public/assets/cc0/redux/wormpink_move.png` — imagem
+
+## `public/assets/cc0/ruas/` (95)
+
+Pacote visual CC0 de ruas e trânsito.
+
+- `public/assets/cc0/ruas/bridge_pillar.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/bridge_pillar_wide.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/construction_barrier.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/construction_cone.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/construction_fence.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/construction_light.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/dumpster.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/electricity_pole.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/electricity_pole_single.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/electricity_pole_wide.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/electricity_side.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/electricity_side_single.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/electricity_side_wide.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/electricity_wires.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/electricity_wires_wide.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/light_curved.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/light_curved_cross.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/light_curved_double.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/light_square.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/light_square_cross.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/light_square_double.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_bend.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_bend_barrier.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_bend_sidewalk.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_bend_square.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_bend_square_barrier.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_bridge.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_crossing.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_crossroad.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_crossroad_barrier.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_crossroad_line.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_crossroad_path.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_curve.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_curve_barrier.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_curve_intersection.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_curve_intersection_barrier.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_curve_pavement.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_driveway_double.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_driveway_double_barrier.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_driveway_single.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_driveway_single_barrier.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_end.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_end_barrier.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_end_round.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_end_round_barrier.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_intersection.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_intersection_barrier.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_intersection_line.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_intersection_path.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_roundabout.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_roundabout_barrier.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_side.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_side_barrier.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_side_entry.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_side_entry_barrier.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_side_exit.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_side_exit_barrier.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_sign_empty.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_sign_empty_hanging.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_sign_object_stop.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_sign_object_street.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_sign_object_warning.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_sign_stop.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_sign_street.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_sign_warning.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_slant.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_slant_barrier.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_slant_curve.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_slant_curve_barrier.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_slant_flat.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_slant_flat_curve.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_slant_flat_high.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_slant_high.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_slant_high_barrier.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_split.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_split_barrier.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_square.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_square_barrier.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_straight.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_straight_barrier.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_straight_barrier_end.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_straight_barrier_half.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/road_straight_half.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/sign_highway.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/sign_highway_detailed.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/sign_highway_wide.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/tile_high.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/tile_low.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/tile_slant.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/tile_slanthigh.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/traffic_light.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/traffic_light_hanging.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/traffic_light_object_hanging.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/traffic_light_object_horizontal.glb` — modelo 3D (glTF binário)
+- `public/assets/cc0/ruas/traffic_light_object_vertical.glb` — modelo 3D (glTF binário)
+
+## `public/repertorio/efeito/` (20)
+
+Imagens de partícula do repertório (fogo, fumaça, faísca, magia). `src/mcp/repertorio.ts` lista cada arquivo.
+
+- `public/repertorio/efeito/circle_05.png` — imagem
+- `public/repertorio/efeito/dirt_01.png` — imagem
+- `public/repertorio/efeito/fire_01.png` — imagem
+- `public/repertorio/efeito/fire_02.png` — imagem
+- `public/repertorio/efeito/flame_01.png` — imagem
+- `public/repertorio/efeito/flame_03.png` — imagem
+- `public/repertorio/efeito/flare_01.png` — imagem
+- `public/repertorio/efeito/light_01.png` — imagem
+- `public/repertorio/efeito/magic_01.png` — imagem
+- `public/repertorio/efeito/magic_03.png` — imagem
+- `public/repertorio/efeito/muzzle_01.png` — imagem
+- `public/repertorio/efeito/smoke_01.png` — imagem
+- `public/repertorio/efeito/smoke_03.png` — imagem
+- `public/repertorio/efeito/spark_01.png` — imagem
+- `public/repertorio/efeito/spark_04.png` — imagem
+- `public/repertorio/efeito/star_01.png` — imagem
+- `public/repertorio/efeito/star_04.png` — imagem
+- `public/repertorio/efeito/trace_01.png` — imagem
+- `public/repertorio/efeito/twirl_01.png` — imagem
+- `public/repertorio/efeito/window_01.png` — imagem
+
+## `public/repertorio/musica/` (85)
+
+Música do repertório. `src/mcp/repertorio.ts` lista cada arquivo.
+
+- `public/repertorio/musica/jingles_HIT00.ogg` — áudio
+- `public/repertorio/musica/jingles_HIT01.ogg` — áudio
+- `public/repertorio/musica/jingles_HIT02.ogg` — áudio
+- `public/repertorio/musica/jingles_HIT03.ogg` — áudio
+- `public/repertorio/musica/jingles_HIT04.ogg` — áudio
+- `public/repertorio/musica/jingles_HIT05.ogg` — áudio
+- `public/repertorio/musica/jingles_HIT06.ogg` — áudio
+- `public/repertorio/musica/jingles_HIT07.ogg` — áudio
+- `public/repertorio/musica/jingles_HIT08.ogg` — áudio
+- `public/repertorio/musica/jingles_HIT09.ogg` — áudio
+- `public/repertorio/musica/jingles_HIT10.ogg` — áudio
+- `public/repertorio/musica/jingles_HIT11.ogg` — áudio
+- `public/repertorio/musica/jingles_HIT12.ogg` — áudio
+- `public/repertorio/musica/jingles_HIT13.ogg` — áudio
+- `public/repertorio/musica/jingles_HIT14.ogg` — áudio
+- `public/repertorio/musica/jingles_HIT15.ogg` — áudio
+- `public/repertorio/musica/jingles_HIT16.ogg` — áudio
+- `public/repertorio/musica/jingles_NES00.ogg` — áudio
+- `public/repertorio/musica/jingles_NES01.ogg` — áudio
+- `public/repertorio/musica/jingles_NES02.ogg` — áudio
+- `public/repertorio/musica/jingles_NES03.ogg` — áudio
+- `public/repertorio/musica/jingles_NES04.ogg` — áudio
+- `public/repertorio/musica/jingles_NES05.ogg` — áudio
+- `public/repertorio/musica/jingles_NES06.ogg` — áudio
+- `public/repertorio/musica/jingles_NES07.ogg` — áudio
+- `public/repertorio/musica/jingles_NES08.ogg` — áudio
+- `public/repertorio/musica/jingles_NES09.ogg` — áudio
+- `public/repertorio/musica/jingles_NES10.ogg` — áudio
+- `public/repertorio/musica/jingles_NES11.ogg` — áudio
+- `public/repertorio/musica/jingles_NES12.ogg` — áudio
+- `public/repertorio/musica/jingles_NES13.ogg` — áudio
+- `public/repertorio/musica/jingles_NES14.ogg` — áudio
+- `public/repertorio/musica/jingles_NES15.ogg` — áudio
+- `public/repertorio/musica/jingles_NES16.ogg` — áudio
+- `public/repertorio/musica/jingles_PIZZA00.ogg` — áudio
+- `public/repertorio/musica/jingles_PIZZA01.ogg` — áudio
+- `public/repertorio/musica/jingles_PIZZA02.ogg` — áudio
+- `public/repertorio/musica/jingles_PIZZA03.ogg` — áudio
+- `public/repertorio/musica/jingles_PIZZA04.ogg` — áudio
+- `public/repertorio/musica/jingles_PIZZA05.ogg` — áudio
+- `public/repertorio/musica/jingles_PIZZA06.ogg` — áudio
+- `public/repertorio/musica/jingles_PIZZA07.ogg` — áudio
+- `public/repertorio/musica/jingles_PIZZA08.ogg` — áudio
+- `public/repertorio/musica/jingles_PIZZA09.ogg` — áudio
+- `public/repertorio/musica/jingles_PIZZA10.ogg` — áudio
+- `public/repertorio/musica/jingles_PIZZA11.ogg` — áudio
+- `public/repertorio/musica/jingles_PIZZA12.ogg` — áudio
+- `public/repertorio/musica/jingles_PIZZA13.ogg` — áudio
+- `public/repertorio/musica/jingles_PIZZA14.ogg` — áudio
+- `public/repertorio/musica/jingles_PIZZA15.ogg` — áudio
+- `public/repertorio/musica/jingles_PIZZA16.ogg` — áudio
+- `public/repertorio/musica/jingles_SAX00.ogg` — áudio
+- `public/repertorio/musica/jingles_SAX01.ogg` — áudio
+- `public/repertorio/musica/jingles_SAX02.ogg` — áudio
+- `public/repertorio/musica/jingles_SAX03.ogg` — áudio
+- `public/repertorio/musica/jingles_SAX04.ogg` — áudio
+- `public/repertorio/musica/jingles_SAX05.ogg` — áudio
+- `public/repertorio/musica/jingles_SAX06.ogg` — áudio
+- `public/repertorio/musica/jingles_SAX07.ogg` — áudio
+- `public/repertorio/musica/jingles_SAX08.ogg` — áudio
+- `public/repertorio/musica/jingles_SAX09.ogg` — áudio
+- `public/repertorio/musica/jingles_SAX10.ogg` — áudio
+- `public/repertorio/musica/jingles_SAX11.ogg` — áudio
+- `public/repertorio/musica/jingles_SAX12.ogg` — áudio
+- `public/repertorio/musica/jingles_SAX13.ogg` — áudio
+- `public/repertorio/musica/jingles_SAX14.ogg` — áudio
+- `public/repertorio/musica/jingles_SAX15.ogg` — áudio
+- `public/repertorio/musica/jingles_SAX16.ogg` — áudio
+- `public/repertorio/musica/jingles_STEEL00.ogg` — áudio
+- `public/repertorio/musica/jingles_STEEL01.ogg` — áudio
+- `public/repertorio/musica/jingles_STEEL02.ogg` — áudio
+- `public/repertorio/musica/jingles_STEEL03.ogg` — áudio
+- `public/repertorio/musica/jingles_STEEL04.ogg` — áudio
+- `public/repertorio/musica/jingles_STEEL05.ogg` — áudio
+- `public/repertorio/musica/jingles_STEEL06.ogg` — áudio
+- `public/repertorio/musica/jingles_STEEL07.ogg` — áudio
+- `public/repertorio/musica/jingles_STEEL08.ogg` — áudio
+- `public/repertorio/musica/jingles_STEEL09.ogg` — áudio
+- `public/repertorio/musica/jingles_STEEL10.ogg` — áudio
+- `public/repertorio/musica/jingles_STEEL11.ogg` — áudio
+- `public/repertorio/musica/jingles_STEEL12.ogg` — áudio
+- `public/repertorio/musica/jingles_STEEL13.ogg` — áudio
+- `public/repertorio/musica/jingles_STEEL14.ogg` — áudio
+- `public/repertorio/musica/jingles_STEEL15.ogg` — áudio
+- `public/repertorio/musica/jingles_STEEL16.ogg` — áudio
+
+## `public/repertorio/som/` (67)
+
+Efeitos sonoros do repertório (passos, impactos, interface). `src/mcp/repertorio.ts` lista cada arquivo.
+
+- `public/repertorio/som/beltHandle1.ogg` — áudio
+- `public/repertorio/som/bookClose.ogg` — áudio
+- `public/repertorio/som/bookOpen.ogg` — áudio
+- `public/repertorio/som/chop.ogg` — áudio
+- `public/repertorio/som/cloth1.ogg` — áudio
+- `public/repertorio/som/creak1.ogg` — áudio
+- `public/repertorio/som/doorClose_1.ogg` — áudio
+- `public/repertorio/som/doorOpen_1.ogg` — áudio
+- `public/repertorio/som/drawKnife1.ogg` — áudio
+- `public/repertorio/som/dropLeather.ogg` — áudio
+- `public/repertorio/som/footstep_carpet_000.ogg` — áudio
+- `public/repertorio/som/footstep_concrete_000.ogg` — áudio
+- `public/repertorio/som/footstep_grass_000.ogg` — áudio
+- `public/repertorio/som/footstep_snow_000.ogg` — áudio
+- `public/repertorio/som/footstep_wood_000.ogg` — áudio
+- `public/repertorio/som/impactBell_heavy_000.ogg` — áudio
+- `public/repertorio/som/impactGeneric_light_000.ogg` — áudio
+- `public/repertorio/som/impactGlass_medium_000.ogg` — áudio
+- `public/repertorio/som/impactMetal_heavy_000.ogg` — áudio
+- `public/repertorio/som/impactMetal_medium_000.ogg` — áudio
+- `public/repertorio/som/impactMining_000.ogg` — áudio
+- `public/repertorio/som/impactPlate_medium_000.ogg` — áudio
+- `public/repertorio/som/impactPunch_heavy_000.ogg` — áudio
+- `public/repertorio/som/impactPunch_medium_000.ogg` — áudio
+- `public/repertorio/som/impactSoft_heavy_000.ogg` — áudio
+- `public/repertorio/som/impactSoft_medium_000.ogg` — áudio
+- `public/repertorio/som/impactWood_medium_000.ogg` — áudio
+- `public/repertorio/som/laser1.ogg` — áudio
+- `public/repertorio/som/laser2.ogg` — áudio
+- `public/repertorio/som/laser3.ogg` — áudio
+- `public/repertorio/som/laser4.ogg` — áudio
+- `public/repertorio/som/laser5.ogg` — áudio
+- `public/repertorio/som/laser6.ogg` — áudio
+- `public/repertorio/som/laser7.ogg` — áudio
+- `public/repertorio/som/laser8.ogg` — áudio
+- `public/repertorio/som/laser9.ogg` — áudio
+- `public/repertorio/som/powerUp1.ogg` — áudio
+- `public/repertorio/som/powerUp10.ogg` — áudio
+- `public/repertorio/som/powerUp11.ogg` — áudio
+- `public/repertorio/som/powerUp12.ogg` — áudio
+- `public/repertorio/som/powerUp2.ogg` — áudio
+- `public/repertorio/som/powerUp3.ogg` — áudio
+- `public/repertorio/som/powerUp4.ogg` — áudio
+- `public/repertorio/som/powerUp5.ogg` — áudio
+- `public/repertorio/som/powerUp6.ogg` — áudio
+- `public/repertorio/som/powerUp7.ogg` — áudio
+- `public/repertorio/som/powerUp8.ogg` — áudio
+- `public/repertorio/som/powerUp9.ogg` — áudio
+- `public/repertorio/som/spaceTrash1.ogg` — áudio
+- `public/repertorio/som/spaceTrash2.ogg` — áudio
+- `public/repertorio/som/spaceTrash3.ogg` — áudio
+- `public/repertorio/som/spaceTrash4.ogg` — áudio
+- `public/repertorio/som/spaceTrash5.ogg` — áudio
+- `public/repertorio/som/ui-back_001.wav` — áudio
+- `public/repertorio/som/ui-click_001.wav` — áudio
+- `public/repertorio/som/ui-confirmation_001.wav` — áudio
+- `public/repertorio/som/ui-drop_001.wav` — áudio
+- `public/repertorio/som/ui-error_001.wav` — áudio
+- `public/repertorio/som/ui-select_001.wav` — áudio
+- `public/repertorio/som/ui-switch_001.wav` — áudio
+- `public/repertorio/som/ui-toggle_001.wav` — áudio
+- `public/repertorio/som/zap1.ogg` — áudio
+- `public/repertorio/som/zap2.ogg` — áudio
+- `public/repertorio/som/zapThreeToneDown.ogg` — áudio
+- `public/repertorio/som/zapThreeToneUp.ogg` — áudio
+- `public/repertorio/som/zapTwoTone.ogg` — áudio
+- `public/repertorio/som/zapTwoTone2.ogg` — áudio
+
+## Arquivos soltos
+
+- `public/favicon.svg` — Ícone do site. `src/routes/__root.tsx` usa este caminho.
+- `public/og.jpg` — Cartão Open Graph. `src/lib/og/site.json` marca o cartão como custom e espera esta imagem.
+- `public/repertorio/LICENCA.txt` — Texto de licença do repertório. O documento só cita o caminho; o texto não veio.
+- `public/sdk/neuralgames.js` — SDK do cliente. A resposta GET de `/api/mcp` aponta `sdk` para `/sdk/neuralgames.js`.
+- `public/x-banner.jpg` — Banner de imagem listado com os assets de marca.
