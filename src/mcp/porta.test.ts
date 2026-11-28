@@ -112,13 +112,31 @@ describe("porta do mcp", () => {
     assert.notEqual(resposta.headers.get("access-control-allow-origin"), "*");
   });
 
-  it("a credencial no loopback devolve o token e recusa Host estranho", async () => {
-    const boa = responderCredencial(pedido({ method: "GET", host: "127.0.0.1:8080" }), ACESSO);
-    assert.equal(boa.status, 200);
-    assert.equal(boa.headers.get("access-control-allow-origin"), null);
-    const corpo = (await boa.json()) as { token?: string };
+  it("a credencial só sai para a mesa same-origin no loopback", async () => {
+    const mesa = responderCredencial(
+      pedido({
+        method: "GET",
+        host: "127.0.0.1:8080",
+        headers: { origin: "http://127.0.0.1:8080", "sec-fetch-site": "same-origin" },
+      }),
+      ACESSO,
+    );
+    assert.equal(mesa.status, 200);
+    assert.equal(mesa.headers.get("access-control-allow-origin"), null);
+    const corpo = (await mesa.json()) as { token?: string };
     assert.equal(corpo.token, "token-de-teste");
 
+    const curl = responderCredencial(pedido({ method: "GET", host: "127.0.0.1:8080" }), ACESSO);
+    assert.equal(curl.status, 403);
+    const cruzado = responderCredencial(
+      pedido({
+        method: "GET",
+        host: "127.0.0.1:8080",
+        headers: { origin: "http://127.0.0.1:8080", "sec-fetch-site": "cross-site" },
+      }),
+      ACESSO,
+    );
+    assert.equal(cruzado.status, 403);
     const ruim = responderCredencial(pedido({ method: "GET", host: "evil.example" }), ACESSO);
     assert.equal(ruim.status, 403);
     const negado = (await ruim.json()) as { token?: string };

@@ -186,13 +186,14 @@ export async function guardar(
   return aplicarCors(await next(), decisao.cors);
 }
 
-/** Token para a mesa no loopback. Sem CORS. Um Host que não é loopback não recebe o segredo. */
+/** Token só para a página da mesa, no mesmo host loopback. Sem CORS. */
 export function responderCredencial(request: Request, acesso: Acesso = acessoDoAmbiente()): Response {
   const host = nomeHost(hostDoPedido(request));
   const origin = request.headers.get("origin");
-  if (!LOOPBACK.has(host) || (origin && !LOOPBACK.has(hostDaOrigem(origin)))) {
-    return Response.json({ erro: "origem recusada" }, { status: 403 });
-  }
+  const site = (request.headers.get("sec-fetch-site") ?? "").trim().toLowerCase();
+  const hostOrigem = origin ? hostDaOrigem(origin) : "";
+  const mesmaMesa = LOOPBACK.has(host) && hostOrigem === host && site === "same-origin";
+  if (!mesmaMesa) return Response.json({ erro: "origem recusada" }, { status: 403 });
   if (!acesso.token) return Response.json({ erro: "NEURALGAMES_MCP_TOKEN não definido" }, { status: 401 });
   return Response.json({ token: acesso.token });
 }

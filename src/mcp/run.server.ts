@@ -10,9 +10,12 @@ export const PATH_MINIMO = "/usr/bin:/bin";
 export const LIMITE_SAIDA = 4000;
 export const LIMITE_CODIGO = 12_000;
 export const MEMORIA_JS = "64";
+// V8 reserva um CodeRange grande. --data ou --as pequeno mata o processo
+// com "Failed to reserve virtual memory for CodeRange". O heap fica em
+// --max-old-space-size. 2 GiB de --as só cabe a reserva virtual.
+const AS_JS = "2147483648";
 const AS_NATIVO = "134217728";
 const AS_COMPILADOR = "536870912";
-const DATA_JS = "134217728";
 
 const PRLIMIT = ["/usr/bin/prlimit", "/bin/prlimit"].find((caminho) => existsSync(caminho));
 
@@ -55,12 +58,9 @@ function cortar(texto: string): string {
   return limpo.trim() || "(sem saída)";
 }
 
-function comLimite(cmd: string, args: string[], as: string | null, data: string | null): { cmd: string; args: string[] } {
-  if (!PRLIMIT) return { cmd, args };
-  const limites: string[] = [];
-  if (as) limites.push(`--as=${as}`);
-  if (data) limites.push(`--data=${data}`);
-  return { cmd: PRLIMIT, args: [...limites, "--", cmd, ...args] };
+function comLimite(cmd: string, args: string[], as: string | null): { cmd: string; args: string[] } {
+  if (!PRLIMIT || !as) return { cmd, args };
+  return { cmd: PRLIMIT, args: [`--as=${as}`, "--", cmd, ...args] };
 }
 
 function processo(
@@ -70,9 +70,8 @@ function processo(
   ms: number,
   cwd: string,
   as: string | null,
-  data: string | null,
 ): Promise<{ ok: boolean; text: string }> {
-  const comando = comLimite(cmd, args, as, data);
+  const comando = comLimite(cmd, args, as);
   return new Promise((resolve) => {
     const child = spawn(comando.cmd, comando.args, {
       cwd,
@@ -158,21 +157,20 @@ export async function executar(linguagem: Linguagem, fonte: string): Promise<{ o
         "",
         2000,
         pasta,
-        null,
-        DATA_JS,
+        AS_JS,
       );
       if (saida.ok && saida.text === "(sem saída)") return { ok: true, text: "javascript ok" };
       return saida;
     }
     if (linguagem === "python") {
-      return processo("python3", ["-I", "-"], codigo, 3000, pasta, AS_NATIVO, null);
+      return processo("python3", ["-I", "-"], codigo, 3000, pasta, AS_NATIVO);
     }
     const arquivo = join(pasta, "jogo.cpp");
     const bin = join(pasta, "jogo");
     await writeFile(arquivo, codigo, "utf8");
-    const compilou = await processo("g++", ["-std=c++17", "-O1", "-o", bin, arquivo], "", 8000, pasta, AS_COMPILADOR, null);
+    const compilou = await processo("g++", ["-std=c++17", "-O1", "-o", bin, arquivo], "", 8000, pasta, AS_COMPILADOR);
     if (!compilou.ok) return compilou;
-    return processo(bin, [], "", 2000, pasta, AS_NATIVO, null);
+    return processo(bin, [], "", 2000, pasta, AS_NATIVO);
   } finally {
     await rm(pasta, { recursive: true, force: true });
   }

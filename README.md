@@ -24,9 +24,9 @@ npm run build
 
 `npm run build` gera o app e, se `DATABASE_URL` não estiver definida, pula a migração do Postgres. Sem essa variável o app usa o banco embutido (PGLite).
 
-Copie `.env.example` para `.env` e defina `NEURALGAMES_MCP_TOKEN`. Sem esse token, `/api/mcp`, `/api/run`, `/api/projetos` e `/api/agentes` respondem 401. A mesa, na mesma máquina, busca o token em `/api/credencial` (só em loopback, sem CORS) e manda `Authorization: Bearer`.
+Copie `.env.example` para `.env` e defina `NEURALGAMES_MCP_TOKEN`. Sem esse token, `/api/mcp`, `/api/run`, `/api/projetos` e `/api/agentes` respondem 401. A mesa, aberta no mesmo endereço, busca o token em `/api/credencial` (só same-origin no loopback, sem CORS) e manda `Authorization: Bearer`.
 
-A execução de código fica desligada. Para ligar, `NEURALGAMES_EXEC_ENABLED=true`. O processo filho recebe só `PATH=/usr/bin:/bin`, com tempo, teto de saída e diretório temporário. O javascript roda em `node:vm` nesse filho.
+A execução de código fica desligada. Para ligar, `NEURALGAMES_EXEC_ENABLED=true`. Com a flag ligada, quem tem o token alcança o disco e a rede da máquina: o filho não herda o ambiente do pai, mas não é uma jaula. O processo recebe só `PATH=/usr/bin:/bin`, com tempo, teto de saída e diretório temporário. O javascript roda em `node:vm` nesse filho, com `--max-old-space-size`.
 
 Por padrão não há CORS. Host e Origin precisam ser localhost, 127.0.0.1 ou ::1, salvo allowlist no `.env.example`. Um `Content-Type` que não seja `application/json` recebe 415.
 
