@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { PRONTOS } from "@/mcp/prontos";
+import { fetchAutenticado } from "@/mcp/cliente";
 
 type Item = { id: string; nome: string; dimensao: "2d" | "3d" };
 
@@ -11,7 +12,7 @@ function Biblioteca() {
   const [erro, setErro] = useState("");
   useEffect(() => {
     let vivo = true;
-    fetch("/api/projetos")
+    fetchAutenticado("/api/projetos")
       .then(async (resposta) => {
         if (!resposta.ok) throw new Error("nao");
         const data = (await resposta.json()) as { projetos?: Item[] };

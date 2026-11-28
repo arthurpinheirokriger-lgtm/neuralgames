@@ -4,15 +4,10 @@ import { sanitizeJogo, type Jogo } from "@/mcp/document";
 import { executar, linguagemDe } from "@/mcp/run.server";
 import { rodarAgentes } from "@/mcp/agentes.server";
 import { abrirProjeto, listarProjetos, salvarProjeto } from "@/mcp/projetos.server";
-
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Accept",
-};
+import { guardar } from "@/mcp/porta.server";
 
 function json(body: unknown, status = 200) {
-  return Response.json(body, { status, headers: CORS });
+  return Response.json(body, { status });
 }
 
 function comoTexto(valor: unknown) {
@@ -82,24 +77,28 @@ async function despachar(body: unknown): Promise<RpcResponse | RpcResponse[]> {
 export const Route = createFileRoute("/api/mcp")({
   server: {
     handlers: {
-      OPTIONS: async () => new Response(null, { status: 204, headers: CORS }),
-      GET: async () =>
-        json({
-          name: "neuralgames-mcp",
-          protocol: "1.1.0",
-          transport: "POST JSON-RPC",
-          sdk: "/sdk/neuralgames.js",
-          instructions: "Envie initialize, tools/list ou tools/call. O documento vai em params.jogo. projeto.salvar devolve o id para /jogar/id.",
+      OPTIONS: async ({ request }) => guardar(request, () => new Response(null, { status: 204 })),
+      GET: async ({ request }) =>
+        guardar(request, () =>
+          json({
+            name: "neuralgames-mcp",
+            protocol: "1.1.0",
+            transport: "POST JSON-RPC",
+            sdk: "/sdk/neuralgames.js",
+            instructions:
+              "Authorization: Bearer com NEURALGAMES_MCP_TOKEN. Envie initialize, tools/list ou tools/call. O documento vai em params.jogo. projeto.salvar devolve o id para /jogar/id.",
+          }),
+        ),
+      POST: async ({ request }) =>
+        guardar(request, async () => {
+          let body: unknown;
+          try {
+            body = await request.json();
+          } catch {
+            return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "JSON inválido" } }, 400);
+          }
+          return json(await despachar(body));
         }),
-      POST: async ({ request }) => {
-        let body: unknown;
-        try {
-          body = await request.json();
-        } catch {
-          return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "JSON inválido" } }, 400);
-        }
-        return json(await despachar(body));
-      },
     },
   },
 });

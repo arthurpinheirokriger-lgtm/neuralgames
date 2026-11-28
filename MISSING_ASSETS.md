@@ -8,6 +8,8 @@ O documento de origem diz que binário não entra no texto e lista 2458 caminhos
 
 A prévia desenha com cor e forma mesmo sem estes arquivos. Modelo, sprite, música e som só aparecem quando o arquivo correspondente existir em `public/`.
 
+Cinco testes do código importado continuam falhando porque o arquivo não está aqui: `scripts/brand-check.test.mjs` e `scripts/write-atomic.test.mjs` leem `.grok/skills/og/`, que não veio no documento, e `scripts/grok-pwa-plugin.test.mjs` lê `public/__grok/icon-180.png` e `public/__grok/install/styles.css`.
+
 ## `public/__grok/` (8)
 
 Chrome da página de instalação PWA. `src/routes/__root.tsx` aponta o apple-touch-icon para `icon-180.png`. A página de instalação referencia `styles.css` e os SVG/PNG de homescreen.

@@ -15,7 +15,7 @@ npm install
 npm run dev
 ```
 
-O servidor de desenvolvimento escuta em `http://127.0.0.1:8080`.
+O servidor de desenvolvimento escuta só em `http://127.0.0.1:8080`.
 
 ```bash
 npm test
@@ -24,7 +24,13 @@ npm run build
 
 `npm run build` gera o app e, se `DATABASE_URL` não estiver definida, pula a migração do Postgres. Sem essa variável o app usa o banco embutido (PGLite).
 
-Variáveis opcionais estão em `.env.example`. Copie para `.env` só o que for usar. A chave da xAI (`XAI_API_KEY`) só entra na ferramenta que manda um pedido aos agentes. Sem ela, essa ferramenta responde que o Grok não está disponível neste ambiente.
+Copie `.env.example` para `.env` e defina `NEURALGAMES_MCP_TOKEN`. Sem esse token, `/api/mcp`, `/api/run`, `/api/projetos` e `/api/agentes` respondem 401. A mesa, na mesma máquina, busca o token em `/api/credencial` (só em loopback, sem CORS) e manda `Authorization: Bearer`.
+
+A execução de código fica desligada. Para ligar, `NEURALGAMES_EXEC_ENABLED=true`. O processo filho recebe só `PATH=/usr/bin:/bin`, com tempo, teto de saída e diretório temporário. O javascript roda em `node:vm` nesse filho.
+
+Por padrão não há CORS. Host e Origin precisam ser localhost, 127.0.0.1 ou ::1, salvo allowlist no `.env.example`. Um `Content-Type` que não seja `application/json` recebe 415.
+
+A chave da xAI (`XAI_API_KEY`) só entra na ferramenta que manda um pedido aos agentes, e só depois do token. Sem ela, essa ferramenta responde que o Grok não está disponível neste ambiente.
 
 Modelos, sprites, música e sons listados em `MISSING_ASSETS.md` não vieram neste repositório. A prévia ainda desenha formas e cores. O arquivo correspondente precisa existir em `public/` para o modelo, o sprite ou o som aparecer.
 
@@ -41,6 +47,7 @@ O LocalNeuron já tem cliente MCP por HTTP. Aponte esse cliente para a URL acima
 ```bash
 curl -s http://127.0.0.1:8080/api/mcp \
   -H 'content-type: application/json' \
+  -H "authorization: Bearer $NEURALGAMES_MCP_TOKEN" \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"localneuron","version":"0"}}}'
 ```
 
@@ -49,6 +56,7 @@ curl -s http://127.0.0.1:8080/api/mcp \
 ```bash
 curl -s http://127.0.0.1:8080/api/mcp \
   -H 'content-type: application/json' \
+  -H "authorization: Bearer $NEURALGAMES_MCP_TOKEN" \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
 ```
 

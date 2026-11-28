@@ -11,6 +11,7 @@ import { Stage3D } from "./Stage3D";
 import { MARE, PATIO } from "./prontos";
 import { definirPerfil, perfilAtual } from "./perfil";
 import { melhorarMotor } from "./melhoria";
+import { fetchAutenticado } from "./cliente";
 
 const KEY = "lume.mcp.documento.v1";
 const PERFIL_KEY = "neuralgames.perfil.v1";
@@ -96,7 +97,7 @@ export function Console() {
   async function rodarCodigo() {
     setBusy(true);
     try {
-      const response = await fetch("/api/run", {
+      const response = await fetchAutenticado("/api/run", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ linguagem: lingua, fonte: jogo.codigo?.[lingua] ?? "" }),
@@ -128,14 +129,14 @@ export function Console() {
     const envelope = { jsonrpc: "2.0", id, method, params };
     setBusy(true);
     try {
-      const response = await fetch("/api/mcp", {
+      const response = await fetchAutenticado("/api/mcp", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify(envelope),
       });
-      const payload = (await response.json()) as RpcResponse;
+      const payload = (await response.json()) as RpcResponse & { erro?: string };
       if (!response.ok || payload.error) {
-        pushLog(false, method, payload.error?.message ?? `HTTP ${response.status}`);
+        pushLog(false, method, payload.error?.message ?? payload.erro ?? `HTTP ${response.status}`);
         return;
       }
       const next = jogoFromResult(payload.result);
@@ -177,7 +178,7 @@ export function Console() {
     setBusy(true);
     setRelatos(EQUIPE.filter((agente) => equipe.includes(agente.id)).map((agente) => ({ id: agente.id, nome: agente.nome, ok: true, texto: "trabalhando" })));
     try {
-      const resposta = await fetch("/api/agentes", {
+      const resposta = await fetchAutenticado("/api/agentes", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ pedido, agentes: equipe, jogo }),
@@ -215,7 +216,7 @@ export function Console() {
   async function publicar() {
     setBusy(true);
     try {
-      const resposta = await fetch("/api/projetos", {
+      const resposta = await fetchAutenticado("/api/projetos", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ nome: jogo.titulo || "jogo", jogo }),

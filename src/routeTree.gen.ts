@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as BibliotecaRouteImport } from './routes/biblioteca'
 import { Route as ProtocoloRouteImport } from './routes/protocolo'
 import { Route as ApiAgentesRouteImport } from './routes/api/agentes'
+import { Route as ApiCredencialRouteImport } from './routes/api/credencial'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiProjetosRouteImport } from './routes/api/projetos'
 import { Route as ApiRunRouteImport } from './routes/api/run'
@@ -37,6 +38,11 @@ const ProtocoloRoute = ProtocoloRouteImport.update({
 const ApiAgentesRoute = ApiAgentesRouteImport.update({
   id: '/api/agentes',
   path: '/api/agentes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCredencialRoute = ApiCredencialRouteImport.update({
+  id: '/api/credencial',
+  path: '/api/credencial',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMcpRoute = ApiMcpRouteImport.update({
@@ -70,6 +76,7 @@ export interface FileRoutesByFullPath {
   '/biblioteca': typeof BibliotecaRoute
   '/protocolo': typeof ProtocoloRoute
   '/api/agentes': typeof ApiAgentesRoute
+  '/api/credencial': typeof ApiCredencialRoute
   '/api/mcp': typeof ApiMcpRoute
   '/api/projetos': typeof ApiProjetosRouteWithChildren
   '/api/run': typeof ApiRunRoute
@@ -81,6 +88,7 @@ export interface FileRoutesByTo {
   '/biblioteca': typeof BibliotecaRoute
   '/protocolo': typeof ProtocoloRoute
   '/api/agentes': typeof ApiAgentesRoute
+  '/api/credencial': typeof ApiCredencialRoute
   '/api/mcp': typeof ApiMcpRoute
   '/api/projetos': typeof ApiProjetosRouteWithChildren
   '/api/run': typeof ApiRunRoute
@@ -93,6 +101,7 @@ export interface FileRoutesById {
   '/biblioteca': typeof BibliotecaRoute
   '/protocolo': typeof ProtocoloRoute
   '/api/agentes': typeof ApiAgentesRoute
+  '/api/credencial': typeof ApiCredencialRoute
   '/api/mcp': typeof ApiMcpRoute
   '/api/projetos': typeof ApiProjetosRouteWithChildren
   '/api/run': typeof ApiRunRoute
@@ -106,6 +115,7 @@ export interface FileRouteTypes {
     | '/biblioteca'
     | '/protocolo'
     | '/api/agentes'
+    | '/api/credencial'
     | '/api/mcp'
     | '/api/projetos'
     | '/api/run'
@@ -117,6 +127,7 @@ export interface FileRouteTypes {
     | '/biblioteca'
     | '/protocolo'
     | '/api/agentes'
+    | '/api/credencial'
     | '/api/mcp'
     | '/api/projetos'
     | '/api/run'
@@ -128,6 +139,7 @@ export interface FileRouteTypes {
     | '/biblioteca'
     | '/protocolo'
     | '/api/agentes'
+    | '/api/credencial'
     | '/api/mcp'
     | '/api/projetos'
     | '/api/run'
@@ -140,6 +152,7 @@ export interface RootRouteChildren {
   BibliotecaRoute: typeof BibliotecaRoute
   ProtocoloRoute: typeof ProtocoloRoute
   ApiAgentesRoute: typeof ApiAgentesRoute
+  ApiCredencialRoute: typeof ApiCredencialRoute
   ApiMcpRoute: typeof ApiMcpRoute
   ApiProjetosRoute: typeof ApiProjetosRouteWithChildren
   ApiRunRoute: typeof ApiRunRoute
@@ -174,6 +187,13 @@ declare module '@tanstack/react-router' {
       path: '/api/agentes'
       fullPath: '/api/agentes'
       preLoaderRoute: typeof ApiAgentesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/credencial': {
+      id: '/api/credencial'
+      path: '/api/credencial'
+      fullPath: '/api/credencial'
+      preLoaderRoute: typeof ApiCredencialRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/mcp': {
@@ -231,6 +251,7 @@ const rootRouteChildren: RootRouteChildren = {
   BibliotecaRoute: BibliotecaRoute,
   ProtocoloRoute: ProtocoloRoute,
   ApiAgentesRoute: ApiAgentesRoute,
+  ApiCredencialRoute: ApiCredencialRoute,
   ApiMcpRoute: ApiMcpRoute,
   ApiProjetosRoute: ApiProjetosRouteWithChildren,
   ApiRunRoute: ApiRunRoute,

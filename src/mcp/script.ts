@@ -6,6 +6,9 @@ export function passoScript(fonte: string, api: Record<string, unknown>, impulso
   impulso.pulo = false;
   impulso.anim = "";
   if (!fonte.trim()) return null;
+  // O tick da prévia roda no navegador. No servidor este new Function não entra:
+  // codigo.rodar vai para o processo filho, e só com NEURALGAMES_EXEC_ENABLED.
+  if (typeof window === "undefined") return null;
   try {
     const fn = new Function(
       "api",
@@ -45,17 +48,6 @@ export function passoCena(jogo: Jogo, api: Record<string, unknown>, impulso: Imp
 }
 
 export function rodarJavaScript(fonte: string): { ok: boolean; text: string } {
-  const linhas: string[] = [];
-  try {
-    const fn = new Function(
-      "console",
-      `"use strict";\n${fonte}\n`,
-    );
-    fn({
-      log: (...partes: unknown[]) => linhas.push(partes.map(String).join(" ")),
-    });
-    return { ok: true, text: linhas.join("\n") || "javascript ok" };
-  } catch (error) {
-    return { ok: false, text: error instanceof Error ? error.message : "erro no javascript" };
-  }
+  void fonte;
+  return { ok: false, text: "execução de código desligada neste processo" };
 }

@@ -1,0 +1,198 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "::1"]);
+
+export type Acesso = {
+  token: string;
+  hosts: string[];
+  origens: string[];
+  cors: string[];
+};
+
+export type Decisao =
+  | { ok: true; cors: Headers }
+  | { ok: false; status: 401 | 403 | 415; mensagem: string; cors: Headers };
+
+function lista(valor: string | undefined): string[] {
+  return (valor ?? "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+export function acessoDoAmbiente(env: NodeJS.ProcessEnv = process.env): Acesso {
+  return {
+    token: env.NEURALGAMES_MCP_TOKEN?.trim() ?? "",
+    hosts: lista(env.NEURALGAMES_HOST_ALLOWLIST).map((item) => item.toLowerCase()),
+    origens: lista(env.NEURALGAMES_ORIGIN_ALLOWLIST),
+    cors: lista(env.NEURALGAMES_CORS_ALLOWLIST).map((item) => item.replace(/\/+$/, "")),
+  };
+}
+
+export function normalizarHost(valor: string): string {
+  const host = valor.trim().toLowerCase();
+  if (host.startsWith("[") && host.endsWith("]")) return host.slice(1, -1);
+  return host;
+}
+
+/** Host de um cabeçalho `Host` (`127.0.0.1:8080`, `[::1]:8080`) ou de um hostname. */
+export function nomeHost(valor: string | null | undefined): string {
+  if (!valor) return "";
+  const bruto = valor.trim().toLowerCase();
+  if (bruto.startsWith("[")) {
+    const fim = bruto.indexOf("]");
+    return fim === -1 ? "" : bruto.slice(1, fim);
+  }
+  const corte = bruto.lastIndexOf(":");
+  if (corte > -1 && /^\d+$/.test(bruto.slice(corte + 1))) return bruto.slice(0, corte);
+  return bruto;
+}
+
+export function hostDaOrigem(origin: string): string {
+  try {
+    return normalizarHost(new URL(origin).hostname);
+  } catch {
+    return "";
+  }
+}
+
+function hostPermitido(host: string, acesso: Acesso): boolean {
+  return LOOPBACK.has(host) || acesso.hosts.includes(host);
+}
+
+function origemPermitida(origin: string, acesso: Acesso): boolean {
+  const host = hostDaOrigem(origin);
+  if (host && hostPermitido(host, acesso)) return true;
+  const limpa = origin.replace(/\/+$/, "");
+  return acesso.origens.some((item) => {
+    if (item.includes("://")) return item.replace(/\/+$/, "") === limpa;
+    return item.toLowerCase() === host;
+  });
+}
+
+export function tokenConfere(recebido: string, esperado: string): boolean {
+  if (!esperado || !recebido) return false;
+  const a = createHash("sha256").update(recebido).digest();
+  const b = createHash("sha256").update(esperado).digest();
+  return timingSafeEqual(a, b);
+}
+
+function bearer(authorization: string | null): string {
+  if (!authorization) return "";
+  const match = /^Bearer\s+(\S+)\s*$/i.exec(authorization);
+  return match?.[1] ?? "";
+}
+
+function ehJson(contentType: string | null): boolean {
+  if (!contentType) return false;
+  return contentType.split(";", 1)[0]?.trim().toLowerCase() === "application/json";
+}
+
+function corsDe(origin: string | null, acesso: Acesso): Headers {
+  const headers = new Headers();
+  if (!origin) return headers;
+  const limpa = origin.replace(/\/+$/, "");
+  if (!acesso.cors.includes(limpa)) return headers;
+  headers.set("access-control-allow-origin", limpa);
+  headers.set("access-control-allow-methods", "GET, POST, OPTIONS");
+  headers.set("access-control-allow-headers", "Content-Type, Accept, Authorization");
+  headers.set("vary", "Origin");
+  return headers;
+}
+
+export function decidirAcesso(input: {
+  method: string;
+  host: string | null;
+  origin: string | null;
+  contentType: string | null;
+  authorization: string | null;
+  sessao: boolean;
+  acesso: Acesso;
+  exigeJson: boolean;
+  preflight: boolean;
+}): Decisao {
+  const cors = corsDe(input.origin, input.acesso);
+  const host = nomeHost(input.host);
+  if (!host || !hostPermitido(host, input.acesso)) {
+    return { ok: false, status: 403, mensagem: "origem recusada", cors };
+  }
+  if (input.origin && !origemPermitida(input.origin, input.acesso)) {
+    return { ok: false, status: 403, mensagem: "origem recusada", cors };
+  }
+  if (input.exigeJson && !ehJson(input.contentType)) {
+    return { ok: false, status: 415, mensagem: "content-type deve ser application/json", cors };
+  }
+  if (!input.preflight) {
+    const ok = input.sessao || tokenConfere(bearer(input.authorization), input.acesso.token);
+    if (!ok) return { ok: false, status: 401, mensagem: "token ausente", cors };
+  }
+  return { ok: true, cors };
+}
+
+function aplicarCors(response: Response, cors: Headers): Response {
+  if ([...cors.keys()].length === 0) return response;
+  const headers = new Headers(response.headers);
+  cors.forEach((valor, chave) => headers.set(chave, valor));
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+function recusa(status: number, mensagem: string, cors: Headers): Response {
+  return aplicarCors(Response.json({ erro: mensagem }, { status }), cors);
+}
+
+export async function sessaoHttp(request: Request): Promise<boolean> {
+  if (process.env.VITE_AUTH_ENABLED === "false") return false;
+  const cookie = request.headers.get("cookie") ?? "";
+  if (!cookie.includes("grok-auth.session")) return false;
+  try {
+    const { auth, authConfigured } = await import("../lib/auth/server");
+    if (!authConfigured) return false;
+    const session = await auth.api.getSession({ headers: request.headers });
+    return Boolean(session?.user);
+  } catch {
+    return false;
+  }
+}
+
+function hostDoPedido(request: Request): string | null {
+  return request.headers.get("host") ?? new URL(request.url).host;
+}
+
+export async function guardar(
+  request: Request,
+  next: () => Promise<Response> | Response,
+  opcoes: { acesso?: Acesso; sessao?: () => Promise<boolean>; json?: boolean; preflight?: boolean } = {},
+): Promise<Response> {
+  const metodo = request.method.toUpperCase();
+  const preflight = opcoes.preflight ?? metodo === "OPTIONS";
+  const exigeJson = opcoes.json ?? (!preflight && (metodo === "POST" || metodo === "PUT" || metodo === "PATCH"));
+  const sessao = opcoes.sessao ? await opcoes.sessao() : await sessaoHttp(request);
+  const decisao = decidirAcesso({
+    method: metodo,
+    host: hostDoPedido(request),
+    origin: request.headers.get("origin"),
+    contentType: request.headers.get("content-type"),
+    authorization: request.headers.get("authorization"),
+    sessao,
+    acesso: opcoes.acesso ?? acessoDoAmbiente(),
+    exigeJson,
+    preflight,
+  });
+  if (!decisao.ok) return recusa(decisao.status, decisao.mensagem, decisao.cors);
+  return aplicarCors(await next(), decisao.cors);
+}
+
+/** Token para a mesa no loopback. Sem CORS. Um Host que não é loopback não recebe o segredo. */
+export function responderCredencial(request: Request, acesso: Acesso = acessoDoAmbiente()): Response {
+  const host = nomeHost(hostDoPedido(request));
+  const origin = request.headers.get("origin");
+  if (!LOOPBACK.has(host) || (origin && !LOOPBACK.has(hostDaOrigem(origin)))) {
+    return Response.json({ erro: "origem recusada" }, { status: 403 });
+  }
+  if (!acesso.token) return Response.json({ erro: "NEURALGAMES_MCP_TOKEN não definido" }, { status: 401 });
+  return Response.json({ token: acesso.token });
+}

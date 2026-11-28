@@ -1,12 +1,37 @@
 import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rodarJavaScript } from "./script";
 
 export type Linguagem = "javascript" | "python" | "cpp";
 
-const MAX = 12_000;
+export const PATH_MINIMO = "/usr/bin:/bin";
+export const LIMITE_SAIDA = 4000;
+export const LIMITE_CODIGO = 12_000;
+export const MEMORIA_JS = "64";
+const AS_NATIVO = "134217728";
+const AS_COMPILADOR = "536870912";
+const DATA_JS = "134217728";
+
+const PRLIMIT = ["/usr/bin/prlimit", "/bin/prlimit"].find((caminho) => existsSync(caminho));
+
+const RUNNER_JS = `import { readFileSync } from "node:fs";
+import vm from "node:vm";
+const codigo = readFileSync(process.argv[2], "utf8");
+const linhas = [];
+try {
+  vm.runInNewContext(codigo, {
+    console: {
+      log: (...partes) => linhas.push(partes.map((parte) => String(parte)).join(" ")),
+    },
+  }, { timeout: 1000 });
+  process.stdout.write(linhas.join("\\n"));
+} catch (error) {
+  process.stderr.write(error instanceof Error ? error.message : "erro no javascript");
+  process.exit(1);
+}
+`;
 
 export function linguagemDe(valor: unknown): Linguagem | null {
   if (valor === "javascript" || valor === "js") return "javascript";
@@ -15,24 +40,74 @@ export function linguagemDe(valor: unknown): Linguagem | null {
   return null;
 }
 
+export function execucaoLigada(env: NodeJS.ProcessEnv = process.env): boolean {
+  const valor = env.NEURALGAMES_EXEC_ENABLED?.trim().toLowerCase();
+  return valor === "1" || valor === "true";
+}
+
+/** Ambiente do processo filho: só um PATH mínimo. Nenhum segredo do pai entra. */
+export function ambienteDoFilho(): NodeJS.ProcessEnv {
+  return { PATH: PATH_MINIMO };
+}
+
 function cortar(texto: string): string {
-  const limpo = texto.replace(/\u0000/g, "").slice(0, 4000);
+  const limpo = texto.replace(/\u0000/g, "").slice(0, LIMITE_SAIDA);
   return limpo.trim() || "(sem saída)";
 }
 
-function processo(cmd: string, args: string[], entrada: string, ms: number): Promise<{ ok: boolean; text: string }> {
+function comLimite(cmd: string, args: string[], as: string | null, data: string | null): { cmd: string; args: string[] } {
+  if (!PRLIMIT) return { cmd, args };
+  const limites: string[] = [];
+  if (as) limites.push(`--as=${as}`);
+  if (data) limites.push(`--data=${data}`);
+  return { cmd: PRLIMIT, args: [...limites, "--", cmd, ...args] };
+}
+
+function processo(
+  cmd: string,
+  args: string[],
+  entrada: string,
+  ms: number,
+  cwd: string,
+  as: string | null,
+  data: string | null,
+): Promise<{ ok: boolean; text: string }> {
+  const comando = comLimite(cmd, args, as, data);
   return new Promise((resolve) => {
-    const child = spawn(cmd, args, { stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(comando.cmd, comando.args, {
+      cwd,
+      env: ambienteDoFilho(),
+      stdio: [entrada ? "pipe" : "ignore", "pipe", "pipe"],
+    });
     let saida = "";
     let erro = "";
-    const timer = setTimeout(() => {
+    let morto = false;
+    const estourar = () => {
+      if (morto) return;
+      morto = true;
       child.kill("SIGKILL");
-    }, ms);
-    child.stdout.on("data", (buf: Buffer) => {
-      if (saida.length < 5000) saida += buf.toString("utf8");
+    };
+    const timer = setTimeout(estourar, ms);
+    const stdout = child.stdout;
+    const stderr = child.stderr;
+    if (!stdout || !stderr) {
+      clearTimeout(timer);
+      resolve({ ok: false, text: "pipes do filho ausentes" });
+      return;
+    }
+    const somar = (atual: string, buf: Buffer) => {
+      const proximo = atual + buf.toString("utf8");
+      if (proximo.length > LIMITE_SAIDA) {
+        estourar();
+        return proximo.slice(0, LIMITE_SAIDA);
+      }
+      return proximo;
+    };
+    stdout.on("data", (buf: Buffer) => {
+      saida = somar(saida, buf);
     });
-    child.stderr.on("data", (buf: Buffer) => {
-      if (erro.length < 5000) erro += buf.toString("utf8");
+    stderr.on("data", (buf: Buffer) => {
+      erro = somar(erro, buf);
     });
     child.on("error", (error) => {
       clearTimeout(timer);
@@ -41,25 +116,63 @@ function processo(cmd: string, args: string[], entrada: string, ms: number): Pro
     child.on("close", (code) => {
       clearTimeout(timer);
       const texto = cortar(`${saida}${erro ? `\n${erro}` : ""}`);
-      resolve({ ok: code === 0, text: code === 0 ? texto : texto || `saiu ${code}` });
+      if (morto) resolve({ ok: false, text: texto || "tempo ou saída esgotados" });
+      else resolve({ ok: code === 0, text: code === 0 ? texto : texto || `saiu ${code}` });
     });
-    child.stdin.end(entrada);
+    if (entrada) child.stdin?.end(entrada);
+  });
+}
+
+export function chavesDoFilho(): Promise<string[]> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ["-e", "process.stdout.write(Object.keys(process.env).sort().join('\\n'))"], {
+      env: ambienteDoFilho(),
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let saida = "";
+    child.stdout.on("data", (buf: Buffer) => {
+      saida += buf.toString("utf8");
+    });
+    child.on("error", reject);
+    child.on("close", (code) => {
+      if (code !== 0) reject(new Error(`filho saiu ${code}`));
+      else resolve(saida.split("\n").filter(Boolean));
+    });
   });
 }
 
 export async function executar(linguagem: Linguagem, fonte: string): Promise<{ ok: boolean; text: string }> {
-  const codigo = fonte.slice(0, MAX);
+  if (!execucaoLigada()) return { ok: false, text: "execução de código desligada" };
+  const codigo = fonte.slice(0, LIMITE_CODIGO);
   if (!codigo.trim()) return { ok: false, text: "código vazio" };
-  if (linguagem === "javascript") return rodarJavaScript(codigo);
-  if (linguagem === "python") return processo("python3", ["-I", "-"], codigo, 3000);
-  const pasta = await mkdtemp(join(tmpdir(), "lume-cpp-"));
-  const arquivo = join(pasta, "jogo.cpp");
-  const bin = join(pasta, "jogo");
+  const pasta = await mkdtemp(join(tmpdir(), "neuralgames-"));
   try {
+    if (linguagem === "javascript") {
+      const runner = join(pasta, "runner.mjs");
+      const arquivo = join(pasta, "jogo.mjs");
+      await writeFile(runner, RUNNER_JS, "utf8");
+      await writeFile(arquivo, codigo, "utf8");
+      const saida = await processo(
+        process.execPath,
+        [`--max-old-space-size=${MEMORIA_JS}`, runner, arquivo],
+        "",
+        2000,
+        pasta,
+        null,
+        DATA_JS,
+      );
+      if (saida.ok && saida.text === "(sem saída)") return { ok: true, text: "javascript ok" };
+      return saida;
+    }
+    if (linguagem === "python") {
+      return processo("python3", ["-I", "-"], codigo, 3000, pasta, AS_NATIVO, null);
+    }
+    const arquivo = join(pasta, "jogo.cpp");
+    const bin = join(pasta, "jogo");
     await writeFile(arquivo, codigo, "utf8");
-    const compilou = await processo("g++", ["-std=c++17", "-O2", "-o", bin, arquivo], "", 8000);
+    const compilou = await processo("g++", ["-std=c++17", "-O1", "-o", bin, arquivo], "", 8000, pasta, AS_COMPILADOR, null);
     if (!compilou.ok) return compilou;
-    return await processo(bin, [], "", 2000);
+    return processo(bin, [], "", 2000, pasta, AS_NATIVO, null);
   } finally {
     await rm(pasta, { recursive: true, force: true });
   }

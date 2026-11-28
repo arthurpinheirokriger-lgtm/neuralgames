@@ -1,11 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { rodarAgentes } from "@/mcp/agentes.server";
 import { sanitizeJogo } from "@/mcp/document";
+import { guardar } from "@/mcp/porta.server";
 
 export const Route = createFileRoute("/api/agentes")({
   server: {
     handlers: {
-      POST: async ({ request }) => {
+      POST: async ({ request }) =>
+        guardar(request, async () => {
         let body: unknown;
         try {
           body = await request.json();
@@ -24,7 +26,7 @@ export const Route = createFileRoute("/api/agentes")({
           { ok: resultado.ok, texto: resultado.texto, jogo: resultado.jogo, agentes: resultado.agentes },
           { status },
         );
-      },
+      }),
     },
   },
 });

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Palco } from "@/mcp/Palco";
 import { sanitizeJogo, type Jogo } from "@/mcp/document";
 import { jogoPronto } from "@/mcp/prontos";
+import { fetchAutenticado } from "@/mcp/cliente";
 
 export const Route = createFileRoute("/jogar/$id")({ component: Jogar });
 
@@ -14,7 +15,7 @@ function Jogar() {
   useEffect(() => {
     if (incluso) return;
     let vivo = true;
-    fetch(`/api/projetos/${id}`)
+    fetchAutenticado(`/api/projetos/${id}`)
       .then(async (resposta) => {
         if (!resposta.ok) throw new Error("nao");
         const data = (await resposta.json()) as { jogo?: unknown; nome?: string };
