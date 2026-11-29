@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { sanitizeJogo } from "@/mcp/document";
 import { listarProjetos, salvarProjeto } from "@/mcp/projetos.server";
 import { guardar } from "@/mcp/porta.server";
+import { ausenteNoPublico } from "@/mcp/publico";
 
 function json(body: unknown, status = 200) {
   return Response.json(body, { status });
@@ -10,10 +11,20 @@ function json(body: unknown, status = 200) {
 export const Route = createFileRoute("/api/projetos")({
   server: {
     handlers: {
-      OPTIONS: async ({ request }) => guardar(request, () => new Response(null, { status: 204 })),
-      GET: async ({ request }) => guardar(request, async () => json({ projetos: await listarProjetos() })),
-      POST: async ({ request }) =>
-        guardar(request, async () => {
+      OPTIONS: async ({ request }) => {
+        const ausente = ausenteNoPublico();
+        if (ausente) return ausente;
+        return guardar(request, () => new Response(null, { status: 204 }));
+      },
+      GET: async ({ request }) => {
+        const ausente = ausenteNoPublico();
+        if (ausente) return ausente;
+        return guardar(request, async () => json({ projetos: await listarProjetos() }));
+      },
+      POST: async ({ request }) => {
+        const ausente = ausenteNoPublico();
+        if (ausente) return ausente;
+        return guardar(request, async () => {
           let body: unknown;
           try {
             body = await request.json();
@@ -27,7 +38,8 @@ export const Route = createFileRoute("/api/projetos")({
           const id = typeof data.id === "string" ? data.id : "";
           const projeto = await salvarProjeto(nome, jogo, id);
           return json({ id: projeto.id, nome: projeto.nome, url: `/jogar/${projeto.id}` });
-        }),
+        });
+      },
     },
   },
 });

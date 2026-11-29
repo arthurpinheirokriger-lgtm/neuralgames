@@ -13,12 +13,21 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AssetsPedidosRouteImport } from './routes/assets-pedidos'
 import { Route as BibliotecaRouteImport } from './routes/biblioteca'
 import { Route as ProtocoloRouteImport } from './routes/protocolo'
+import { Route as EstudioRouteImport } from './routes/estudio'
+import { Route as ConectarRouteImport } from './routes/conectar'
+import { Route as NeuralgamesRouteImport } from './routes/neuralgames'
+import { Route as ListaRouteImport } from './routes/lista'
+import { Route as EnIndexRouteImport } from './routes/en/index'
+import { Route as EnNeuralgamesRouteImport } from './routes/en/neuralgames'
+import { Route as EnConnectRouteImport } from './routes/en/connect'
+import { Route as EnWaitlistRouteImport } from './routes/en/waitlist'
 import { Route as ApiAgentesRouteImport } from './routes/api/agentes'
 import { Route as ApiAssetsPedidosRouteImport } from './routes/api/assets-pedidos'
 import { Route as ApiCredencialRouteImport } from './routes/api/credencial'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiProjetosRouteImport } from './routes/api/projetos'
 import { Route as ApiRunRouteImport } from './routes/api/run'
+import { Route as ApiListaRouteImport } from './routes/api/lista'
 import { Route as JogarIdRouteImport } from './routes/jogar/$id'
 import { Route as ApiProjetosIdRouteImport } from './routes/api/projetos/$id'
 
@@ -40,6 +49,46 @@ const BibliotecaRoute = BibliotecaRouteImport.update({
 const ProtocoloRoute = ProtocoloRouteImport.update({
   id: '/protocolo',
   path: '/protocolo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EstudioRoute = EstudioRouteImport.update({
+  id: '/estudio',
+  path: '/estudio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConectarRoute = ConectarRouteImport.update({
+  id: '/conectar',
+  path: '/conectar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NeuralgamesRoute = NeuralgamesRouteImport.update({
+  id: '/neuralgames',
+  path: '/neuralgames',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ListaRoute = ListaRouteImport.update({
+  id: '/lista',
+  path: '/lista',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnIndexRoute = EnIndexRouteImport.update({
+  id: '/en/',
+  path: '/en/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnNeuralgamesRoute = EnNeuralgamesRouteImport.update({
+  id: '/en/neuralgames',
+  path: '/en/neuralgames',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnConnectRoute = EnConnectRouteImport.update({
+  id: '/en/connect',
+  path: '/en/connect',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnWaitlistRoute = EnWaitlistRouteImport.update({
+  id: '/en/waitlist',
+  path: '/en/waitlist',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAgentesRoute = ApiAgentesRouteImport.update({
@@ -72,6 +121,11 @@ const ApiRunRoute = ApiRunRouteImport.update({
   path: '/api/run',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiListaRoute = ApiListaRouteImport.update({
+  id: '/api/lista',
+  path: '/api/lista',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JogarIdRoute = JogarIdRouteImport.update({
   id: '/jogar/$id',
   path: '/jogar/$id',
@@ -88,12 +142,21 @@ export interface FileRoutesByFullPath {
   '/assets-pedidos': typeof AssetsPedidosRoute
   '/biblioteca': typeof BibliotecaRoute
   '/protocolo': typeof ProtocoloRoute
+  '/estudio': typeof EstudioRoute
+  '/conectar': typeof ConectarRoute
+  '/neuralgames': typeof NeuralgamesRoute
+  '/lista': typeof ListaRoute
+  '/en/': typeof EnIndexRoute
+  '/en/neuralgames': typeof EnNeuralgamesRoute
+  '/en/connect': typeof EnConnectRoute
+  '/en/waitlist': typeof EnWaitlistRoute
   '/api/agentes': typeof ApiAgentesRoute
   '/api/assets-pedidos': typeof ApiAssetsPedidosRoute
   '/api/credencial': typeof ApiCredencialRoute
   '/api/mcp': typeof ApiMcpRoute
   '/api/projetos': typeof ApiProjetosRouteWithChildren
   '/api/run': typeof ApiRunRoute
+  '/api/lista': typeof ApiListaRoute
   '/jogar/$id': typeof JogarIdRoute
   '/api/projetos/$id': typeof ApiProjetosIdRoute
 }
@@ -102,12 +165,21 @@ export interface FileRoutesByTo {
   '/assets-pedidos': typeof AssetsPedidosRoute
   '/biblioteca': typeof BibliotecaRoute
   '/protocolo': typeof ProtocoloRoute
+  '/estudio': typeof EstudioRoute
+  '/conectar': typeof ConectarRoute
+  '/neuralgames': typeof NeuralgamesRoute
+  '/lista': typeof ListaRoute
+  '/en/': typeof EnIndexRoute
+  '/en/neuralgames': typeof EnNeuralgamesRoute
+  '/en/connect': typeof EnConnectRoute
+  '/en/waitlist': typeof EnWaitlistRoute
   '/api/agentes': typeof ApiAgentesRoute
   '/api/assets-pedidos': typeof ApiAssetsPedidosRoute
   '/api/credencial': typeof ApiCredencialRoute
   '/api/mcp': typeof ApiMcpRoute
   '/api/projetos': typeof ApiProjetosRouteWithChildren
   '/api/run': typeof ApiRunRoute
+  '/api/lista': typeof ApiListaRoute
   '/jogar/$id': typeof JogarIdRoute
   '/api/projetos/$id': typeof ApiProjetosIdRoute
 }
@@ -117,12 +189,21 @@ export interface FileRoutesById {
   '/assets-pedidos': typeof AssetsPedidosRoute
   '/biblioteca': typeof BibliotecaRoute
   '/protocolo': typeof ProtocoloRoute
+  '/estudio': typeof EstudioRoute
+  '/conectar': typeof ConectarRoute
+  '/neuralgames': typeof NeuralgamesRoute
+  '/lista': typeof ListaRoute
+  '/en/': typeof EnIndexRoute
+  '/en/neuralgames': typeof EnNeuralgamesRoute
+  '/en/connect': typeof EnConnectRoute
+  '/en/waitlist': typeof EnWaitlistRoute
   '/api/agentes': typeof ApiAgentesRoute
   '/api/assets-pedidos': typeof ApiAssetsPedidosRoute
   '/api/credencial': typeof ApiCredencialRoute
   '/api/mcp': typeof ApiMcpRoute
   '/api/projetos': typeof ApiProjetosRouteWithChildren
   '/api/run': typeof ApiRunRoute
+  '/api/lista': typeof ApiListaRoute
   '/jogar/$id': typeof JogarIdRoute
   '/api/projetos/$id': typeof ApiProjetosIdRoute
 }
@@ -133,12 +214,21 @@ export interface FileRouteTypes {
     | '/assets-pedidos'
     | '/biblioteca'
     | '/protocolo'
+    | '/estudio'
+    | '/conectar'
+    | '/neuralgames'
+    | '/lista'
+    | '/en/'
+    | '/en/neuralgames'
+    | '/en/connect'
+    | '/en/waitlist'
     | '/api/agentes'
     | '/api/assets-pedidos'
     | '/api/credencial'
     | '/api/mcp'
     | '/api/projetos'
     | '/api/run'
+    | '/api/lista'
     | '/jogar/$id'
     | '/api/projetos/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -147,12 +237,21 @@ export interface FileRouteTypes {
     | '/assets-pedidos'
     | '/biblioteca'
     | '/protocolo'
+    | '/estudio'
+    | '/conectar'
+    | '/neuralgames'
+    | '/lista'
+    | '/en/'
+    | '/en/neuralgames'
+    | '/en/connect'
+    | '/en/waitlist'
     | '/api/agentes'
     | '/api/assets-pedidos'
     | '/api/credencial'
     | '/api/mcp'
     | '/api/projetos'
     | '/api/run'
+    | '/api/lista'
     | '/jogar/$id'
     | '/api/projetos/$id'
   id:
@@ -161,12 +260,21 @@ export interface FileRouteTypes {
     | '/assets-pedidos'
     | '/biblioteca'
     | '/protocolo'
+    | '/estudio'
+    | '/conectar'
+    | '/neuralgames'
+    | '/lista'
+    | '/en/'
+    | '/en/neuralgames'
+    | '/en/connect'
+    | '/en/waitlist'
     | '/api/agentes'
     | '/api/assets-pedidos'
     | '/api/credencial'
     | '/api/mcp'
     | '/api/projetos'
     | '/api/run'
+    | '/api/lista'
     | '/jogar/$id'
     | '/api/projetos/$id'
   fileRoutesById: FileRoutesById
@@ -176,12 +284,21 @@ export interface RootRouteChildren {
   AssetsPedidosRoute: typeof AssetsPedidosRoute
   BibliotecaRoute: typeof BibliotecaRoute
   ProtocoloRoute: typeof ProtocoloRoute
+  EstudioRoute: typeof EstudioRoute
+  ConectarRoute: typeof ConectarRoute
+  NeuralgamesRoute: typeof NeuralgamesRoute
+  ListaRoute: typeof ListaRoute
+  EnIndexRoute: typeof EnIndexRoute
+  EnNeuralgamesRoute: typeof EnNeuralgamesRoute
+  EnConnectRoute: typeof EnConnectRoute
+  EnWaitlistRoute: typeof EnWaitlistRoute
   ApiAgentesRoute: typeof ApiAgentesRoute
   ApiAssetsPedidosRoute: typeof ApiAssetsPedidosRoute
   ApiCredencialRoute: typeof ApiCredencialRoute
   ApiMcpRoute: typeof ApiMcpRoute
   ApiProjetosRoute: typeof ApiProjetosRouteWithChildren
   ApiRunRoute: typeof ApiRunRoute
+  ApiListaRoute: typeof ApiListaRoute
   JogarIdRoute: typeof JogarIdRoute
 }
 
@@ -213,6 +330,62 @@ declare module '@tanstack/react-router' {
       path: '/protocolo'
       fullPath: '/protocolo'
       preLoaderRoute: typeof ProtocoloRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/estudio': {
+      id: '/estudio'
+      path: '/estudio'
+      fullPath: '/estudio'
+      preLoaderRoute: typeof EstudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conectar': {
+      id: '/conectar'
+      path: '/conectar'
+      fullPath: '/conectar'
+      preLoaderRoute: typeof ConectarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/neuralgames': {
+      id: '/neuralgames'
+      path: '/neuralgames'
+      fullPath: '/neuralgames'
+      preLoaderRoute: typeof NeuralgamesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lista': {
+      id: '/lista'
+      path: '/lista'
+      fullPath: '/lista'
+      preLoaderRoute: typeof ListaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/': {
+      id: '/en/'
+      path: '/en/'
+      fullPath: '/en/'
+      preLoaderRoute: typeof EnIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/neuralgames': {
+      id: '/en/neuralgames'
+      path: '/en/neuralgames'
+      fullPath: '/en/neuralgames'
+      preLoaderRoute: typeof EnNeuralgamesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/connect': {
+      id: '/en/connect'
+      path: '/en/connect'
+      fullPath: '/en/connect'
+      preLoaderRoute: typeof EnConnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/en/waitlist': {
+      id: '/en/waitlist'
+      path: '/en/waitlist'
+      fullPath: '/en/waitlist'
+      preLoaderRoute: typeof EnWaitlistRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/agentes': {
@@ -257,6 +430,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRunRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/lista': {
+      id: '/api/lista'
+      path: '/api/lista'
+      fullPath: '/api/lista'
+      preLoaderRoute: typeof ApiListaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/jogar/$id': {
       id: '/jogar/$id'
       path: '/jogar/$id'
@@ -291,12 +471,21 @@ const rootRouteChildren: RootRouteChildren = {
   AssetsPedidosRoute: AssetsPedidosRoute,
   BibliotecaRoute: BibliotecaRoute,
   ProtocoloRoute: ProtocoloRoute,
+  EstudioRoute: EstudioRoute,
+  ConectarRoute: ConectarRoute,
+  NeuralgamesRoute: NeuralgamesRoute,
+  ListaRoute: ListaRoute,
+  EnIndexRoute: EnIndexRoute,
+  EnNeuralgamesRoute: EnNeuralgamesRoute,
+  EnConnectRoute: EnConnectRoute,
+  EnWaitlistRoute: EnWaitlistRoute,
   ApiAgentesRoute: ApiAgentesRoute,
   ApiAssetsPedidosRoute: ApiAssetsPedidosRoute,
   ApiCredencialRoute: ApiCredencialRoute,
   ApiMcpRoute: ApiMcpRoute,
   ApiProjetosRoute: ApiProjetosRouteWithChildren,
   ApiRunRoute: ApiRunRoute,
+  ApiListaRoute: ApiListaRoute,
   JogarIdRoute: JogarIdRoute,
 }
 export const routeTree = rootRouteImport

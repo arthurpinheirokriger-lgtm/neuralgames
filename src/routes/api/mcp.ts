@@ -6,6 +6,7 @@ import { rodarAgentes } from "@/mcp/agentes.server";
 import { abrirProjeto, listarProjetos, salvarProjeto } from "@/mcp/projetos.server";
 import { guardar } from "@/mcp/porta.server";
 import { ehFerramentaAsset, executarFerramentaAssets } from "@/mcp/asset-packs";
+import { ausenteNoPublico } from "@/mcp/publico";
 
 function json(body: unknown, status = 200) {
   return Response.json(body, { status });
@@ -82,9 +83,15 @@ async function despachar(body: unknown): Promise<RpcResponse | RpcResponse[]> {
 export const Route = createFileRoute("/api/mcp")({
   server: {
     handlers: {
-      OPTIONS: async ({ request }) => guardar(request, () => new Response(null, { status: 204 })),
-      GET: async ({ request }) =>
-        guardar(request, () =>
+      OPTIONS: async ({ request }) => {
+        const ausente = ausenteNoPublico();
+        if (ausente) return ausente;
+        return guardar(request, () => new Response(null, { status: 204 }));
+      },
+      GET: async ({ request }) => {
+        const ausente = ausenteNoPublico();
+        if (ausente) return ausente;
+        return guardar(request, () =>
           json({
             name: "neuralgames-mcp",
             protocol: "1.1.0",
@@ -93,9 +100,12 @@ export const Route = createFileRoute("/api/mcp")({
             instructions:
               "Authorization: Bearer com NEURALGAMES_MCP_TOKEN. Envie initialize, tools/list ou tools/call. O documento vai em params.jogo. projeto.salvar devolve o id para /jogar/id.",
           }),
-        ),
-      POST: async ({ request }) =>
-        guardar(request, async () => {
+        );
+      },
+      POST: async ({ request }) => {
+        const ausente = ausenteNoPublico();
+        if (ausente) return ausente;
+        return guardar(request, async () => {
           let body: unknown;
           try {
             body = await request.json();
@@ -103,7 +113,8 @@ export const Route = createFileRoute("/api/mcp")({
             return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "JSON inválido" } }, 400);
           }
           return json(await despachar(body));
-        }),
+        });
+      },
     },
   },
 });

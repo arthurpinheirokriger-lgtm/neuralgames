@@ -4,6 +4,8 @@ import { Palco } from "@/mcp/Palco";
 import { sanitizeJogo, type Jogo } from "@/mcp/document";
 import { jogoPronto } from "@/mcp/prontos";
 import { fetchAutenticado } from "@/mcp/cliente";
+import { abrirGuardado } from "@/mcp/navegador";
+import { enderecoLocal } from "@/mcp/publico";
 
 export const Route = createFileRoute("/jogar/$id")({ component: Jogar });
 
@@ -14,6 +16,12 @@ function Jogar() {
   const [erro, setErro] = useState("");
   useEffect(() => {
     if (incluso) return;
+    if (!enderecoLocal()) {
+      const guardado = abrirGuardado(id);
+      if (guardado) setJogo(guardado.jogo);
+      else setErro("Projeto não encontrado.");
+      return;
+    }
     let vivo = true;
     fetchAutenticado(`/api/projetos/${id}`)
       .then(async (resposta) => {
@@ -30,7 +38,7 @@ function Jogar() {
     return () => {
       vivo = false;
     };
-  }, [id]);
+  }, [id, incluso]);
   return (
     <main className="mcp-jogar">
       <p className="mcp-jogar-nota">

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { fetchAutenticado } from "@/mcp/cliente";
+import { enderecoLocal } from "@/mcp/publico";
 
 type Pedido = {
   id: string;
@@ -29,6 +30,7 @@ function formatar(n: number) {
 }
 
 function PedidosAssets() {
+  const web = !enderecoLocal();
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
@@ -48,8 +50,9 @@ function PedidosAssets() {
   }, []);
 
   useEffect(() => {
+    if (web) return;
     void carregar();
-  }, [carregar]);
+  }, [carregar, web]);
 
   async function decidir(id: string, decisao: "aprovar" | "negar") {
     setAviso("");
@@ -68,16 +71,21 @@ function PedidosAssets() {
   return (
     <main className="mcp-doc mcp-pedidos">
       <p>
-        <Link to="/">Mesa</Link>
+        <Link to="/estudio">Mesa</Link>
       </p>
       <h1>Packs de assets</h1>
-      <p>
-        A IA pede a cópia. Você aprova ou recusa. Nada entra no projeto antes disso, e o SSD não é
-        alterado.
-      </p>
-      {erro ? <p>{erro}</p> : null}
+      {web ? (
+        <p className="mcp-empty">Nenhum pedido. A instalação a partir do SSD fica no seu computador. Neste endereço não há catálogo, e nada é copiado.</p>
+      ) : null}
+      {web ? null : (
+        <p>
+          A IA pede a cópia. Você aprova ou recusa. Nada entra no projeto antes disso, e o SSD não é
+          alterado.
+        </p>
+      )}
+      {erro && !web ? <p>{erro}</p> : null}
       {aviso ? <p>{aviso}</p> : null}
-      {pedidos.length === 0 && !erro ? <p className="mcp-empty">Nenhum pedido.</p> : null}
+      {pedidos.length === 0 && !erro && !web ? <p className="mcp-empty">Nenhum pedido.</p> : null}
       <ul className="mcp-prateleira">
         {pedidos.map((pedido) => (
           <li key={pedido.id}>

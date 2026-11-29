@@ -36,6 +36,8 @@ Modelos, sprites, música e sons listados em `MISSING_ASSETS.md` não vieram nes
 
 O plano do NeuralEngine está em `docs/planning.md`.
 
+O site público (`*.vercel.app`) está em `docs/deploy-vercel.md`.
+
 Os packs de arte e som ficam no SSD, fora deste repositório. O indexador e a aprovação estão em `docs/asset-packs.md`. No Mac:
 
 ```bash

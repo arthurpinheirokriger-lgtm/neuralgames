@@ -4,6 +4,7 @@
  * catálogo fora do repo. A instalação só corre depois que a pessoa aprova.
  */
 import { createReadStream } from "node:fs";
+import { deployPublico } from "./publico.ts";
 import { randomBytes } from "node:crypto";
 import { createInterface } from "node:readline";
 import {
@@ -1262,6 +1263,10 @@ export async function executarFerramentaAssets(
   args: Record<string, unknown>,
   ctx: ContextoAssets = contextoDoAmbiente(),
 ): Promise<{ ok: boolean; texto: string }> {
+  if (deployPublico()) {
+    if (nome === "assets_list_packs" || nome === "assets_search") return { ok: true, texto: "Nenhum pack no catálogo." };
+    return { ok: false, texto: "Instalação de assets desligada neste endereço. Nada foi copiado." };
+  }
   try {
     if (nome === "assets_list_packs") {
       const r = await filtrarPacks(ctx.catalogo, {
@@ -1314,6 +1319,13 @@ export async function executarFerramentaAssets(
 
 export async function tratarPedidosHttp(request: Request, ctx: ContextoAssets): Promise<Response> {
   const metodo = request.method.toUpperCase();
+  if (deployPublico()) {
+    if (metodo === "GET") return Response.json({ pedidos: [] });
+    return Response.json(
+      { ok: false, mensagem: "Instalação de assets desligada neste endereço." },
+      { status: 403 },
+    );
+  }
   if (metodo === "GET") {
     const pedidos = await lerPedidos(ctx.pedidos);
     return Response.json({ pedidos });

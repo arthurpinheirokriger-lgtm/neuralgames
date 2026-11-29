@@ -1,4 +1,5 @@
 import { applyTool } from "./apply";
+import { deployPublico, TEXTO_SEM_IA } from "./publico.ts";
 import { EQUIPE, ehAgente, type AgenteId } from "./agentes";
 import type { Jogo } from "./document";
 import { abrirProjeto, listarProjetos, salvarProjeto } from "./projetos.server";
@@ -101,6 +102,14 @@ async function aplicar(jogo: Jogo, nome: string, args: Record<string, unknown>):
 }
 
 export async function rodarAgentes(pedido: string, pedidosIds: string[], jogo: Jogo): Promise<{ ok: boolean; texto: string; jogo: Jogo; agentes: Relato[] }> {
+  if (deployPublico()) {
+    return {
+      ok: false,
+      texto: TEXTO_SEM_IA,
+      jogo,
+      agentes: [],
+    };
+  }
   const chave = process.env.XAI_API_KEY;
   if (!chave) return { ok: false, texto: "O Grok não está disponível neste ambiente.", jogo, agentes: [] };
   const texto = pedido.trim().slice(0, 800);

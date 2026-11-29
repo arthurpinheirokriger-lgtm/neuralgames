@@ -6,7 +6,7 @@ export const Route = createFileRoute("/protocolo")({ component: Protocolo });
 function Protocolo() {
   return (
     <main className="mcp-doc">
-      <p><a href="/">Voltar à mesa</a></p>
+      <p><a href="/estudio">Voltar à mesa</a></p>
       <h1>neuralGAmes {PROTOCOLO}</h1>
       <p>Protocolo para uma IA criar o jogo. O documento vai em <code>params.jogo</code> e volta em <code>structuredContent.jogo</code>.</p>
       <ol>
