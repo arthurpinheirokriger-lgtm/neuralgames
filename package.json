@@ -18,7 +18,7 @@
     "check:auth": "node scripts/check-auth-invariant.mjs",
     "assets:index": "node --experimental-strip-types scripts/assets-index.ts",
     "assets:pedidos": "node --experimental-strip-types scripts/assets-pedidos.ts",
-    "test": "node --experimental-strip-types --test 'scripts/**/*.test.mjs' src/lib/app-data/app-data.test.ts src/lib/app-data/readiness-schedule.test.ts src/lib/auth/gate-identity.test.ts src/lib/auth/sign-in-gate.test.ts src/lib/preview-path-prefix.test.ts src/mcp/porta.test.ts src/mcp/exec.test.ts src/mcp/asset-packs.test.ts",
+    "test": "node --experimental-strip-types --test 'scripts/**/*.test.mjs' src/lib/app-data/app-data.test.ts src/lib/app-data/readiness-schedule.test.ts src/lib/auth/gate-identity.test.ts src/lib/auth/sign-in-gate.test.ts src/lib/preview-path-prefix.test.ts src/mcp/porta.test.ts src/mcp/exec.test.ts src/mcp/asset-packs.test.ts src/mcp/previa.test.ts",
     "lint": "eslint .",
     "format": "prettier --write ."
   },
