@@ -12,7 +12,7 @@ export type RpcResponse = {
 };
 
 const INSTRUCTIONS =
-  "neuralGAmes 1.1.0 é uma engine de jogos e IA. agentes.rodar manda um pedido ao Grok. Cada agente tem acesso a todas as ferramentas e eles trabalham ao mesmo tempo. projeto.salvar guarda o jogo. javascript, python com def tick e c++ com void tick() entram na cena.";
+  "neuralGAmes 1.1.0 é uma engine de jogos e IA. agentes.rodar manda um pedido ao Grok. Cada agente tem acesso a todas as ferramentas e eles trabalham ao mesmo tempo. projeto.salvar guarda o jogo. javascript, python com def tick e c++ com void tick() entram na cena. Packs do SSD: assets_list_packs, assets_search, assets_request_install e assets_install. A instalação só ocorre depois que a pessoa aprova o pedido. A IA não aprova.";
 
 function fail(id: RpcId, code: number, message: string): RpcResponse {
   return { jsonrpc: "2.0", id, error: { code, message } };

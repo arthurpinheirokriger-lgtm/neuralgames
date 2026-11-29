@@ -191,8 +191,12 @@ export function responderCredencial(request: Request, acesso: Acesso = acessoDoA
   const host = nomeHost(hostDoPedido(request));
   const origin = request.headers.get("origin");
   const site = (request.headers.get("sec-fetch-site") ?? "").trim().toLowerCase();
+  const referer = request.headers.get("referer");
   const hostOrigem = origin ? hostDaOrigem(origin) : "";
-  const mesmaMesa = LOOPBACK.has(host) && hostOrigem === host && site === "same-origin";
+  const hostReferer = referer ? hostDaOrigem(referer) : "";
+  // O Chrome omite Origin no GET same-origin e manda Referer do próprio host.
+  const origemOk = hostOrigem === host || (!origin && hostReferer === host);
+  const mesmaMesa = LOOPBACK.has(host) && origemOk && site === "same-origin";
   if (!mesmaMesa) return Response.json({ erro: "origem recusada" }, { status: 403 });
   if (!acesso.token) return Response.json({ erro: "NEURALGAMES_MCP_TOKEN não definido" }, { status: 401 });
   return Response.json({ token: acesso.token });

@@ -36,6 +36,14 @@ Modelos, sprites, música e sons listados em `MISSING_ASSETS.md` não vieram nes
 
 O plano do NeuralEngine está em `docs/planning.md`.
 
+Os packs de arte e som ficam no SSD, fora deste repositório. O indexador e a aprovação estão em `docs/asset-packs.md`. No Mac:
+
+```bash
+npm run assets:index -- --root /Volumes/NeuralGroup/Assets
+```
+
+A IA pede a cópia. A instalação só corre depois que você aprova em `/assets-pedidos` ou com `npm run assets:pedidos -- aprovar <id>`.
+
 ## Como conectar via MCP
 
 O endpoint deste app é `http://127.0.0.1:8080/api/mcp`. O transporte é POST com JSON-RPC. Um GET no mesmo caminho devolve o nome do servidor e um resumo.

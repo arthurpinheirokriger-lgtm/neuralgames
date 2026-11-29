@@ -9,3 +9,6 @@ dist/
 !.env.example
 *.log
 .DS_Store
+assets-catalog.json
+assets-catalog.cache.json
+assets-pedidos.json

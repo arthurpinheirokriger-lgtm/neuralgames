@@ -703,7 +703,16 @@ export function applyTool(jogo: Jogo, rawName: string, rawArgs: unknown): ApplyR
     return { ok: true, text: testar(jogo), jogo };
   }
 
-  if (name === "projeto.salvar" || name === "projeto.abrir" || name === "projeto.listar" || name === "agentes.rodar") {
+  if (
+    name === "projeto.salvar" ||
+    name === "projeto.abrir" ||
+    name === "projeto.listar" ||
+    name === "agentes.rodar" ||
+    name === "assets_list_packs" ||
+    name === "assets_search" ||
+    name === "assets_request_install" ||
+    name === "assets_install"
+  ) {
     return { ok: false, text: `${name} roda no servidor`, jogo };
   }
 
