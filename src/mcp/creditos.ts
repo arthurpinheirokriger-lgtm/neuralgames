@@ -1,9 +1,10 @@
 /**
  * Os dois fluxos de pack gravam CREDITOS.md.
- * Um CREDITS.md antigo, se for arquivo comum, entra nesse arquivo e sai do disco.
- * Link simbólico não é seguido nem apagado.
+ * Um CREDITS.md antigo, se for arquivo comum, é copiado para CREDITOS.md e permanece no disco.
+ * Link simbólico não é seguido. No Windows não há O_NOFOLLOW: o texto vai para um
+ * temporário e o rename só acontece depois de um lstat que recusou link.
  */
-import { constants, lstat, open, readFile, rm } from "node:fs/promises";
+import { lstat, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 function estaDentro(raiz: string, alvo: string): boolean {
@@ -89,19 +90,13 @@ export async function gravarCreditos(opcoes: {
     bloco,
     legado.tipo === "arquivo" ? legado.texto : "",
   ]);
-  const nofollow = constants.O_NOFOLLOW;
-  if (typeof nofollow !== "number") throw new Error("CREDITOS.md recusado");
-  const fd = await open(
-    arquivo,
-    constants.O_WRONLY | constants.O_CREAT | constants.O_TRUNC | nofollow,
-  );
-  try {
-    await fd.writeFile(corpo, "utf8");
-  } finally {
-    await fd.close();
+  const tmp = path.join(opcoes.diretorio, `.${nome}.${process.pid}.tmp`);
+  if (!estaDentro(opcoes.diretorio, tmp)) throw new Error("CREDITOS.md sairia do projeto");
+  await writeFile(tmp, corpo, "utf8");
+  const deNovo = await classificar(arquivo);
+  if (deNovo.tipo === "link" || deNovo.tipo === "outro") {
+    await rm(tmp, { force: true });
+    throw new Error("CREDITOS.md recusado");
   }
-  if (legado.tipo === "arquivo") {
-    const deNovo = await lstat(antigo);
-    if (deNovo.isFile() && !deNovo.isSymbolicLink()) await rm(antigo);
-  }
+  await rename(tmp, arquivo);
 }

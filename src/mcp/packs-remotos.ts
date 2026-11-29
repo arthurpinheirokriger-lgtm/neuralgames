@@ -7,7 +7,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { lstat, mkdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import https from "node:https";
-import { isIP } from "node:net";
+import { BlockList, isIP } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { crc32, inflateRawSync } from "node:zlib";
@@ -40,6 +40,7 @@ export const MENSAGEM_MUITOS_PEDIDOS =
   "Muitos pedidos pendentes. Decida os que estão na aba Packs.";
 
 const RESERVADO_WINDOWS = /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i;
+const STATUS_ABERTO = new Set<StatusPack>(["pendente", "aprovado", "baixando"]);
 const travasPedido = new Set<string>();
 const travasDestino = new Set<string>();
 
@@ -379,23 +380,39 @@ async function escreverAtomico(destino: string, corpo: string) {
   await rename(tmp, destino);
 }
 
+function unicosPorId(pedidos: PedidoPack[]): PedidoPack[] {
+  const mapa = new Map<string, PedidoPack>();
+  for (const pedido of pedidos) {
+    if (pedido?.id) mapa.set(pedido.id, pedido);
+  }
+  return [...mapa.values()];
+}
+
 async function lerPedidos(arquivo: string): Promise<PedidoPack[]> {
+  let pedidos: PedidoPack[];
   try {
     const data = JSON.parse(await readFile(arquivo, "utf8")) as { pedidos?: PedidoPack[] };
     if (!data || !Array.isArray(data.pedidos)) return [];
-    return data.pedidos;
+    pedidos = data.pedidos;
   } catch {
     return [];
   }
+  let mudou = false;
+  for (const pedido of pedidos) {
+    if (pedido?.status === "baixando" && !travasPedido.has(pedido.id)) {
+      pedido.status = "falhou";
+      pedido.motivo = "O download parou antes de terminar.";
+      mudou = true;
+    }
+  }
+  if (mudou) await gravarPedidos(arquivo, pedidos);
+  return pedidos;
 }
 
 async function gravarPedidos(arquivo: string, pedidos: PedidoPack[]) {
-  const abertos = pedidos.filter(
-    (p) => p.status === "pendente" || p.status === "aprovado" || p.status === "baixando",
-  );
-  const resto = pedidos
-    .filter((p) => p.status !== "pendente" && p.status !== "aprovado")
-    .slice(-100);
+  const unicos = unicosPorId(pedidos);
+  const abertos = unicos.filter((p) => STATUS_ABERTO.has(p.status));
+  const resto = unicos.filter((p) => !STATUS_ABERTO.has(p.status)).slice(-100);
   await escreverAtomico(arquivo, JSON.stringify({ versao: 1, pedidos: [...resto, ...abertos] }));
 }
 
@@ -727,9 +744,58 @@ export function hostsDePacks(env: NodeJS.ProcessEnv = process.env): string[] {
   ];
 }
 
-function gruposV6(endereco: string): number[] | null {
-  if (endereco.includes(".")) return null;
-  const partes = endereco.split("::");
+const LISTA_V4 = new BlockList();
+const LISTA_V6 = new BlockList();
+for (const [rede, prefixo] of [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["224.0.0.0", 4],
+  ["240.0.0.0", 4],
+] as const) {
+  LISTA_V4.addSubnet(rede, prefixo, "ipv4");
+}
+for (const [rede, prefixo] of [
+  ["::", 128],
+  ["::1", 128],
+  ["fc00::", 7],
+  ["fe80::", 10],
+  ["fec0::", 10],
+  ["ff00::", 8],
+  ["2002::", 16],
+  ["2001:0::", 32],
+  ["64:ff9b::", 96],
+  ["64:ff9b:1::", 48],
+] as const) {
+  LISTA_V6.addSubnet(rede, prefixo, "ipv6");
+}
+
+function octetosV4(texto: string): Buffer | null {
+  if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(texto)) return null;
+  const partes = texto.split(".").map((n) => Number(n));
+  if (partes.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return null;
+  return Buffer.from(partes);
+}
+
+function semPonto(endereco: string): string | null {
+  const cauda = endereco.match(/^(.*:)(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if (!cauda) return endereco;
+  const octetos = octetosV4(cauda[2] ?? "");
+  if (!octetos) return null;
+  const alto = ((octetos[0] ?? 0) << 8) | (octetos[1] ?? 0);
+  const baixo = ((octetos[2] ?? 0) << 8) | (octetos[3] ?? 0);
+  return `${cauda[1]}${alto.toString(16)}:${baixo.toString(16)}`;
+}
+
+function gruposV6(endereco: string): Buffer | null {
+  const hex = semPonto(endereco);
+  if (hex === null) return null;
+  const partes = hex.split("::");
   if (partes.length > 2) return null;
   const ler = (trecho: string) => {
     if (!trecho) return [] as number[];
@@ -738,49 +804,89 @@ function gruposV6(endereco: string): number[] | null {
       return Number.parseInt(pedaco, 16);
     });
   };
+  let grupos: number[];
   if (partes.length === 1) {
-    const grupos = ler(partes[0] ?? "");
-    if (grupos.length !== 8 || grupos.some((n) => Number.isNaN(n))) return null;
-    return grupos;
+    grupos = ler(partes[0] ?? "");
+    if (grupos.length !== 8) return null;
+  } else {
+    const esquerda = ler(partes[0] ?? "");
+    const direita = ler(partes[1] ?? "");
+    if (esquerda.length + direita.length > 7) return null;
+    grupos = [...esquerda, ...Array(8 - esquerda.length - direita.length).fill(0), ...direita];
   }
-  const esquerda = ler(partes[0] ?? "");
-  const direita = ler(partes[1] ?? "");
-  if (
-    esquerda.some((n) => Number.isNaN(n)) ||
-    direita.some((n) => Number.isNaN(n)) ||
-    esquerda.length + direita.length > 7
-  )
-    return null;
-  return [...esquerda, ...Array(8 - esquerda.length - direita.length).fill(0), ...direita];
+  if (grupos.some((n) => Number.isNaN(n))) return null;
+  const bytes = Buffer.alloc(16);
+  grupos.forEach((grupo, i) => bytes.writeUInt16BE(grupo, i * 2));
+  return bytes;
 }
 
-/** Recusa loopback, rede privada e link-local. Endereço ilegível também recusa. */
+function v4Texto(bytes: Buffer): string {
+  return [...bytes.subarray(0, 4)].join(".");
+}
+
+function v6Texto(bytes: Buffer): string {
+  const grupos: string[] = [];
+  for (let i = 0; i < 16; i += 2) grupos.push(bytes.readUInt16BE(i).toString(16));
+  return grupos.join(":");
+}
+
+function v4Proibido(bytes: Buffer): boolean {
+  return LISTA_V4.check(v4Texto(bytes), "ipv4");
+}
+
+function zeros(bytes: Buffer, ate: number): boolean {
+  for (let i = 0; i < ate; i++) if (bytes[i] !== 0) return false;
+  return true;
+}
+
+/** IPv4 carregado em mapped, compatible, NAT64, 6to4 ou Teredo. */
+function ipv4Embutido(bytes: Buffer): Buffer | null {
+  if (zeros(bytes, 10) && bytes[10] === 0xff && bytes[11] === 0xff) return bytes.subarray(12, 16);
+  if (zeros(bytes, 12) && !zeros(bytes, 16)) return bytes.subarray(12, 16);
+  if (bytes[0] === 0x20 && bytes[1] === 0x02) return bytes.subarray(2, 6);
+  if (bytes[0] === 0x20 && bytes[1] === 0x01 && bytes[2] === 0 && bytes[3] === 0) {
+    return Buffer.from([
+      (bytes[12] ?? 0) ^ 0xff,
+      (bytes[13] ?? 0) ^ 0xff,
+      (bytes[14] ?? 0) ^ 0xff,
+      (bytes[15] ?? 0) ^ 0xff,
+    ]);
+  }
+  if (
+    bytes[0] === 0x00 &&
+    bytes[1] === 0x64 &&
+    bytes[2] === 0xff &&
+    bytes[3] === 0x9b &&
+    zeros(bytes.subarray(4, 12), 8)
+  ) {
+    return bytes.subarray(12, 16);
+  }
+  if (
+    bytes[0] === 0x00 &&
+    bytes[1] === 0x64 &&
+    bytes[2] === 0xff &&
+    bytes[3] === 0x9b &&
+    bytes[4] === 0x00 &&
+    bytes[5] === 0x01
+  ) {
+    return Buffer.from([bytes[6] ?? 0, bytes[7] ?? 0, bytes[9] ?? 0, bytes[10] ?? 0]);
+  }
+  return null;
+}
+
+/** Recusa endereços que não são um destino público. Endereço ilegível também recusa. */
 export function ipProibido(endereco: string): boolean {
   let bruto = endereco.trim().toLowerCase();
   if (bruto.startsWith("[") && bruto.endsWith("]")) bruto = bruto.slice(1, -1);
   const zona = bruto.indexOf("%");
   if (zona >= 0) bruto = bruto.slice(0, zona);
-  if (bruto.startsWith("::ffff:")) {
-    const mapeado = bruto.slice("::ffff:".length);
-    if (isIP(mapeado) === 4) bruto = mapeado;
-  }
-  if (isIP(bruto) === 4) {
-    const octetos = bruto.split(".").map((n) => Number(n));
-    if (octetos.length !== 4 || octetos.some((n) => !Number.isInteger(n) || n < 0 || n > 255))
-      return true;
-    const [a, b] = octetos;
-    if (a === 0 || a === 10 || a === 127) return true;
-    if (a === 169 && b === 254) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-    return false;
-  }
-  const grupos = gruposV6(bruto);
-  if (!grupos) return true;
-  const primeiro = grupos[0] ?? 0;
-  if (grupos.every((n, i) => (i === 7 ? n === 1 : n === 0))) return true;
-  if ((primeiro & 0xfe00) === 0xfc00) return true;
-  if ((primeiro & 0xffc0) === 0xfe80) return true;
+  const v4 = octetosV4(bruto);
+  if (v4) return v4Proibido(v4);
+  const bytes = gruposV6(bruto);
+  if (!bytes) return true;
+  if (LISTA_V6.check(v6Texto(bytes), "ipv6")) return true;
+  const embutido = ipv4Embutido(bytes);
+  if (embutido && v4Proibido(embutido)) return true;
   return false;
 }
 
@@ -864,7 +970,7 @@ function baixarHttps(
         const location = String(res.headers.location ?? "");
         if (status >= 300 && status < 400) {
           res.resume();
-          clearTimeout(inatividade);
+          terminar();
           resolve({ status, location, body: Buffer.alloc(0) });
           return;
         }
@@ -881,11 +987,11 @@ function baixarHttps(
           pedacos.push(chunk);
         });
         res.on("end", () => {
-          clearTimeout(inatividade);
+          terminar();
           resolve({ status, location: "", body: Buffer.concat(pedacos, total) });
         });
         res.on("error", (erro) => {
-          clearTimeout(inatividade);
+          terminar();
           reject(erro);
         });
       },
@@ -896,10 +1002,16 @@ function baixarHttps(
     };
     armar();
     const abortar = () => req.destroy(new Error("timeout"));
+    const soltar = () => signal.removeEventListener("abort", abortar);
     if (signal.aborted) abortar();
-    else signal.addEventListener("abort", abortar, { once: true });
-    req.on("error", (erro) => {
+    else signal.addEventListener("abort", abortar);
+    const terminar = () => {
       clearTimeout(inatividade);
+      soltar();
+    };
+    req.on("close", terminar);
+    req.on("error", (erro) => {
+      terminar();
       reject(erro);
     });
     req.end();

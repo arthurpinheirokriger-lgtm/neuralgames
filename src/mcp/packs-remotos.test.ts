@@ -404,7 +404,10 @@ describe("packs remotos", () => {
         creditos.split("\n").filter((linha) => linha.trim() === "- id: heroi").length,
         1,
       );
-      assert.equal((await readdir(projeto)).includes("CREDITS.md"), false);
+      assert.equal(
+        await readFile(path.join(projeto, "CREDITS.md"), "utf8"),
+        "# Créditos\n\n## Herói\n\n- id: heroi\n- crédito: antigo\n\n## Outro\n\n- id: outro\n- crédito: manter\n",
+      );
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -428,6 +431,17 @@ describe("packs remotos", () => {
       const escrito = await readFile(path.join(projeto, "CREDITOS.md"), "utf8");
       assert.equal(escrito.includes("SEGREDO-CREDITO"), false);
       assert.match(escrito, /id: novo/);
+      const livre = path.join(dir, "livre");
+      await mkdir(livre);
+      const original = "# Créditos\n\nTexto livre sem id.\n";
+      await writeFile(path.join(livre, "CREDITS.md"), original);
+      await gravarCreditos({
+        diretorio: livre,
+        bloco: "## Novo\n\n- id: novo\n- crédito: ok\n",
+        id: "novo",
+      });
+      assert.equal(await readFile(path.join(livre, "CREDITS.md"), "utf8"), original);
+      assert.match(await readFile(path.join(livre, "CREDITOS.md"), "utf8"), /Texto livre sem id/);
 
       const projeto2 = path.join(dir, "projeto2");
       await mkdir(projeto2);
@@ -631,30 +645,65 @@ function resolverDeTeste(host: string): Promise<EnderecoFixo> {
 }
 
 describe("download com allowlist", () => {
-  it("recusa ip privado, loopback e faixas link-local", () => {
-    for (const ip of [
-      "127.0.0.1",
-      "127.1.2.3",
-      "10.1.2.3",
-      "172.16.0.1",
-      "172.31.255.255",
-      "192.168.1.20",
-      "169.254.1.1",
-      "0.0.0.0",
-      "::1",
-      "fc00::1",
-      "fd12::1",
-      "fe80::1",
-      "::ffff:127.0.0.1",
-      "::ffff:10.0.0.8",
-    ]) {
+  const proibidos = [
+    ["loopback", "127.0.0.1"],
+    ["loopback amplo", "127.1.2.3"],
+    ["rede 10/8", "10.1.2.3"],
+    ["rede 172.16/12", "172.16.0.1"],
+    ["rede 172.31", "172.31.255.255"],
+    ["rede 192.168/16", "192.168.1.20"],
+    ["link-local", "169.254.1.1"],
+    ["unspecified v4", "0.0.0.0"],
+    ["rede 0/8", "0.1.2.3"],
+    ["cgnat", "100.64.0.1"],
+    ["cgnat fim", "100.127.255.255"],
+    ["benchmark", "198.18.0.1"],
+    ["benchmark fim", "198.19.255.1"],
+    ["multicast", "224.0.0.1"],
+    ["multicast fim", "239.255.255.255"],
+    ["reservado", "240.0.0.1"],
+    ["broadcast", "255.255.255.255"],
+    ["unspecified v6", "::"],
+    ["loopback v6", "::1"],
+    ["ula", "fc00::1"],
+    ["ula fd", "fd12::1"],
+    ["link-local v6", "fe80::1"],
+    ["site-local", "fec0::1"],
+    ["multicast v6", "ff02::1"],
+    ["mapeado loopback", "::ffff:7f00:1"],
+    ["mapeado ponto", "::ffff:127.0.0.1"],
+    ["mapeado privado", "::ffff:10.0.0.8"],
+    ["compativel loopback", "::7f00:1"],
+    ["nat64", "64:ff9b::7f00:1"],
+    ["nat64 publico", "64:ff9b::808:808"],
+    ["nat64 local", "64:ff9b:1:7f00:0:1::"],
+    ["6to4 loopback", "2002:7f00:1::"],
+    ["6to4 publico", "2002:808:808::"],
+    ["teredo", "2001:0:808:808::1"],
+  ] as const;
+  for (const [caso, ip] of proibidos) {
+    it(`recusa ${caso}`, () => {
       assert.equal(ipProibido(ip), true, ip);
-    }
-    assert.equal(ipProibido("8.8.8.8"), false);
-    assert.equal(ipProibido("142.250.1.1"), false);
-    assert.equal(ipProibido("172.15.0.1"), false);
-    assert.equal(ipProibido("172.32.0.1"), false);
-    assert.equal(ipProibido("2001:4860:4860::8888"), false);
+    });
+  }
+  const permitidos = [
+    "8.8.8.8",
+    "142.250.1.1",
+    "172.15.0.1",
+    "172.32.0.1",
+    "100.63.0.1",
+    "198.17.0.1",
+    "198.20.0.1",
+    "223.0.0.1",
+    "::ffff:8.8.8.8",
+    "2001:4860:4860::8888",
+  ];
+  for (const ip of permitidos) {
+    it(`aceita ${ip}`, () => {
+      assert.equal(ipProibido(ip), false, ip);
+    });
+  }
+  it("o download espera até 120 segundos", () => {
     assert.equal(TIMEOUT_DOWNLOAD_MS, 120_000);
   });
 
@@ -915,6 +964,93 @@ describe("aprovação e fila", () => {
       );
       assert.equal(ainda.ok, true);
       assert.match(ainda.texto, new RegExp(id));
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("uma aprovação e três install_pack não duplicam o id", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-remoto-unico-"));
+    try {
+      const projeto = path.join(dir, "projeto");
+      await mkdir(projeto);
+      const zip = montarZip([{ nome: "a.png", dados: Buffer.from("a") }]);
+      const ctx = await contexto(dir, [packInstalavel("heroi", zip)], projeto, async () => zip);
+      const primeiro = await executarFerramentaPacks(
+        "install_pack",
+        { pack: "heroi", destino: projeto },
+        ctx,
+        LOCAL,
+      );
+      const id = /Pedido pendente: ([0-9a-f]+)/.exec(primeiro.texto)?.[1] ?? "";
+      const aprovado = await decidirPackRemoto(ctx, id, "aprovar");
+      assert.equal(aprovado.ok, true, aprovado.mensagem);
+      for (let i = 0; i < 3; i++) {
+        const outro = await executarFerramentaPacks(
+          "install_pack",
+          { pack: "heroi", destino: projeto },
+          ctx,
+          LOCAL,
+        );
+        assert.equal(outro.ok, true, outro.texto);
+      }
+      const cru = JSON.parse(await readFile(ctx.pedidos, "utf8")) as {
+        pedidos: Array<{ id: string }>;
+      };
+      const contagem = new Map<string, number>();
+      for (const item of cru.pedidos) contagem.set(item.id, (contagem.get(item.id) ?? 0) + 1);
+      for (const [chave, vezes] of contagem) assert.equal(vezes, 1, chave);
+      assert.equal(contagem.get(id), 1);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("baixando sem lock vira falhou e fica uma cópia", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-remoto-preso-"));
+    try {
+      const projeto = path.join(dir, "projeto");
+      await mkdir(projeto);
+      const zip = montarZip([{ nome: "a.png", dados: Buffer.from("a") }]);
+      const ctx = await contexto(dir, [packInstalavel("heroi", zip)], projeto, async () => zip);
+      const base = {
+        id: "preso",
+        pack: "outro",
+        nome: "Outro",
+        tipo: "sprites",
+        destino: projeto,
+        destino_final: path.join(projeto, "assets/packs/outro"),
+        creditos_arquivo: path.join(projeto, "CREDITOS.md"),
+        status: "baixando",
+        licenca: "cc0",
+        cor: "verde",
+        credito: "",
+        credito_obrigatorio: false,
+        tamanho: zip.length,
+        sha256: "ab",
+        exemplo: false,
+        nota: "",
+        motivo: "",
+        criadoEm: "2026-01-01T00:00:00.000Z",
+      };
+      await writeFile(
+        ctx.pedidos,
+        JSON.stringify({ versao: 1, pedidos: [base, { ...base }, { ...base }] }),
+      );
+      const aberto = await executarFerramentaPacks(
+        "install_pack",
+        { pack: "heroi", destino: projeto },
+        ctx,
+        LOCAL,
+      );
+      assert.equal(aberto.ok, true, aberto.texto);
+      const cru = JSON.parse(await readFile(ctx.pedidos, "utf8")) as {
+        pedidos: Array<{ id: string; status: string; motivo: string }>;
+      };
+      const presos = cru.pedidos.filter((item) => item.id === "preso");
+      assert.equal(presos.length, 1);
+      assert.equal(presos[0]?.status, "falhou");
+      assert.match(presos[0]?.motivo ?? "", /parou/);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
