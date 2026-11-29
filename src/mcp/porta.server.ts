@@ -201,8 +201,9 @@ export function pedidoVeioDaMesa(request: Request): boolean {
   return LOOPBACK.has(host) && origemOk && site === "same-origin";
 }
 
-/** Token só para a página da mesa, no mesmo host loopback. Sem CORS. */
+/** Token só para a página da mesa, no mesmo host loopback. Sem CORS. No deploy público, 404. */
 export function responderCredencial(request: Request, acesso: Acesso = acessoDoAmbiente()): Response {
+  if (deployPublico()) return new Response(null, { status: 404 });
   if (!pedidoVeioDaMesa(request)) return Response.json({ erro: "origem recusada" }, { status: 403 });
   if (!acesso.token) return Response.json({ erro: "NEURALGAMES_MCP_TOKEN não definido" }, { status: 401 });
   return Response.json({ token: acesso.token });

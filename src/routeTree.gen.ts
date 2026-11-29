@@ -27,6 +27,7 @@ import { Route as ApiCredencialRouteImport } from './routes/api/credencial'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiProjetosRouteImport } from './routes/api/projetos'
 import { Route as ApiRunRouteImport } from './routes/api/run'
+import { Route as ApiListaRouteImport } from './routes/api/lista'
 import { Route as JogarIdRouteImport } from './routes/jogar/$id'
 import { Route as ApiProjetosIdRouteImport } from './routes/api/projetos/$id'
 
@@ -120,6 +121,11 @@ const ApiRunRoute = ApiRunRouteImport.update({
   path: '/api/run',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiListaRoute = ApiListaRouteImport.update({
+  id: '/api/lista',
+  path: '/api/lista',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const JogarIdRoute = JogarIdRouteImport.update({
   id: '/jogar/$id',
   path: '/jogar/$id',
@@ -150,6 +156,7 @@ export interface FileRoutesByFullPath {
   '/api/mcp': typeof ApiMcpRoute
   '/api/projetos': typeof ApiProjetosRouteWithChildren
   '/api/run': typeof ApiRunRoute
+  '/api/lista': typeof ApiListaRoute
   '/jogar/$id': typeof JogarIdRoute
   '/api/projetos/$id': typeof ApiProjetosIdRoute
 }
@@ -172,6 +179,7 @@ export interface FileRoutesByTo {
   '/api/mcp': typeof ApiMcpRoute
   '/api/projetos': typeof ApiProjetosRouteWithChildren
   '/api/run': typeof ApiRunRoute
+  '/api/lista': typeof ApiListaRoute
   '/jogar/$id': typeof JogarIdRoute
   '/api/projetos/$id': typeof ApiProjetosIdRoute
 }
@@ -195,6 +203,7 @@ export interface FileRoutesById {
   '/api/mcp': typeof ApiMcpRoute
   '/api/projetos': typeof ApiProjetosRouteWithChildren
   '/api/run': typeof ApiRunRoute
+  '/api/lista': typeof ApiListaRoute
   '/jogar/$id': typeof JogarIdRoute
   '/api/projetos/$id': typeof ApiProjetosIdRoute
 }
@@ -219,6 +228,7 @@ export interface FileRouteTypes {
     | '/api/mcp'
     | '/api/projetos'
     | '/api/run'
+    | '/api/lista'
     | '/jogar/$id'
     | '/api/projetos/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -241,6 +251,7 @@ export interface FileRouteTypes {
     | '/api/mcp'
     | '/api/projetos'
     | '/api/run'
+    | '/api/lista'
     | '/jogar/$id'
     | '/api/projetos/$id'
   id:
@@ -263,6 +274,7 @@ export interface FileRouteTypes {
     | '/api/mcp'
     | '/api/projetos'
     | '/api/run'
+    | '/api/lista'
     | '/jogar/$id'
     | '/api/projetos/$id'
   fileRoutesById: FileRoutesById
@@ -286,6 +298,7 @@ export interface RootRouteChildren {
   ApiMcpRoute: typeof ApiMcpRoute
   ApiProjetosRoute: typeof ApiProjetosRouteWithChildren
   ApiRunRoute: typeof ApiRunRoute
+  ApiListaRoute: typeof ApiListaRoute
   JogarIdRoute: typeof JogarIdRoute
 }
 
@@ -417,6 +430,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRunRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/lista': {
+      id: '/api/lista'
+      path: '/api/lista'
+      fullPath: '/api/lista'
+      preLoaderRoute: typeof ApiListaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/jogar/$id': {
       id: '/jogar/$id'
       path: '/jogar/$id'
@@ -465,6 +485,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMcpRoute: ApiMcpRoute,
   ApiProjetosRoute: ApiProjetosRouteWithChildren,
   ApiRunRoute: ApiRunRoute,
+  ApiListaRoute: ApiListaRoute,
   JogarIdRoute: JogarIdRoute,
 }
 export const routeTree = rootRouteImport

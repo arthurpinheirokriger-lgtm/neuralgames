@@ -6,10 +6,10 @@ import { afterEach, describe, it } from "node:test";
 import { executar, execucaoLigada } from "./run.server.ts";
 import { acessoDoAmbiente, guardar, responderCredencial, type Acesso } from "./porta.server.ts";
 import { executarFerramentaAssets, tratarPedidosHttp, type ContextoAssets } from "./asset-packs.ts";
-import { deployPublico, hostsPublicos, recusarAgentesPublicos, textoFerramentaPublica } from "./publico.ts";
+import { ausenteNoPublico, deployPublico, hostsPublicos, recusarAgentesPublicos, textoFerramentaPublica } from "./publico.ts";
 
 const anterior = new Map<string, string | undefined>();
-const CHAVES = ["VERCEL", "NEURALGAMES_EXEC_ENABLED", "XAI_API_KEY"] as const;
+const CHAVES = ["VERCEL", "VERCEL_ENV", "VERCEL_URL", "NEURALGAMES_LOCAL", "NEURALGAMES_EXEC_ENABLED", "XAI_API_KEY"] as const;
 
 function guardarEnv() {
   for (const chave of CHAVES) anterior.set(chave, process.env[chave]);
@@ -38,10 +38,35 @@ describe("deploy público", () => {
     restaurarEnv();
   });
 
-  it("sem VERCEL o modo público fica desligado", () => {
+  it("sem variável da Vercel o modo público fica desligado", () => {
+    guardarEnv();
+    delete process.env.VERCEL;
+    delete process.env.VERCEL_ENV;
+    delete process.env.VERCEL_URL;
     assert.equal(deployPublico({}), false);
+    assert.equal(deployPublico({ VERCEL: "  ", VERCEL_ENV: "", VERCEL_URL: "" }), false);
+    assert.equal(deployPublico({ NEURALGAMES_LOCAL: "1" }), false);
     assert.deepEqual(hostsPublicos({}), []);
     assert.equal(execucaoLigada({ NEURALGAMES_EXEC_ENABLED: "true" } as NodeJS.ProcessEnv), true);
+    assert.equal(ausenteNoPublico(), null);
+  });
+
+  it("VERCEL, VERCEL_ENV ou VERCEL_URL ligam o modo público e NEURALGAMES_LOCAL não desliga", () => {
+    assert.equal(deployPublico({ VERCEL: "1" }), true);
+    assert.equal(deployPublico({ VERCEL: "0" }), true);
+    assert.equal(deployPublico({ VERCEL_ENV: "preview" }), true);
+    assert.equal(deployPublico({ VERCEL_URL: "app.vercel.app" }), true);
+    assert.equal(deployPublico({ VERCEL: "1", NEURALGAMES_LOCAL: "1" }), true);
+    assert.equal(deployPublico({ VERCEL_ENV: "production", NEURALGAMES_LOCAL: "1" }), true);
+    assert.equal(deployPublico({ VERCEL_URL: "app.vercel.app", NEURALGAMES_LOCAL: "1" }), true);
+    assert.equal(
+      execucaoLigada({
+        VERCEL_ENV: "production",
+        NEURALGAMES_LOCAL: "1",
+        NEURALGAMES_EXEC_ENABLED: "true",
+      } as NodeJS.ProcessEnv),
+      false,
+    );
   });
 
   it("no deploy a execução fica desligada mesmo com a flag", async () => {
@@ -89,7 +114,10 @@ describe("deploy público", () => {
     assert.equal(local.hosts.includes("neuralgames-abc.vercel.app"), false);
   });
 
-  it("a credencial no host público responde 403 e não devolve token", async () => {
+  it("a credencial no deploy público responde 404 e não devolve token", async () => {
+    guardarEnv();
+    process.env.VERCEL_URL = "neuralgames-abc.vercel.app";
+    process.env.NEURALGAMES_LOCAL = "1";
     const resposta = responderCredencial(
       pedido("neuralgames-abc.vercel.app", {
         method: "GET",
@@ -97,9 +125,9 @@ describe("deploy público", () => {
       }),
       ACESSO,
     );
-    assert.equal(resposta.status, 403);
-    const corpo = (await resposta.json()) as { token?: string };
-    assert.equal(corpo.token, undefined);
+    assert.equal(resposta.status, 404);
+    assert.equal(await resposta.text(), "");
+    assert.equal(ausenteNoPublico()?.status, 404);
   });
 
   it("assets no deploy não leem o catálogo e a instalação responde 403", async () => {

@@ -1,12 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { executar, linguagemDe } from "@/mcp/run.server";
 import { guardar } from "@/mcp/porta.server";
+import { ausenteNoPublico } from "@/mcp/publico";
 
 export const Route = createFileRoute("/api/run")({
   server: {
     handlers: {
-      POST: async ({ request }) =>
-        guardar(request, async () => {
+      POST: async ({ request }) => {
+        const ausente = ausenteNoPublico();
+        if (ausente) return ausente;
+        return guardar(request, async () => {
           let body: unknown;
           try {
             body = await request.json();
@@ -19,7 +22,8 @@ export const Route = createFileRoute("/api/run")({
           const fonte = typeof data.fonte === "string" ? data.fonte : "";
           const saida = await executar(lingua, fonte);
           return Response.json(saida);
-        }),
+        });
+      },
     },
   },
 });

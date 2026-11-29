@@ -1,13 +1,16 @@
 /**
- * Deploy público na Vercel. `VERCEL=1` é da própria plataforma.
- * Sem essa variável o comportamento local não muda.
+ * Deploy público na Vercel. Qualquer uma de VERCEL, VERCEL_ENV ou VERCEL_URL
+ * já basta. NEURALGAMES_LOCAL não desliga esse modo.
+ * Sem variável da Vercel, o comportamento local não muda.
  */
 
 type Env = {
   VERCEL?: string;
+  VERCEL_ENV?: string;
   VERCEL_URL?: string;
   VERCEL_BRANCH_URL?: string;
   VERCEL_PROJECT_PRODUCTION_URL?: string;
+  NEURALGAMES_LOCAL?: string;
 };
 
 function ambiente(env?: Env): Env {
@@ -16,8 +19,20 @@ function ambiente(env?: Env): Env {
   return process.env;
 }
 
+function definido(valor: string | undefined): boolean {
+  return typeof valor === "string" && valor.trim() !== "";
+}
+
 export function deployPublico(env?: Env): boolean {
-  return ambiente(env).VERCEL === "1";
+  const atual = ambiente(env);
+  // NEURALGAMES_LOCAL é ignorado de propósito: não reabre o modo local na Vercel.
+  return definido(atual.VERCEL) || definido(atual.VERCEL_ENV) || definido(atual.VERCEL_URL);
+}
+
+/** 404 no deploy público. Fora dele, null. */
+export function ausenteNoPublico(): Response | null {
+  if (!deployPublico()) return null;
+  return new Response(null, { status: 404 });
 }
 
 /** Hosts do próprio deploy. Fora da Vercel a lista é vazia. */
