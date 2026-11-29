@@ -240,3 +240,75 @@ a.mcp-brand {
   display: flex;
   gap: 0.4rem;
 }
+
+.mcp-packs {
+  background: var(--color-surface);
+  flex-direction: column;
+  gap: 0.65rem;
+  min-height: 0;
+  padding: 0.75rem;
+  display: none;
+  overflow: auto;
+}
+
+.mcp-packs.is-on {
+  flex: 1;
+  display: flex;
+}
+
+.mcp-packs h2,
+.mcp-packs h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.mcp-packs-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.mcp-packs .mcp-prateleira {
+  margin-top: 0.35rem;
+}
+
+.mcp-licenca {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+
+.mcp-licenca-marca {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: currentColor;
+  flex: none;
+}
+
+.mcp-licenca.is-verde {
+  color: #b7ebc8;
+}
+
+.mcp-licenca.is-amarela {
+  color: #f0d7a2;
+}
+
+.mcp-licenca.is-vermelha {
+  color: #f3b4b4;
+}
+
+@media (width >= 960px) {
+  .mcp-packs {
+    order: 1;
+    width: auto;
+    display: none;
+  }
+
+  .mcp-packs.is-on {
+    display: flex;
+  }
+}

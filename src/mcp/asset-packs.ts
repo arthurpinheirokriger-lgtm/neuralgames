@@ -14,14 +14,13 @@ import {
   opendir,
   readFile,
   realpath,
-  rename,
   rm,
   stat,
   symlink,
-  writeFile,
 } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { gravarCreditos, gravarSemSeguirLink, mkdirSeguro } from "./creditos.ts";
 import { pedidoVeioDaMesa } from "./porta.server.ts";
 
 const EXTENSOES = new Set([
@@ -156,6 +155,7 @@ export type ContextoAssets = {
   limiteBytes: number;
   projeto: string;
   raiz: string;
+  falharRegistro?: boolean;
 };
 
 type CacheDir = {
@@ -719,10 +719,7 @@ async function varrer(
 }
 
 async function escreverAtomico(destino: string, corpo: string) {
-  await mkdir(path.dirname(destino), { recursive: true });
-  const tmp = path.join(path.dirname(destino), `.${path.basename(destino)}.${process.pid}.tmp`);
-  await writeFile(tmp, corpo);
-  await rename(tmp, destino);
+  await gravarSemSeguirLink(destino, corpo);
 }
 
 export async function indexarAssets(opcoes: {
@@ -898,6 +895,38 @@ async function lerPedidos(arquivo: string): Promise<Pedido[]> {
   }
 }
 
+function arquivoRecibo(pasta: string, aoLado: boolean): string {
+  if (!aoLado) return path.join(pasta, ".neuralgames-pack.json");
+  return path.join(path.dirname(pasta), `.${path.basename(pasta)}.neuralgames-pack.json`);
+}
+
+async function gravarRecibo(pasta: string, pack: string, tamanho: number, aoLado: boolean) {
+  const arquivo = arquivoRecibo(pasta, aoLado);
+  const base = path.dirname(arquivo);
+  if (!estaDentro(base, arquivo)) throw new Error("pasta recusada");
+  await gravarSemSeguirLink(arquivo, JSON.stringify({ pack, tamanho }));
+}
+
+async function lerRecibo(
+  pasta: string,
+  aoLado: boolean,
+): Promise<{ pack?: string; tamanho?: number } | null> {
+  const arquivo = arquivoRecibo(pasta, aoLado);
+  try {
+    const st = await lstat(arquivo);
+    if (st.isSymbolicLink() || !st.isFile()) return null;
+    const data = JSON.parse(await readFile(arquivo, "utf8")) as { pack?: string; tamanho?: number };
+    if (!data || typeof data !== "object") return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function textoRegistroPendente(alvo: string): string {
+  return `Arquivos instalados em ${alvo}. O registro do pedido não foi salvo.`;
+}
+
 async function gravarPedidos(arquivo: string, pedidos: Pedido[]) {
   const pendentes = pedidos.filter((p) => p.status === "pendente" || p.status === "aprovado");
   const resto = pedidos
@@ -1012,11 +1041,12 @@ async function resolverDestino(
   projeto: string,
 ): Promise<{ ok: true; caminho: string } | { ok: false; texto: string }> {
   const lexico = validarDestino(bruto, projeto);
-  if (!lexico.ok) return lexico;
+  if (!lexico.ok && !lexico.texto.startsWith("Destino fora de NEURALGAMES_PROJETO")) return lexico;
+  const caminho = lexico.ok ? lexico.caminho : path.resolve(bruto);
   let destinoReal = "";
   let projetoReal = "";
   try {
-    destinoReal = await realpath(lexico.caminho);
+    destinoReal = await realpath(caminho);
     const info = await stat(destinoReal);
     if (!info.isDirectory())
       return { ok: false, texto: "O destino não é uma pasta. Nada foi copiado." };
@@ -1033,30 +1063,14 @@ async function resolverDestino(
 async function paiSeguro(destinoReal: string, destinoFinal: string): Promise<string | null> {
   const rel = path.relative(destinoReal, path.dirname(destinoFinal));
   if (rel.startsWith("..") || path.isAbsolute(rel)) return null;
-  const partes = rel.split(path.sep).filter((parte) => parte && parte !== ".");
-  if (partes.some((parte) => parte === "..")) return null;
-  let atual = destinoReal;
-  for (const parte of partes) {
-    const proximo = path.join(atual, parte);
-    let st;
-    try {
-      st = await lstat(proximo);
-    } catch {
-      await mkdir(proximo);
-      const criado = await realpath(proximo);
-      if (!estaDentro(destinoReal, criado)) {
-        await rm(proximo, { recursive: true, force: true }).catch(() => undefined);
-        return null;
-      }
-      atual = criado;
-      continue;
-    }
-    if (!st.isDirectory() && !st.isSymbolicLink()) return null;
-    const real = await realpath(proximo);
-    if (!estaDentro(destinoReal, real)) return null;
-    atual = real;
+  try {
+    const criado = await mkdirSeguro(path.dirname(destinoFinal), destinoReal);
+    if (!estaDentro(destinoReal, criado)) return null;
+    return criado;
+  } catch (erro) {
+    if (erro instanceof Error && erro.message === "pasta recusada") return null;
+    throw erro;
   }
-  return atual;
 }
 
 export async function decidirPedido(
@@ -1085,7 +1099,16 @@ function creditsMd(pack: Pack): string {
   const linhas = (pack.creditos.length ? pack.creditos : [pack.nome])
     .map((l) => `- ${l}`)
     .join("\n");
-  return `# Créditos\n\nFonte: ${pack.fonte}\nLicença: ${pack.licenca}\n\n${linhas}\n`;
+  return [
+    `## ${pack.nome}`,
+    "",
+    `- id: ${pack.id}`,
+    `- fonte: ${pack.fonte}`,
+    `- licença: ${pack.licenca}`,
+    "",
+    linhas,
+    "",
+  ].join("\n");
 }
 
 async function arquivoSeguro(
@@ -1125,6 +1148,7 @@ export async function instalarPedido(opcoes: {
   raizEsperada?: string;
   projeto?: string;
   agora?: () => string;
+  falharRegistro?: boolean;
 }): Promise<{ ok: boolean; texto: string }> {
   const pedidos = await lerPedidos(opcoes.pedidos);
   const pedido = pedidos.find((p) => p.id === opcoes.id);
@@ -1191,29 +1215,65 @@ export async function instalarPedido(opcoes: {
   if (!estaDentro(destinoReal, destinoFinal) || estaDentro(raizReal, destinoFinal)) {
     return { ok: false, texto: "Destino final fora do projeto. Nada foi copiado." };
   }
-  const pai = await paiSeguro(destinoReal, destinoFinal);
+  let pai: string | null;
+  try {
+    pai = await paiSeguro(destinoReal, destinoFinal);
+  } catch (erro) {
+    const detalhe = erro instanceof Error ? erro.message : "falha";
+    return { ok: false, texto: `Instalação interrompida. ${detalhe}` };
+  }
   if (!pai) return { ok: false, texto: "A pasta assets sai do projeto. Nada foi copiado." };
   const folha = path.join(pai, path.basename(destinoFinal));
   if (!estaDentro(destinoReal, folha)) {
     return { ok: false, texto: "Destino final fora do projeto. Nada foi copiado." };
   }
+  const aoLado = pedido.modo === "link";
+  let ocupado = false;
   try {
     await lstat(folha);
+    ocupado = true;
+  } catch (erro) {
+    const codigo = erro && typeof erro === "object" && "code" in erro ? String(erro.code) : "";
+    if (codigo !== "ENOENT")
+      return { ok: false, texto: `Já existe ${folha}. Nada foi substituído.` };
+  }
+  if (ocupado) {
+    const recibo = await lerRecibo(folha, aoLado);
+    if (recibo?.pack === pedido.pack && recibo.tamanho === pedido.tamanho) {
+      pedido.status = "instalado";
+      pedido.instaladoEm = opcoes.agora ? opcoes.agora() : new Date().toISOString();
+      pedido.destino_final = folha;
+      try {
+        if (opcoes.falharRegistro) throw Object.assign(new Error("ENOSPC"), { code: "ENOSPC" });
+        await gravarPedidos(opcoes.pedidos, pedidos);
+      } catch {
+        return { ok: false, texto: textoRegistroPendente(folha) };
+      }
+      return { ok: true, texto: `Arquivos já estavam em ${folha}. Registro do pedido reparado.` };
+    }
     return { ok: false, texto: `Já existe ${folha}. Nada foi substituído.` };
-  } catch {
-    /* ainda não existe */
   }
   try {
     if (pedido.modo === "link") {
       await symlink(origemReal, folha, "dir");
       if (pack.credito_obrigatorio) {
-        const aviso = path.join(pai, `${path.basename(folha)}.CREDITS.md`);
+        const nomeAviso = `${path.basename(folha)}.CREDITOS.md`;
+        const aviso = path.join(pai, nomeAviso);
         if (!estaDentro(destinoReal, aviso)) {
           await rm(folha, { force: true });
-          return { ok: false, texto: "CREDITS.md sairia do projeto. O link foi removido." };
+          return { ok: false, texto: "CREDITOS.md sairia do projeto. O link foi removido." };
         }
-        await writeFile(aviso, creditsMd(pack), "utf8");
+        await gravarCreditos({
+          diretorio: pai,
+          nome: nomeAviso,
+          bloco: creditsMd(pack),
+          id: pack.id,
+        });
+        const gravado = await lstat(aviso);
+        if (gravado.isSymbolicLink() || !gravado.isFile())
+          throw new Error("CREDITOS.md não foi gravado");
       }
+      await gravarRecibo(folha, pack.id, pack.tamanho, true);
     } else {
       await mkdir(folha);
       const criado = await realpath(folha);
@@ -1235,8 +1295,18 @@ export async function instalarPedido(opcoes: {
       } finally {
         await dir.close().catch(() => undefined);
       }
-      if (pack.credito_obrigatorio)
-        await writeFile(path.join(folha, "CREDITS.md"), creditsMd(pack), "utf8");
+      if (pack.credito_obrigatorio) {
+        const creditos = path.join(folha, "CREDITOS.md");
+        await gravarCreditos({
+          diretorio: folha,
+          bloco: creditsMd(pack),
+          id: pack.id,
+        });
+        const gravado = await lstat(creditos);
+        if (gravado.isSymbolicLink() || !gravado.isFile())
+          throw new Error("CREDITOS.md não foi gravado");
+      }
+      await gravarRecibo(folha, pack.id, pack.tamanho, false);
     }
   } catch (erro) {
     await rm(folha, { recursive: true, force: true }).catch(() => undefined);
@@ -1246,8 +1316,15 @@ export async function instalarPedido(opcoes: {
   pedido.status = "instalado";
   pedido.instaladoEm = opcoes.agora ? opcoes.agora() : new Date().toISOString();
   pedido.destino_final = folha;
-  await gravarPedidos(opcoes.pedidos, pedidos);
-  const cred = pack.credito_obrigatorio ? " CREDITS.md gravado no projeto, sem alterar o SSD." : "";
+  try {
+    if (opcoes.falharRegistro) throw Object.assign(new Error("ENOSPC"), { code: "ENOSPC" });
+    await gravarPedidos(opcoes.pedidos, pedidos);
+  } catch {
+    return { ok: false, texto: textoRegistroPendente(folha) };
+  }
+  const cred = pack.credito_obrigatorio
+    ? " CREDITOS.md gravado no projeto, sem alterar o SSD."
+    : "";
   return {
     ok: true,
     texto: `Instalado em ${folha} (${pack.arquivos} arquivos, modo ${pedido.modo}).${cred}`,
@@ -1264,7 +1341,8 @@ export async function executarFerramentaAssets(
   ctx: ContextoAssets = contextoDoAmbiente(),
 ): Promise<{ ok: boolean; texto: string }> {
   if (deployPublico()) {
-    if (nome === "assets_list_packs" || nome === "assets_search") return { ok: true, texto: "Nenhum pack no catálogo." };
+    if (nome === "assets_list_packs" || nome === "assets_search")
+      return { ok: true, texto: "Nenhum pack no catálogo." };
     return { ok: false, texto: "Instalação de assets desligada neste endereço. Nada foi copiado." };
   }
   try {
@@ -1317,7 +1395,7 @@ export async function executarFerramentaAssets(
   }
 }
 
-export async function tratarPedidosHttp(request: Request, ctx: ContextoAssets): Promise<Response> {
+async function responderPedidosHttp(request: Request, ctx: ContextoAssets): Promise<Response> {
   const metodo = request.method.toUpperCase();
   if (deployPublico()) {
     if (metodo === "GET") return Response.json({ pedidos: [] });
@@ -1361,4 +1439,13 @@ export async function tratarPedidosHttp(request: Request, ctx: ContextoAssets): 
     { ok: resultado.ok, mensagem: resultado.mensagem, pedido: resultado.pedido ?? null },
     { status: resultado.ok ? 200 : 409 },
   );
+}
+
+export async function tratarPedidosHttp(request: Request, ctx: ContextoAssets): Promise<Response> {
+  try {
+    return await responderPedidosHttp(request, ctx);
+  } catch (erro) {
+    const detalhe = erro instanceof Error ? erro.message : "falha";
+    return Response.json({ ok: false, mensagem: `Falha nos packs: ${detalhe}` }, { status: 500 });
+  }
 }

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
+  chmod,
   mkdtemp,
   mkdir,
   readFile,
@@ -191,7 +192,7 @@ describe("indexação e instalação", () => {
     }
   });
 
-  it("pede, recusa sem aprovação, aprova, copia e grava CREDITS.md", async () => {
+  it("pede, recusa sem aprovação, aprova, copia e grava CREDITOS.md", async () => {
     const dir = await mkdtemp(path.join(tmpdir(), "ng-flow-"));
     try {
       const { raiz } = await montarFixture(dir);
@@ -231,16 +232,20 @@ describe("indexação e instalação", () => {
       assert.equal((await readdir(projeto)).includes("assets"), false);
       const origem = path.join(raiz, "3D/HighPoly_Objaverse_CC-BY/espada_azul");
       assert.equal((await readdir(origem)).includes("CREDITS.md"), false);
+      assert.equal((await readdir(origem)).includes("CREDITOS.md"), false);
       const aprovado = await decidirPedido(pedidos, id, "aprovar");
       assert.equal(aprovado.ok, true);
       const inst = await executarFerramentaAssets("assets_install", { pedido: id }, ctx);
       assert.equal(inst.ok, true, inst.texto);
       const dest = path.join(projeto, "assets/3D/HighPoly_Objaverse_CC-BY/espada_azul");
       assert.equal(await readFile(path.join(dest, "espada_azul.glb"), "utf8"), "glb");
-      const credits = await readFile(path.join(dest, "CREDITS.md"), "utf8");
+      const credits = await readFile(path.join(dest, "CREDITOS.md"), "utf8");
       assert.match(credits, /Ada Lovelace/);
       assert.match(credits, /CC-BY 4\.0/);
+      assert.match(credits, /id: 3d\/highpoly_objaverse_cc-by\/espada_azul/);
+      assert.equal((await readdir(dest)).includes("CREDITS.md"), false);
       assert.equal((await readdir(origem)).includes("CREDITS.md"), false);
+      assert.equal((await readdir(origem)).includes("CREDITOS.md"), false);
       const lista = await executarFerramentaAssets(
         "assets_list_packs",
         { categoria: "audio", tag: "combate" },
@@ -297,6 +302,7 @@ describe("indexação e instalação", () => {
       const pasta = path.join(projeto, "assets/3D/Kits_LowPoly_Kenney/plataforma");
       assert.equal(await readFile(path.join(pasta, "bloco.obj"), "utf8"), "obj");
       assert.equal((await readdir(pasta)).includes("CREDITS.md"), false);
+      assert.equal((await readdir(pasta)).includes("CREDITOS.md"), false);
       assert.equal((await readdir(pasta)).includes("atalho.png"), false);
 
       const linkProjeto = path.join(dir, "projeto-link");
@@ -324,11 +330,15 @@ describe("indexação e instalação", () => {
         await realpath(alvo),
         await realpath(path.join(raiz, "Audio/Musicas/Incompetech_KevinMacLeod")),
       );
-      const aviso = await readFile(`${alvo}.CREDITS.md`, "utf8");
+      const aviso = await readFile(`${alvo}.CREDITOS.md`, "utf8");
       assert.match(aviso, /Kevin MacLeod \(incompetech\.com\)/);
       assert.equal(
-        (await readdir(path.join(raiz, "Audio/Musicas/Incompetech_KevinMacLeod"))).some((nome) =>
-          nome.includes("CREDITS"),
+        (await readdir(path.dirname(alvo))).includes(`${path.basename(alvo)}.CREDITS.md`),
+        false,
+      );
+      assert.equal(
+        (await readdir(path.join(raiz, "Audio/Musicas/Incompetech_KevinMacLeod"))).some(
+          (nome) => nome === "CREDITS.md" || nome === "CREDITOS.md",
         ),
         false,
       );
@@ -666,7 +676,10 @@ describe("indexação e instalação", () => {
       const gravado = JSON.parse(await readFile(pedidos, "utf8")) as {
         pedidos: Array<{ id: string; status: string }>;
       };
-      assert.equal(gravado.pedidos.find((item) => item.id === aberto.pedido!.id)?.status, "aprovado");
+      assert.equal(
+        gravado.pedidos.find((item) => item.id === aberto.pedido!.id)?.status,
+        "aprovado",
+      );
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -752,6 +765,258 @@ describe("indexação e instalação", () => {
       assert.equal(aprovou.status, 0, aprovou.stderr);
       assert.match(aprovou.stdout, /aprovado/);
     } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("symlink plantado em CREDITOS.md e nos pedidos não altera o arquivo de fora", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-ssd-link-"));
+    try {
+      const { raiz } = await montarFixture(dir);
+      const catalogo = path.join(dir, "catalogo.json");
+      const projeto = path.join(dir, "projeto");
+      await mkdir(projeto);
+      await indexarAssets({ raiz, saida: catalogo });
+      const fora = path.join(dir, "segredo.txt");
+      await writeFile(fora, "SEGREDO-FORA");
+      const pedidos = path.join(dir, "pedidos.json");
+      await symlink(fora, pedidos);
+      await assert.rejects(() =>
+        pedirInstalacao({
+          catalogo,
+          pedidos,
+          pack: "audio/musicas/incompetech_kevinmacleod",
+          destino: projeto,
+          modo: "link",
+          limiteBytes: 1024 * 1024,
+        }),
+      );
+      assert.equal(await readFile(fora, "utf8"), "SEGREDO-FORA");
+      assert.equal((await lstat(pedidos)).isSymbolicLink(), true);
+
+      const linkProjeto = path.join(dir, "projeto-link");
+      const pasta = path.join(linkProjeto, "assets/Audio/Musicas");
+      await mkdir(pasta, { recursive: true });
+      const creditos = path.join(pasta, "Incompetech_KevinMacLeod.CREDITOS.md");
+      await symlink(fora, creditos);
+      const pedidos2 = path.join(dir, "pedidos2.json");
+      const aberto = await pedirInstalacao({
+        catalogo,
+        pedidos: pedidos2,
+        pack: "audio/musicas/incompetech_kevinmacleod",
+        destino: linkProjeto,
+        modo: "link",
+        limiteBytes: 1024 * 1024,
+      });
+      assert.equal(aberto.ok, true, aberto.texto);
+      await decidirPedido(pedidos2, aberto.pedido!.id, "aprovar");
+      const inst = await instalarPedido({
+        catalogo,
+        pedidos: pedidos2,
+        id: aberto.pedido!.id,
+        raizEsperada: raiz,
+      });
+      assert.equal(inst.ok, false);
+      assert.match(inst.texto, /recusado|interrompida/);
+      assert.equal(await readFile(fora, "utf8"), "SEGREDO-FORA");
+      assert.equal((await lstat(creditos)).isSymbolicLink(), true);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("ancestral em symlink indexa e instala", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-ssd-elo-"));
+    try {
+      const { raiz } = await montarFixture(dir);
+      const real = path.join(dir, "real");
+      await mkdir(real);
+      const elo = path.join(dir, "elo");
+      await symlink(real, elo);
+      const catalogo = path.join(elo, "saida", "catalogo.json");
+      const pedidos = path.join(elo, "saida", "pedidos.json");
+      const projeto = path.join(elo, "jogo");
+      await mkdir(projeto);
+      const relatorio = await indexarAssets({ raiz, saida: catalogo });
+      assert.ok(relatorio.packs > 0);
+      assert.equal((await lstat(path.join(real, "saida/catalogo.json"))).isFile(), true);
+      const aberto = await pedirInstalacao({
+        catalogo,
+        pedidos,
+        pack: "3d/kits_lowpoly_kenney/plataforma",
+        destino: projeto,
+        modo: "copiar",
+        limiteBytes: 1024 * 1024,
+      });
+      assert.equal(aberto.ok, true, aberto.texto);
+      await decidirPedido(pedidos, aberto.pedido!.id, "aprovar");
+      const inst = await instalarPedido({
+        catalogo,
+        pedidos,
+        id: aberto.pedido!.id,
+        raizEsperada: raiz,
+      });
+      assert.equal(inst.ok, true, inst.texto);
+      assert.equal(
+        await readFile(
+          path.join(real, "jogo/assets/3D/Kits_LowPoly_Kenney/plataforma/bloco.obj"),
+          "utf8",
+        ),
+        "obj",
+      );
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("registro que falha depois da cópia não trava o mesmo pack", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-ssd-registro-"));
+    try {
+      const { raiz } = await montarFixture(dir);
+      const catalogo = path.join(dir, "catalogo.json");
+      const pedidos = path.join(dir, "pedidos.json");
+      const projeto = path.join(dir, "projeto");
+      await mkdir(projeto);
+      await indexarAssets({ raiz, saida: catalogo });
+      const aberto = await pedirInstalacao({
+        catalogo,
+        pedidos,
+        pack: "3d/kits_lowpoly_kenney/plataforma",
+        destino: projeto,
+        modo: "copiar",
+        limiteBytes: 1024 * 1024,
+      });
+      assert.equal(aberto.ok, true, aberto.texto);
+      await decidirPedido(pedidos, aberto.pedido!.id, "aprovar");
+      const inst = await instalarPedido({
+        catalogo,
+        pedidos,
+        id: aberto.pedido!.id,
+        raizEsperada: raiz,
+        falharRegistro: true,
+      });
+      assert.equal(inst.ok, false);
+      assert.match(inst.texto, /Arquivos instalados em/);
+      assert.match(inst.texto, /registro do pedido não foi salvo/);
+      assert.doesNotMatch(inst.texto, /Já existe/);
+      assert.equal(
+        await readFile(
+          path.join(projeto, "assets/3D/Kits_LowPoly_Kenney/plataforma/bloco.obj"),
+          "utf8",
+        ),
+        "obj",
+      );
+      const reparo = await instalarPedido({
+        catalogo,
+        pedidos,
+        id: aberto.pedido!.id,
+        raizEsperada: raiz,
+      });
+      assert.equal(reparo.ok, true, reparo.texto);
+      assert.match(reparo.texto, /Registro do pedido reparado/);
+      assert.doesNotMatch(reparo.texto, /Já existe/);
+      const gravado = JSON.parse(await readFile(pedidos, "utf8")) as {
+        pedidos: Array<{ id: string; status: string }>;
+      };
+      assert.equal(
+        gravado.pedidos.find((item) => item.id === aberto.pedido!.id)?.status,
+        "instalado",
+      );
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("handler de pedidos devolve JSON quando a gravação falha", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-ssd-http-"));
+    try {
+      const { raiz } = await montarFixture(dir);
+      const catalogo = path.join(dir, "catalogo.json");
+      const pedidos = path.join(dir, "pedidos.json");
+      const projeto = path.join(dir, "projeto");
+      await mkdir(projeto);
+      await indexarAssets({ raiz, saida: catalogo });
+      const aberto = await pedirInstalacao({
+        catalogo,
+        pedidos,
+        pack: "3d/kits_lowpoly_kenney/plataforma",
+        destino: projeto,
+        modo: "copiar",
+        limiteBytes: 1024 * 1024,
+      });
+      const ctx: ContextoAssets = {
+        catalogo,
+        pedidos,
+        limiteBytes: 1024 * 1024,
+        projeto,
+        raiz,
+      };
+      await chmod(dir, 0o555);
+      const req = new Request("http://127.0.0.1:8080/api/assets-pedidos", {
+        method: "POST",
+        headers: {
+          host: "127.0.0.1:8080",
+          origin: "http://127.0.0.1:8080",
+          "content-type": "application/json",
+          authorization: "Bearer token-de-teste",
+          "sec-fetch-site": "same-origin",
+        },
+        body: JSON.stringify({ id: aberto.pedido!.id, decisao: "negar" }),
+      });
+      const resposta = await guardar(req, () => tratarPedidosHttp(req, ctx), {
+        acesso: ACESSO,
+        sessao: async () => false,
+      });
+      assert.equal(resposta.status, 500);
+      const corpo = (await resposta.json()) as { ok?: boolean; mensagem?: string };
+      assert.equal(corpo.ok, false);
+      assert.match(corpo.mensagem ?? "", /Falha nos packs/);
+    } finally {
+      await chmod(dir, 0o755).catch(() => undefined);
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("pasta só de leitura não grava catálogo nem anuncia CREDITOS.md", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-ssd-ro-"));
+    const projeto = path.join(dir, "projeto");
+    const saidaDir = path.join(dir, "saida");
+    try {
+      const { raiz } = await montarFixture(dir);
+      const catalogo = path.join(dir, "catalogo.json");
+      await mkdir(projeto);
+      await mkdir(saidaDir);
+      await indexarAssets({ raiz, saida: catalogo });
+      await chmod(saidaDir, 0o555);
+      await assert.rejects(() =>
+        indexarAssets({ raiz, saida: path.join(saidaDir, "catalogo.json") }),
+      );
+      assert.equal((await readdir(saidaDir)).includes("catalogo.json"), false);
+      const pedidos = path.join(dir, "pedidos.json");
+      const aberto = await pedirInstalacao({
+        catalogo,
+        pedidos,
+        pack: "audio/musicas/incompetech_kevinmacleod",
+        destino: projeto,
+        modo: "copiar",
+        limiteBytes: 1024 * 1024,
+      });
+      assert.equal(aberto.ok, true, aberto.texto);
+      await decidirPedido(pedidos, aberto.pedido!.id, "aprovar");
+      await chmod(projeto, 0o555);
+      const inst = await instalarPedido({
+        catalogo,
+        pedidos,
+        id: aberto.pedido!.id,
+        raizEsperada: raiz,
+        projeto,
+      });
+      assert.equal(inst.ok, false);
+      assert.doesNotMatch(inst.texto, /CREDITOS.md gravado/);
+      assert.equal((await readdir(projeto)).includes("CREDITOS.md"), false);
+    } finally {
+      await chmod(saidaDir, 0o755).catch(() => undefined);
+      await chmod(projeto, 0o755).catch(() => undefined);
       await rm(dir, { recursive: true, force: true });
     }
   });

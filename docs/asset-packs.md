@@ -38,4 +38,6 @@ Você aprova ou nega de dois jeitos:
 
 A instalação exige `NEURALGAMES_ASSETS_ROOT`. Sem essa variável o catálogo não é aceito.
 
-O destino não pode conter `..`, não pode ser a raiz do disco e não pode cair dentro do SSD. Se `NEURALGAMES_PROJETO` estiver definida, a cópia só acontece dentro dela. Pack acima de `NEURALGAMES_ASSETS_MAX_BYTES` (padrão 256 MB) gera aviso e só instala se você aprovar mesmo assim. Em CC-BY, o projeto ganha `CREDITS.md`. O SSD não é modificado.
+O destino não pode conter `..`, não pode ser a raiz do disco e não pode cair dentro do SSD. Se `NEURALGAMES_PROJETO` estiver definida, a cópia só acontece dentro dela. Pack acima de `NEURALGAMES_ASSETS_MAX_BYTES` (padrão 256 MB) gera aviso e só instala se você aprovar mesmo assim. Em CC-BY, o projeto ganha `CREDITOS.md`. Se já existir `CREDITS.md` no mesmo lugar, o texto é copiado para `CREDITOS.md` sem repetir um id e sem seguir link simbólico. O `CREDITS.md` do projeto permanece. O SSD não é modificado.
+
+Packs hospedados fora da máquina (link público no manifesto do repositório) estão em `docs/packs-remotos.md`. Esse fluxo não lê o SSD.

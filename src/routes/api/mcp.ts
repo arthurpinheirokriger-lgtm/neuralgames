@@ -6,7 +6,9 @@ import { rodarAgentes } from "@/mcp/agentes.server";
 import { abrirProjeto, listarProjetos, salvarProjeto } from "@/mcp/projetos.server";
 import { guardar } from "@/mcp/porta.server";
 import { ehFerramentaAsset, executarFerramentaAssets } from "@/mcp/asset-packs";
+import { ehFerramentaPack, executarFerramentaPacks } from "@/mcp/packs-remotos";
 import { ausenteNoPublico } from "@/mcp/publico";
+import { resolveTool } from "@/mcp/schema";
 
 function json(body: unknown, status = 200) {
   return Response.json(body, { status });
@@ -47,8 +49,13 @@ async function despachar(body: unknown): Promise<RpcResponse | RpcResponse[]> {
   if (data.method === "tools/call" && params) {
     const args = params.arguments && typeof params.arguments === "object" && !Array.isArray(params.arguments) ? (params.arguments as Record<string, unknown>) : {};
     const jogo = sanitizeJogo(params.jogo);
-    if (ehFerramentaAsset(nome)) {
-      const saida = await executarFerramentaAssets(nome, args);
+    const canonico = resolveTool(nome);
+    if (ehFerramentaPack(canonico)) {
+      const saida = await executarFerramentaPacks(canonico, args);
+      return resposta(id, saida.texto, jogo, !saida.ok);
+    }
+    if (ehFerramentaAsset(nome) || ehFerramentaAsset(canonico)) {
+      const saida = await executarFerramentaAssets(canonico, args);
       return resposta(id, saida.texto, jogo, !saida.ok);
     }
     const projeto = await despacharProjeto(nome, args, jogo, id);
