@@ -14,11 +14,12 @@ import { melhorarMotor } from "./melhoria";
 import { fetchAutenticado } from "./cliente";
 import { guardarJogo, responderNoNavegador } from "./navegador";
 import { enderecoLocal } from "./publico";
+import { PacksPainel } from "./PacksPainel";
 
 const KEY = "lume.mcp.documento.v1";
 const PERFIL_KEY = "neuralgames.perfil.v1";
 
-type Tab = "ver" | "codigo" | "ia";
+type Tab = "ver" | "codigo" | "ia" | "packs";
 type Lingua = "javascript" | "python" | "cpp";
 
 type LogLine = { id: string; ok: boolean; title: string; body: string };
@@ -306,6 +307,9 @@ export function Console() {
           <button type="button" className={tab === "ver" ? "is-on" : ""} onClick={() => setTab("ver")}>
             Prévia
           </button>
+          <button type="button" className={tab === "packs" ? "is-on" : ""} aria-pressed={tab === "packs"} onClick={() => setTab("packs")}>
+            Packs
+          </button>
         </div>
         <div className="mcp-top-actions">
           <button type="button" aria-label="Desfazer" onClick={undo} disabled={!past.length}>
@@ -509,6 +513,9 @@ export function Console() {
           </div>
           {note && <p className="mcp-note">{note}</p>}
         </section>
+        <section className={tab === "packs" ? "mcp-packs is-on" : "mcp-packs"} aria-label="Packs">
+          <PacksPainel />
+        </section>
       </div>
 
       <nav className="mcp-dock" aria-label="Lados">
@@ -520,6 +527,9 @@ export function Console() {
         </button>
         <button type="button" className={tab === "ver" ? "is-on" : ""} onClick={() => setTab("ver")}>
           Prévia
+        </button>
+        <button type="button" className={tab === "packs" ? "is-on" : ""} aria-pressed={tab === "packs"} onClick={() => setTab("packs")}>
+          Packs
         </button>
       </nav>
     </div>

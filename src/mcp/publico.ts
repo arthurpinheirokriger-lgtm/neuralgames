@@ -69,6 +69,10 @@ export function textoFerramentaPublica(nome: string): { texto: string; erro: boo
   if (nome === "assets_request_install" || nome === "assets_install") {
     return { texto: "Instalação de assets desligada neste endereço. Nada foi copiado.", erro: true };
   }
+  if (nome === "packs_list") return { texto: "Nenhum pack no catálogo.", erro: false };
+  if (nome === "install_pack") {
+    return { texto: "Instalação de assets desligada neste endereço. Nada foi baixado.", erro: true };
+  }
   return null;
 }
 

@@ -1,0 +1,17 @@
+{
+  "versao": 1,
+  "packs": [
+    {
+      "id": "exemplo-sprites",
+      "nome": "Sprites de exemplo",
+      "tipo": "sprites",
+      "exemplo": true,
+      "licenca": "cc0",
+      "credito": "",
+      "url": "",
+      "tamanho": null,
+      "sha256": "",
+      "nota": "Exemplo de esquema. O mantenedor preenche url (link público de download), tamanho em bytes e sha256. Este pack não instala."
+    }
+  ]
+}

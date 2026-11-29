@@ -618,6 +618,34 @@ export const TOOLS: ToolDef[] = [
     },
     modelo: { pedido: "0123456789abcdef" },
   },
+  {
+    name: "packs_list",
+    description:
+      "Lista os packs do manifesto versionado no repositório. Filtro tipo: sprites, sons, musica, 3d, efeitos, ceus. busca olha nome, id e nota. Não baixa e não instala.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tipo: { type: "string", description: "sprites, sons, musica, 3d, efeitos ou ceus" },
+        busca: { type: "string" },
+        limite: { type: "number" },
+      },
+    },
+    modelo: { tipo: "sprites" },
+  },
+  {
+    name: "install_pack",
+    description:
+      "Abre um pedido para baixar um pack do manifesto. Mostra destino, tamanho, licença e CREDITOS.md. Não baixa, não extrai e não aprova. A pessoa aprova ou recusa na aba Packs do estúdio. Licença vermelha não pode ser instalada. A IA não aprova.",
+    inputSchema: {
+      type: "object",
+      required: ["pack", "destino"],
+      properties: {
+        pack: { type: "string", description: "id do pack no manifesto" },
+        destino: { type: "string", description: "pasta do projeto, sem .." },
+      },
+    },
+    modelo: { pack: "id-do-pack", destino: "/caminho/do/projeto" },
+  },
 ];
 
 export const TOOL_ALIAS: Record<string, string> = {
@@ -669,6 +697,9 @@ export const TOOL_ALIAS: Record<string, string> = {
 };
 
 for (const tool of TOOLS) TOOL_ALIAS[tool.name] = tool.name;
+TOOL_ALIAS.list_packs = "packs_list";
+TOOL_ALIAS["packs.list"] = "packs_list";
+TOOL_ALIAS["pack.install"] = "install_pack";
 
 export function resolveTool(name: string): string {
   const key = name.trim();

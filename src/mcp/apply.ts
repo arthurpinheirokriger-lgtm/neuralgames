@@ -711,7 +711,9 @@ export function applyTool(jogo: Jogo, rawName: string, rawArgs: unknown): ApplyR
     name === "assets_list_packs" ||
     name === "assets_search" ||
     name === "assets_request_install" ||
-    name === "assets_install"
+    name === "assets_install" ||
+    name === "packs_list" ||
+    name === "install_pack"
   ) {
     return { ok: false, text: `${name} roda no servidor`, jogo };
   }
