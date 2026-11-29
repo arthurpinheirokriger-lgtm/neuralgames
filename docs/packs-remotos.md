@@ -51,7 +51,7 @@ O único pack commitado é `exemplo-sprites`, com `exemplo: true` e os campos de
 
 `install_pack` só abre um pedido pendente. A resposta mostra a pasta de destino, o tamanho do manifesto, a licença e o caminho de `CREDITOS.md`. A IA não aprova e não baixa.
 
-A pessoa aprova ou recusa na aba Packs do estúdio (`/estudio`). Aprovar baixa o zip, confere o tamanho e o sha256, extrai e grava `CREDITOS.md`. Recusar não baixa.
+A pessoa aprova ou recusa na aba Packs do estúdio (`/estudio`). Aprovar baixa o zip, confere o tamanho e o sha256, extrai e grava `CREDITOS.md`. Recusar não baixa. O fluxo do SSD também grava `CREDITOS.md`. Um `CREDITS.md` antigo, se for arquivo comum, entra nesse arquivo sem repetir id. Link simbólico não é lido nem apagado.
 
 A extração aceita store e deflate, recusa caminho absoluto, `..`, link simbólico, zip criptografado e zip64. O zip fica em até 64 MB, o conteúdo extraído em até 256 MB, a razão descompactado/compactado em até 100 e o arquivo em até 2000 entradas.
 

@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { deflateRawSync, crc32 } from "node:zlib";
+import { gravarCreditos } from "./creditos.ts";
 import { guardar, type Acesso } from "./porta.server.ts";
 import { textoFerramentaPublica } from "./publico.ts";
 import { TOOLS } from "./schema.ts";
@@ -349,6 +350,10 @@ describe("packs remotos", () => {
       const projeto = path.join(dir, "projeto");
       await mkdir(projeto);
       await writeFile(path.join(projeto, "CREDITOS.md"), "# Créditos\n\nLinha antiga\n");
+      await writeFile(
+        path.join(projeto, "CREDITS.md"),
+        "# Créditos\n\n## Herói\n\n- id: heroi\n- crédito: antigo\n\n## Outro\n\n- id: outro\n- crédito: manter\n",
+      );
       const zip = montarZip([
         { nome: "heroi.png", dados: Buffer.from("png-heroi") },
         { nome: "notas/leia.txt", dados: Buffer.from("texto"), method: 8 },
@@ -392,6 +397,52 @@ describe("packs remotos", () => {
       assert.match(creditos, /Ada Lovelace/);
       assert.match(creditos, /CC-BY 4\.0/);
       assert.match(creditos, /id: heroi/);
+      assert.match(creditos, /id: outro/);
+      assert.match(creditos, /manter/);
+      assert.equal(creditos.includes("crédito: antigo"), false);
+      assert.equal(
+        creditos.split("\n").filter((linha) => linha.trim() === "- id: heroi").length,
+        1,
+      );
+      assert.equal((await readdir(projeto)).includes("CREDITS.md"), false);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("não segue CREDITS.md nem CREDITOS.md quando são links", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-remoto-link-cred-"));
+    try {
+      const fora = path.join(dir, "fora.md");
+      await writeFile(fora, "SEGREDO-CREDITO\n- id: secreto\n");
+      const projeto = path.join(dir, "projeto");
+      await mkdir(projeto);
+      await symlink(fora, path.join(projeto, "CREDITS.md"));
+      await gravarCreditos({
+        diretorio: projeto,
+        bloco: "## Novo\n\n- id: novo\n- crédito: ok\n",
+        id: "novo",
+      });
+      assert.equal((await lstat(path.join(projeto, "CREDITS.md"))).isSymbolicLink(), true);
+      assert.equal(await readFile(fora, "utf8"), "SEGREDO-CREDITO\n- id: secreto\n");
+      const escrito = await readFile(path.join(projeto, "CREDITOS.md"), "utf8");
+      assert.equal(escrito.includes("SEGREDO-CREDITO"), false);
+      assert.match(escrito, /id: novo/);
+
+      const projeto2 = path.join(dir, "projeto2");
+      await mkdir(projeto2);
+      await symlink(fora, path.join(projeto2, "CREDITOS.md"));
+      await assert.rejects(
+        () =>
+          gravarCreditos({
+            diretorio: projeto2,
+            bloco: "## Novo\n\n- id: novo\n- crédito: ok\n",
+            id: "novo",
+          }),
+        /recusado/,
+      );
+      assert.equal((await lstat(path.join(projeto2, "CREDITOS.md"))).isSymbolicLink(), true);
+      assert.equal(await readFile(fora, "utf8"), "SEGREDO-CREDITO\n- id: secreto\n");
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

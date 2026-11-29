@@ -12,6 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import { crc32, inflateRawSync } from "node:zlib";
 import { estaDentro, formatarBytes } from "./asset-packs.ts";
+import { gravarCreditos } from "./creditos.ts";
 import { pedidoVeioDaMesa } from "./porta.server.ts";
 import { deployPublico } from "./publico.ts";
 
@@ -706,25 +707,11 @@ function blocoCredito(pedido: PedidoPack): string {
 }
 
 async function atualizarCreditos(destinoReal: string, pedido: PedidoPack) {
-  const arquivo = path.join(destinoReal, "CREDITOS.md");
-  if (!estaDentro(destinoReal, arquivo)) throw new Error("CREDITOS.md sairia do projeto");
-  try {
-    const st = await lstat(arquivo);
-    if (st.isSymbolicLink() || !st.isFile()) throw new Error("CREDITOS.md recusado");
-  } catch (erro) {
-    const codigo = erro && typeof erro === "object" && "code" in erro ? String(erro.code) : "";
-    if (codigo !== "ENOENT") throw erro;
-  }
-  let atual = "";
-  try {
-    atual = await readFile(arquivo, "utf8");
-  } catch {
-    atual = "";
-  }
-  if (atual.includes(`\n- id: ${pedido.pack}\n`) || atual.startsWith(`- id: ${pedido.pack}\n`))
-    return;
-  const cabeca = atual.trim() ? atual.replace(/\s*$/, "\n\n") : "# Créditos\n\n";
-  await writeFile(arquivo, `${cabeca}${blocoCredito(pedido)}`, "utf8");
+  await gravarCreditos({
+    diretorio: destinoReal,
+    bloco: blocoCredito(pedido),
+    id: pedido.pack,
+  });
 }
 
 export function hostsDePacks(env: NodeJS.ProcessEnv = process.env): string[] {

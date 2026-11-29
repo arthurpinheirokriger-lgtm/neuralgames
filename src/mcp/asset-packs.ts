@@ -22,6 +22,7 @@ import {
 } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { gravarCreditos } from "./creditos.ts";
 import { pedidoVeioDaMesa } from "./porta.server.ts";
 
 const EXTENSOES = new Set([
@@ -1085,7 +1086,16 @@ function creditsMd(pack: Pack): string {
   const linhas = (pack.creditos.length ? pack.creditos : [pack.nome])
     .map((l) => `- ${l}`)
     .join("\n");
-  return `# Créditos\n\nFonte: ${pack.fonte}\nLicença: ${pack.licenca}\n\n${linhas}\n`;
+  return [
+    `## ${pack.nome}`,
+    "",
+    `- id: ${pack.id}`,
+    `- fonte: ${pack.fonte}`,
+    `- licença: ${pack.licenca}`,
+    "",
+    linhas,
+    "",
+  ].join("\n");
 }
 
 async function arquivoSeguro(
@@ -1207,12 +1217,17 @@ export async function instalarPedido(opcoes: {
     if (pedido.modo === "link") {
       await symlink(origemReal, folha, "dir");
       if (pack.credito_obrigatorio) {
-        const aviso = path.join(pai, `${path.basename(folha)}.CREDITS.md`);
+        const aviso = path.join(pai, `${path.basename(folha)}.CREDITOS.md`);
         if (!estaDentro(destinoReal, aviso)) {
           await rm(folha, { force: true });
-          return { ok: false, texto: "CREDITS.md sairia do projeto. O link foi removido." };
+          return { ok: false, texto: "CREDITOS.md sairia do projeto. O link foi removido." };
         }
-        await writeFile(aviso, creditsMd(pack), "utf8");
+        await gravarCreditos({
+          diretorio: pai,
+          nome: `${path.basename(folha)}.CREDITOS.md`,
+          bloco: creditsMd(pack),
+          id: pack.id,
+        });
       }
     } else {
       await mkdir(folha);
@@ -1235,8 +1250,13 @@ export async function instalarPedido(opcoes: {
       } finally {
         await dir.close().catch(() => undefined);
       }
-      if (pack.credito_obrigatorio)
-        await writeFile(path.join(folha, "CREDITS.md"), creditsMd(pack), "utf8");
+      if (pack.credito_obrigatorio) {
+        await gravarCreditos({
+          diretorio: folha,
+          bloco: creditsMd(pack),
+          id: pack.id,
+        });
+      }
     }
   } catch (erro) {
     await rm(folha, { recursive: true, force: true }).catch(() => undefined);
@@ -1247,7 +1267,9 @@ export async function instalarPedido(opcoes: {
   pedido.instaladoEm = opcoes.agora ? opcoes.agora() : new Date().toISOString();
   pedido.destino_final = folha;
   await gravarPedidos(opcoes.pedidos, pedidos);
-  const cred = pack.credito_obrigatorio ? " CREDITS.md gravado no projeto, sem alterar o SSD." : "";
+  const cred = pack.credito_obrigatorio
+    ? " CREDITOS.md gravado no projeto, sem alterar o SSD."
+    : "";
   return {
     ok: true,
     texto: `Instalado em ${folha} (${pack.arquivos} arquivos, modo ${pedido.modo}).${cred}`,
@@ -1264,7 +1286,8 @@ export async function executarFerramentaAssets(
   ctx: ContextoAssets = contextoDoAmbiente(),
 ): Promise<{ ok: boolean; texto: string }> {
   if (deployPublico()) {
-    if (nome === "assets_list_packs" || nome === "assets_search") return { ok: true, texto: "Nenhum pack no catálogo." };
+    if (nome === "assets_list_packs" || nome === "assets_search")
+      return { ok: true, texto: "Nenhum pack no catálogo." };
     return { ok: false, texto: "Instalação de assets desligada neste endereço. Nada foi copiado." };
   }
   try {

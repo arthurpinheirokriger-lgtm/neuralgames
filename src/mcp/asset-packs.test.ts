@@ -191,7 +191,7 @@ describe("indexação e instalação", () => {
     }
   });
 
-  it("pede, recusa sem aprovação, aprova, copia e grava CREDITS.md", async () => {
+  it("pede, recusa sem aprovação, aprova, copia e grava CREDITOS.md", async () => {
     const dir = await mkdtemp(path.join(tmpdir(), "ng-flow-"));
     try {
       const { raiz } = await montarFixture(dir);
@@ -231,16 +231,20 @@ describe("indexação e instalação", () => {
       assert.equal((await readdir(projeto)).includes("assets"), false);
       const origem = path.join(raiz, "3D/HighPoly_Objaverse_CC-BY/espada_azul");
       assert.equal((await readdir(origem)).includes("CREDITS.md"), false);
+      assert.equal((await readdir(origem)).includes("CREDITOS.md"), false);
       const aprovado = await decidirPedido(pedidos, id, "aprovar");
       assert.equal(aprovado.ok, true);
       const inst = await executarFerramentaAssets("assets_install", { pedido: id }, ctx);
       assert.equal(inst.ok, true, inst.texto);
       const dest = path.join(projeto, "assets/3D/HighPoly_Objaverse_CC-BY/espada_azul");
       assert.equal(await readFile(path.join(dest, "espada_azul.glb"), "utf8"), "glb");
-      const credits = await readFile(path.join(dest, "CREDITS.md"), "utf8");
+      const credits = await readFile(path.join(dest, "CREDITOS.md"), "utf8");
       assert.match(credits, /Ada Lovelace/);
       assert.match(credits, /CC-BY 4\.0/);
+      assert.match(credits, /id: 3d\/highpoly_objaverse_cc-by\/espada_azul/);
+      assert.equal((await readdir(dest)).includes("CREDITS.md"), false);
       assert.equal((await readdir(origem)).includes("CREDITS.md"), false);
+      assert.equal((await readdir(origem)).includes("CREDITOS.md"), false);
       const lista = await executarFerramentaAssets(
         "assets_list_packs",
         { categoria: "audio", tag: "combate" },
@@ -297,6 +301,7 @@ describe("indexação e instalação", () => {
       const pasta = path.join(projeto, "assets/3D/Kits_LowPoly_Kenney/plataforma");
       assert.equal(await readFile(path.join(pasta, "bloco.obj"), "utf8"), "obj");
       assert.equal((await readdir(pasta)).includes("CREDITS.md"), false);
+      assert.equal((await readdir(pasta)).includes("CREDITOS.md"), false);
       assert.equal((await readdir(pasta)).includes("atalho.png"), false);
 
       const linkProjeto = path.join(dir, "projeto-link");
@@ -324,11 +329,15 @@ describe("indexação e instalação", () => {
         await realpath(alvo),
         await realpath(path.join(raiz, "Audio/Musicas/Incompetech_KevinMacLeod")),
       );
-      const aviso = await readFile(`${alvo}.CREDITS.md`, "utf8");
+      const aviso = await readFile(`${alvo}.CREDITOS.md`, "utf8");
       assert.match(aviso, /Kevin MacLeod \(incompetech\.com\)/);
       assert.equal(
-        (await readdir(path.join(raiz, "Audio/Musicas/Incompetech_KevinMacLeod"))).some((nome) =>
-          nome.includes("CREDITS"),
+        (await readdir(path.dirname(alvo))).includes(`${path.basename(alvo)}.CREDITS.md`),
+        false,
+      );
+      assert.equal(
+        (await readdir(path.join(raiz, "Audio/Musicas/Incompetech_KevinMacLeod"))).some(
+          (nome) => nome === "CREDITS.md" || nome === "CREDITOS.md",
         ),
         false,
       );
@@ -666,7 +675,10 @@ describe("indexação e instalação", () => {
       const gravado = JSON.parse(await readFile(pedidos, "utf8")) as {
         pedidos: Array<{ id: string; status: string }>;
       };
-      assert.equal(gravado.pedidos.find((item) => item.id === aberto.pedido!.id)?.status, "aprovado");
+      assert.equal(
+        gravado.pedidos.find((item) => item.id === aberto.pedido!.id)?.status,
+        "aprovado",
+      );
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
