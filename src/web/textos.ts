@@ -1,7 +1,7 @@
 export type Lingua = "pt" | "en";
+export type Pagina = "inicio" | "jogos" | "conectar" | "lista";
 
 export type Passo = { titulo: string; texto: string };
-export type Bloco = { titulo: string; passos: string[] };
 
 export type Textos = {
   selo: string;
@@ -14,14 +14,34 @@ export type Textos = {
   cta: string;
   nota: string;
   baixar: string;
-  breve: string;
-  estudio: string;
   rodape: string;
-  nav: { estudio: string; biblioteca: string; conectar: string; idioma: string };
-  conectar: { titulo: string; intro: string; blocos: Bloco[] };
+  nav: { inicio: string; jogos: string; conectar: string; lista: string; pular: string };
+  neurals: string;
+  disponivel: string;
+  emBreve: string;
+  verBiblioteca: string;
+  jogosTitulo: string;
+  jogosApoio: string;
+  biblioteca: string;
+  jogar: string;
+  pausar: string;
+  jogarNavegador: string;
+  exemplo: string;
+  previa: string;
+  conectarIas: string;
+  conectarLinha: string;
+  email: string;
+  emailErro: string;
+  emailOk: string;
+  temaClaro: string;
+  temaEscuro: string;
+  conectarIntro: string;
+  endereco: string;
+  preReq: string;
+  escolha: string;
+  notaHonesta: string;
+  passosIa: string[];
 };
-
-export const LISTA_ESPERA = "https://localneuron.ai/neuralgames.html";
 
 export const TEXTOS: Record<Lingua, Textos> = {
   pt: {
@@ -55,63 +75,43 @@ export const TEXTOS: Record<Lingua, Textos> = {
       "No modo local, roda no seu computador, sem conta e sem mandar isso para a nuvem.",
     ],
     cta: "Entre na lista de espera",
-    nota: "O NeuralGames é a primeira parte do NeuralEngine.",
-    baixar: "Baixar",
-    breve: "Em breve",
-    estudio: "Abrir o estúdio",
+    nota: "o NeuralGames é a primeira parte do NeuralEngine",
+    baixar: "Baixar · em breve",
     rodape: "NeuralEngine é um projeto do LocalNeuron. Todos os direitos reservados.",
     nav: {
-      estudio: "Estúdio",
-      biblioteca: "Biblioteca",
+      inicio: "Início",
+      jogos: "NeuralGames",
       conectar: "Conectar",
-      idioma: "Idioma",
+      lista: "Lista de espera",
+      pular: "Pular para o conteúdo",
     },
-    conectar: {
-      titulo: "Conectar ChatGPT, Claude ou Grok",
-      intro:
-        "O motor roda no seu computador. ChatGPT, Claude e Grok chamam as ferramentas por MCP. O token fica na variável NEURALGAMES_MCP_TOKEN, no ambiente do motor. Esta página não pede e não guarda token.",
-      blocos: [
-        {
-          titulo: "No seu computador",
-          passos: [
-            "Deixe o NeuralGames no ar. O endereço é http://127.0.0.1:8080/api/mcp.",
-            "Defina NEURALGAMES_MCP_TOKEN com um valor só seu. Sem ele, /api/mcp responde 401.",
-            "O cliente manda o cabeçalho Authorization: Bearer e Content-Type: application/json.",
-            "A execução de código no endereço público fica desligada. No computador, ela só liga com NEURALGAMES_EXEC_ENABLED=true.",
-          ],
-        },
-        {
-          titulo: "ChatGPT",
-          passos: [
-            "No modo desenvolvedor, crie um conector MCP.",
-            "O ChatGPT na nuvem não alcança 127.0.0.1. Nesta etapa não há servidor remoto: o cliente precisa rodar no mesmo computador.",
-            "A URL é http://127.0.0.1:8080/api/mcp. A autenticação é o Bearer do ambiente.",
-          ],
-        },
-        {
-          titulo: "Claude",
-          passos: [
-            "No Claude Desktop, abra a configuração de MCP.",
-            "Aponte o servidor para http://127.0.0.1:8080/api/mcp e envie Authorization: Bearer com o token do ambiente.",
-            "O Claude na web não vê o seu computador. Vale a mesma regra.",
-          ],
-        },
-        {
-          titulo: "Grok",
-          passos: [
-            "No cliente local, aponte o MCP para http://127.0.0.1:8080/api/mcp.",
-            "Use o mesmo Bearer. Não cole o token num site.",
-            "O Grok na web não alcança 127.0.0.1 nesta etapa.",
-          ],
-        },
-        {
-          titulo: "Conferir",
-          passos: [
-            "Um POST em /api/mcp com o método initialize e o Bearer devolve o nome neuralgames-mcp. Sem o Bearer, a resposta é 401.",
-          ],
-        },
-      ],
-    },
+    neurals: "Neurals",
+    disponivel: "Disponível",
+    emBreve: "em breve",
+    verBiblioteca: "Ver biblioteca",
+    jogosTitulo: "NeuralGames",
+    jogosApoio: "O primeiro é o NeuralGames, para criar jogos 2D e 3D.",
+    biblioteca: "Biblioteca de jogos",
+    jogar: "Jogar",
+    pausar: "Pausar",
+    jogarNavegador: "Jogar no navegador",
+    exemplo: "Exemplo",
+    previa: "prévia no navegador",
+    conectarIas: "Conectar as IAs",
+    conectarLinha: "Conectar as IAs: ChatGPT, Claude ou Grok no motor que roda no seu PC.",
+    email: "E-mail",
+    emailErro: "Informe um e-mail válido.",
+    emailOk: "E-mail anotado.",
+    temaClaro: "Claro",
+    temaEscuro: "Escuro",
+    conectarIntro:
+      "O motor roda no seu computador. No mesmo computador, o endereço MCP local é http://127.0.0.1:8080/api/mcp.",
+    endereco: "http://127.0.0.1:8080/api/mcp",
+    preReq: "O motor precisa estar rodando no seu computador.",
+    escolha: "Escolha a IA",
+    notaHonesta:
+      "No mesmo computador, o endereço local serve clientes como Claude Desktop, Cursor, Claude Code, Codex e Grok CLI. O ChatGPT no modo desenvolvedor, o Claude.ai e o Grok na web não enxergam o localhost. O endereço remoto com OAuth é a fase 5 e ainda não está no ar.",
+    passosIa: ["Rode o motor no seu PC.", "Copie o endereço MCP local.", "No app da IA, adicione esse servidor MCP."],
   },
   en: {
     selo: "In progress · waitlist",
@@ -144,62 +144,54 @@ export const TEXTOS: Record<Lingua, Textos> = {
       "In local mode it runs on your computer, with no account and without sending this to the cloud.",
     ],
     cta: "Join the waitlist",
-    nota: "NeuralGames is the first part of NeuralEngine.",
-    baixar: "Download",
-    breve: "Coming soon",
-    estudio: "Open the studio",
+    nota: "NeuralGames is the first part of NeuralEngine",
+    baixar: "Download · coming soon",
     rodape: "NeuralEngine is a LocalNeuron project. All rights reserved.",
     nav: {
-      estudio: "Studio",
-      biblioteca: "Library",
+      inicio: "Home",
+      jogos: "NeuralGames",
       conectar: "Connect",
-      idioma: "Language",
+      lista: "Waitlist",
+      pular: "Skip to content",
     },
-    conectar: {
-      titulo: "Connect ChatGPT, Claude or Grok",
-      intro:
-        "The engine runs on your computer. ChatGPT, Claude and Grok call the tools over MCP. The token stays in NEURALGAMES_MCP_TOKEN, in the engine environment. This page does not ask for a token and does not store one.",
-      blocos: [
-        {
-          titulo: "On your computer",
-          passos: [
-            "Leave NeuralGames running. The address is http://127.0.0.1:8080/api/mcp.",
-            "Set NEURALGAMES_MCP_TOKEN to a value only you know. Without it, /api/mcp answers 401.",
-            "The client sends Authorization: Bearer and Content-Type: application/json.",
-            "Code execution on the public address stays off. On your computer it turns on only with NEURALGAMES_EXEC_ENABLED=true.",
-          ],
-        },
-        {
-          titulo: "ChatGPT",
-          passos: [
-            "In developer mode, create an MCP connector.",
-            "ChatGPT in the cloud cannot reach 127.0.0.1. There is no remote server at this stage: the client has to run on the same computer.",
-            "The URL is http://127.0.0.1:8080/api/mcp. Authentication is the Bearer from the environment.",
-          ],
-        },
-        {
-          titulo: "Claude",
-          passos: [
-            "In Claude Desktop, open the MCP configuration.",
-            "Point the server at http://127.0.0.1:8080/api/mcp and send Authorization: Bearer with the token from the environment.",
-            "Claude on the web cannot see your computer. The same rule applies.",
-          ],
-        },
-        {
-          titulo: "Grok",
-          passos: [
-            "In the local client, point MCP at http://127.0.0.1:8080/api/mcp.",
-            "Use the same Bearer. Do not paste the token into a website.",
-            "Grok on the web cannot reach 127.0.0.1 at this stage.",
-          ],
-        },
-        {
-          titulo: "Check",
-          passos: [
-            "A POST to /api/mcp with the initialize method and the Bearer returns the name neuralgames-mcp. Without the Bearer, the answer is 401.",
-          ],
-        },
-      ],
-    },
+    neurals: "Neurals",
+    disponivel: "Available",
+    emBreve: "coming soon",
+    verBiblioteca: "See library",
+    jogosTitulo: "NeuralGames",
+    jogosApoio: "The first is NeuralGames, for building 2D and 3D games.",
+    biblioteca: "Game library",
+    jogar: "Play",
+    pausar: "Pause",
+    jogarNavegador: "Play in the browser",
+    exemplo: "Example",
+    previa: "in-browser preview",
+    conectarIas: "Connect your AIs",
+    conectarLinha: "Connect your AIs: ChatGPT, Claude or Grok to the engine running on your PC.",
+    email: "Email",
+    emailErro: "Enter a valid email.",
+    emailOk: "Email noted.",
+    temaClaro: "Light",
+    temaEscuro: "Dark",
+    conectarIntro: "The engine runs on your computer. On that same computer, the local MCP address is http://127.0.0.1:8080/api/mcp.",
+    endereco: "http://127.0.0.1:8080/api/mcp",
+    preReq: "The engine has to be running on your computer.",
+    escolha: "Pick an AI",
+    notaHonesta:
+      "On the same computer, the local address serves clients such as Claude Desktop, Cursor, Claude Code, Codex and Grok CLI. ChatGPT in developer mode, Claude.ai and Grok on the web cannot see localhost. The remote address with OAuth is phase 5 and is not live.",
+    passosIa: ["Run the engine on your PC.", "Copy the local MCP address.", "In the AI app, add that MCP server."],
   },
 };
+
+export function caminho(lingua: Lingua, pagina: Pagina): string {
+  if (lingua === "pt") {
+    if (pagina === "inicio") return "/";
+    if (pagina === "jogos") return "/neuralgames";
+    if (pagina === "conectar") return "/conectar";
+    return "/lista";
+  }
+  if (pagina === "inicio") return "/en";
+  if (pagina === "jogos") return "/en/neuralgames";
+  if (pagina === "conectar") return "/en/connect";
+  return "/en/waitlist";
+}

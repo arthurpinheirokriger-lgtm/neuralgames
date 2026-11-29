@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { LISTA_ESPERA, TEXTOS } from "./textos.ts";
+import { TEXTOS } from "./textos.ts";
 
 describe("textos da página", () => {
   it("mantém o título, os quatro passos e a lista de espera", () => {
@@ -16,10 +17,20 @@ describe("textos da página", () => {
     );
     assert.equal(TEXTOS.pt.cta, "Entre na lista de espera");
     assert.equal(TEXTOS.en.cta, "Join the waitlist");
-    assert.equal(TEXTOS.pt.breve, "Em breve");
-    assert.equal(LISTA_ESPERA, "https://localneuron.ai/neuralgames.html");
+    assert.equal(TEXTOS.pt.nota, "o NeuralGames é a primeira parte do NeuralEngine");
+    assert.equal(TEXTOS.en.nota, "NeuralGames is the first part of NeuralEngine");
+    assert.equal(TEXTOS.pt.baixar, "Baixar · em breve");
+    assert.equal(TEXTOS.en.baixar, "Download · coming soon");
+    assert.equal(TEXTOS.pt.emBreve, "em breve");
     const tudo = JSON.stringify(TEXTOS);
     assert.equal(tudo.includes("COLMEIA_"), false);
     assert.equal(tudo.includes("open source"), false);
+    assert.equal(tudo.includes("localneuron.ai"), false);
+  });
+
+  it("no tema claro o texto de acento é #4f46c8", () => {
+    const css = readFileSync(new URL("../styles/tokens.css", import.meta.url), "utf8");
+    assert.match(css, /\[data-theme="light"\][\s\S]*--accent-text:\s*#4f46c8/);
+    assert.match(css, /prefers-color-scheme:\s*light[\s\S]*--accent-text:\s*#4f46c8/);
   });
 });
