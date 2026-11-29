@@ -767,6 +767,62 @@ describe("indexação e instalação", () => {
       await rm(dir, { recursive: true, force: true });
     }
   });
+
+  it("symlink plantado em CREDITOS.md e nos pedidos não altera o arquivo de fora", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-ssd-link-"));
+    try {
+      const { raiz } = await montarFixture(dir);
+      const catalogo = path.join(dir, "catalogo.json");
+      const projeto = path.join(dir, "projeto");
+      await mkdir(projeto);
+      await indexarAssets({ raiz, saida: catalogo });
+      const fora = path.join(dir, "segredo.txt");
+      await writeFile(fora, "SEGREDO-FORA");
+      const pedidos = path.join(dir, "pedidos.json");
+      await symlink(fora, pedidos);
+      await assert.rejects(() =>
+        pedirInstalacao({
+          catalogo,
+          pedidos,
+          pack: "audio/musicas/incompetech_kevinmacleod",
+          destino: projeto,
+          modo: "link",
+          limiteBytes: 1024 * 1024,
+        }),
+      );
+      assert.equal(await readFile(fora, "utf8"), "SEGREDO-FORA");
+      assert.equal((await lstat(pedidos)).isSymbolicLink(), true);
+
+      const linkProjeto = path.join(dir, "projeto-link");
+      const pasta = path.join(linkProjeto, "assets/Audio/Musicas");
+      await mkdir(pasta, { recursive: true });
+      const creditos = path.join(pasta, "Incompetech_KevinMacLeod.CREDITOS.md");
+      await symlink(fora, creditos);
+      const pedidos2 = path.join(dir, "pedidos2.json");
+      const aberto = await pedirInstalacao({
+        catalogo,
+        pedidos: pedidos2,
+        pack: "audio/musicas/incompetech_kevinmacleod",
+        destino: linkProjeto,
+        modo: "link",
+        limiteBytes: 1024 * 1024,
+      });
+      assert.equal(aberto.ok, true, aberto.texto);
+      await decidirPedido(pedidos2, aberto.pedido!.id, "aprovar");
+      const inst = await instalarPedido({
+        catalogo,
+        pedidos: pedidos2,
+        id: aberto.pedido!.id,
+        raizEsperada: raiz,
+      });
+      assert.equal(inst.ok, false);
+      assert.match(inst.texto, /recusado|interrompida/);
+      assert.equal(await readFile(fora, "utf8"), "SEGREDO-FORA");
+      assert.equal((await lstat(creditos)).isSymbolicLink(), true);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("ferramentas no protocolo", () => {

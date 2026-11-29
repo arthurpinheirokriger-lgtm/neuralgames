@@ -406,7 +406,7 @@ async function lerPedidos(arquivo: string): Promise<PedidoPack[]> {
     }
   }
   if (mudou) await gravarPedidos(arquivo, pedidos);
-  return pedidos;
+  return unicosPorId(pedidos);
 }
 
 async function gravarPedidos(arquivo: string, pedidos: PedidoPack[]) {
@@ -753,6 +753,7 @@ for (const [rede, prefixo] of [
   ["127.0.0.0", 8],
   ["169.254.0.0", 16],
   ["172.16.0.0", 12],
+  ["192.0.2.0", 24],
   ["192.168.0.0", 16],
   ["198.18.0.0", 15],
   ["224.0.0.0", 4],
@@ -767,9 +768,9 @@ for (const [rede, prefixo] of [
   ["fe80::", 10],
   ["fec0::", 10],
   ["ff00::", 8],
-  ["2002::", 16],
   ["2001:0::", 32],
-  ["64:ff9b::", 96],
+  ["2001:db8::", 32],
+  ["100::", 64],
   ["64:ff9b:1::", 48],
 ] as const) {
   LISTA_V6.addSubnet(rede, prefixo, "ipv6");

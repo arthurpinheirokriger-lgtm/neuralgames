@@ -14,15 +14,13 @@ import {
   opendir,
   readFile,
   realpath,
-  rename,
   rm,
   stat,
   symlink,
-  writeFile,
 } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { gravarCreditos } from "./creditos.ts";
+import { gravarCreditos, gravarSemSeguirLink } from "./creditos.ts";
 import { pedidoVeioDaMesa } from "./porta.server.ts";
 
 const EXTENSOES = new Set([
@@ -720,10 +718,7 @@ async function varrer(
 }
 
 async function escreverAtomico(destino: string, corpo: string) {
-  await mkdir(path.dirname(destino), { recursive: true });
-  const tmp = path.join(path.dirname(destino), `.${path.basename(destino)}.${process.pid}.tmp`);
-  await writeFile(tmp, corpo);
-  await rename(tmp, destino);
+  await gravarSemSeguirLink(destino, corpo);
 }
 
 export async function indexarAssets(opcoes: {

@@ -32,7 +32,7 @@ export const TEXTOS_PACKS: Record<LinguaPacks, TextosPacks> = {
     intro:
       "A IA pede a instalação. Você aprova ou recusa. Nada é baixado antes disso. O crédito entra em CREDITOS.md, na raiz do projeto.",
     publico: "Instalação de assets desligada neste endereço. Nada é baixado.",
-    legenda: "Verde: CC0. Amarela: Crédito obrigatório. Vermelha: Licença não clara e não instala.",
+    legenda: "Verde: CC0. Amarela: crédito obrigatório. Vermelha: licença não clara, não instala.",
     pedidos: "Pedidos",
     catalogo: "Catálogo",
     vazioPedidos: "Nenhum pedido.",

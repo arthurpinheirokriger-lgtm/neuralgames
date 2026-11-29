@@ -457,6 +457,10 @@ describe("packs remotos", () => {
       );
       assert.equal((await lstat(path.join(projeto2, "CREDITOS.md"))).isSymbolicLink(), true);
       assert.equal(await readFile(fora, "utf8"), "SEGREDO-CREDITO\n- id: secreto\n");
+      assert.equal(
+        (await readdir(projeto2)).some((nome) => nome.endsWith(".tmp")),
+        false,
+      );
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -674,12 +678,13 @@ describe("download com allowlist", () => {
     ["mapeado ponto", "::ffff:127.0.0.1"],
     ["mapeado privado", "::ffff:10.0.0.8"],
     ["compativel loopback", "::7f00:1"],
-    ["nat64", "64:ff9b::7f00:1"],
-    ["nat64 publico", "64:ff9b::808:808"],
+    ["nat64 embutido", "64:ff9b::7f00:1"],
     ["nat64 local", "64:ff9b:1:7f00:0:1::"],
-    ["6to4 loopback", "2002:7f00:1::"],
-    ["6to4 publico", "2002:808:808::"],
+    ["6to4 embutido", "2002:7f00:1::"],
     ["teredo", "2001:0:808:808::1"],
+    ["documentacao", "2001:db8::1"],
+    ["descarte", "100::1"],
+    ["test-net", "192.0.2.1"],
   ] as const;
   for (const [caso, ip] of proibidos) {
     it(`recusa ${caso}`, () => {
@@ -697,6 +702,8 @@ describe("download com allowlist", () => {
     "223.0.0.1",
     "::ffff:8.8.8.8",
     "2001:4860:4860::8888",
+    "64:ff9b::808:808",
+    "2002:808:808::",
   ];
   for (const ip of permitidos) {
     it(`aceita ${ip}`, () => {
