@@ -12,7 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import { crc32, inflateRawSync } from "node:zlib";
 import { estaDentro, formatarBytes } from "./asset-packs.ts";
-import { gravarCreditos, gravarSemSeguirLink } from "./creditos.ts";
+import { gravarCreditos, gravarSemSeguirLink, mkdirSeguro } from "./creditos.ts";
 import { pedidoVeioDaMesa } from "./porta.server.ts";
 import { deployPublico } from "./publico.ts";
 
@@ -97,6 +97,7 @@ export type ContextoPacks = {
   limiteArquivos: number;
   limiteRazao: number;
   baixar?: (url: string, limite: number) => Promise<Buffer>;
+  falharRegistro?: boolean;
 };
 
 export type ArquivoZip = { caminho: string; bytes: Buffer };
@@ -360,9 +361,10 @@ async function resolverDestino(
   projeto: string,
 ): Promise<{ ok: true; caminho: string } | { ok: false; texto: string }> {
   const lexico = validarDestino(bruto, projeto);
-  if (!lexico.ok) return lexico;
+  if (!lexico.ok && !lexico.texto.startsWith("Destino fora do projeto")) return lexico;
+  const caminho = lexico.ok ? lexico.caminho : path.resolve(bruto);
   try {
-    const destinoReal = await realpath(lexico.caminho);
+    const destinoReal = await realpath(caminho);
     const info = await stat(destinoReal);
     if (!info.isDirectory())
       return { ok: false, texto: "O destino não é uma pasta. Nada foi baixado." };
@@ -415,6 +417,33 @@ async function gravarPedidos(arquivo: string, pedidos: PedidoPack[]) {
 
 function pastaDoPack(destino: string, id: string): string {
   return path.join(destino, "assets", "packs", id);
+}
+
+function arquivoRecibo(pasta: string): string {
+  return path.join(pasta, ".neuralgames-pack.json");
+}
+
+async function gravarRecibo(pasta: string, pack: string, sha256: string) {
+  const arquivo = arquivoRecibo(pasta);
+  if (!estaDentro(pasta, arquivo)) throw new Error("caminho recusado");
+  await gravarSemSeguirLink(arquivo, JSON.stringify({ pack, sha256 }));
+}
+
+async function lerRecibo(pasta: string): Promise<{ pack?: string; sha256?: string } | null> {
+  const arquivo = arquivoRecibo(pasta);
+  try {
+    const st = await lstat(arquivo);
+    if (st.isSymbolicLink() || !st.isFile()) return null;
+    const data = JSON.parse(await readFile(arquivo, "utf8")) as { pack?: string; sha256?: string };
+    if (!data || typeof data !== "object") return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function textoRegistroPendente(alvo: string): string {
+  return `Arquivos instalados em ${alvo}. O registro do pedido não foi salvo.`;
 }
 
 function mensagemPedido(pedido: PedidoPack): string {
@@ -657,22 +686,12 @@ function parteSegura(parte: string) {
 async function escreverArquivo(raizReal: string, partes: string[], bytes: Buffer) {
   if (!partes.length || !partes.every(parteSegura)) throw new Error("caminho recusado");
   let atual = raizReal;
-  for (const parte of partes.slice(0, -1)) {
-    const proximo = path.join(atual, parte);
-    let st: Awaited<ReturnType<typeof lstat>> | null = null;
-    try {
-      st = await lstat(proximo);
-    } catch {
-      st = null;
-    }
-    if (!st) {
-      await mkdir(proximo);
-    } else if (st.isSymbolicLink() || !st.isDirectory()) {
+  try {
+    atual = await mkdirSeguro(path.join(raizReal, ...partes.slice(0, -1)), raizReal);
+  } catch (erro) {
+    if (erro instanceof Error && erro.message === "pasta recusada")
       throw new Error("caminho recusado");
-    }
-    const real = await realpath(proximo);
-    if (!estaDentro(raizReal, real)) throw new Error("caminho recusado");
-    atual = real;
+    throw erro;
   }
   const arquivo = path.join(atual, partes[partes.length - 1]!);
   if (!estaDentro(raizReal, arquivo)) throw new Error("caminho recusado");
@@ -687,22 +706,15 @@ async function escreverArquivo(raizReal: string, partes: string[], bytes: Buffer
 
 async function garantirPasta(raizReal: string, partes: string[]): Promise<string> {
   if (!partes.every(parteSegura)) throw new Error("caminho recusado");
-  let atual = raizReal;
-  for (const parte of partes) {
-    const proximo = path.join(atual, parte);
-    let st: Awaited<ReturnType<typeof lstat>> | null = null;
-    try {
-      st = await lstat(proximo);
-    } catch {
-      st = null;
-    }
-    if (!st) await mkdir(proximo);
-    else if (st.isSymbolicLink() || !st.isDirectory()) throw new Error("caminho recusado");
-    const real = await realpath(proximo);
-    if (!estaDentro(raizReal, real)) throw new Error("caminho recusado");
-    atual = real;
+  try {
+    const criado = await mkdirSeguro(path.join(raizReal, ...partes), raizReal);
+    if (!estaDentro(raizReal, criado)) throw new Error("caminho recusado");
+    return criado;
+  } catch (erro) {
+    if (erro instanceof Error && erro.message === "pasta recusada")
+      throw new Error("caminho recusado");
+    throw erro;
   }
-  return atual;
 }
 
 function blocoCredito(pedido: PedidoPack): string {
@@ -1121,11 +1133,34 @@ export async function instalarPedidoRemoto(
   if (final !== pedido.destino_final || !estaDentro(destino.caminho, final)) {
     return { ok: false, texto: "Destino final fora do projeto. Nada foi instalado." };
   }
+  let ocupado = false;
   try {
     await lstat(final);
+    ocupado = true;
+  } catch (erro) {
+    const codigo = erro && typeof erro === "object" && "code" in erro ? String(erro.code) : "";
+    if (codigo !== "ENOENT")
+      return { ok: false, texto: `Já existe ${final}. Nada foi substituído.` };
+  }
+  if (ocupado) {
+    const recibo = await lerRecibo(final);
+    if (
+      recibo?.sha256 &&
+      hashConfere(recibo.sha256, pedido.sha256) &&
+      hashConfere(recibo.sha256, pack.sha256)
+    ) {
+      pedido.status = "instalado";
+      pedido.instaladoEm = agora ? agora() : new Date().toISOString();
+      pedido.motivo = "";
+      try {
+        if (ctx.falharRegistro) throw Object.assign(new Error("ENOSPC"), { code: "ENOSPC" });
+        await gravarPedidos(ctx.pedidos, pedidos);
+      } catch {
+        return { ok: false, texto: textoRegistroPendente(final) };
+      }
+      return { ok: true, texto: `Arquivos já estavam em ${final}. Registro do pedido reparado.` };
+    }
     return { ok: false, texto: `Já existe ${final}. Nada foi substituído.` };
-  } catch {
-    /* ainda não existe */
   }
   let zip: Buffer;
   try {
@@ -1166,6 +1201,7 @@ export async function instalarPedidoRemoto(
     const gravado = await lstat(pedido.creditos_arquivo);
     if (gravado.isSymbolicLink() || !gravado.isFile())
       throw new Error("CREDITOS.md não foi gravado");
+    await gravarRecibo(finalReal, pack.id, pack.sha256);
   } catch (erro) {
     await rm(tmp, { recursive: true, force: true }).catch(() => undefined);
     if (renomeado) await rm(final, { recursive: true, force: true }).catch(() => undefined);
@@ -1179,10 +1215,10 @@ export async function instalarPedidoRemoto(
   pedido.instaladoEm = agora ? agora() : new Date().toISOString();
   pedido.motivo = "";
   try {
+    if (ctx.falharRegistro) throw Object.assign(new Error("ENOSPC"), { code: "ENOSPC" });
     await gravarPedidos(ctx.pedidos, pedidos);
-  } catch (erro) {
-    const detalhe = erro instanceof Error ? erro.message : "falha";
-    return { ok: false, texto: `Instalação interrompida. ${detalhe} Nada foi confirmado.` };
+  } catch {
+    return { ok: false, texto: textoRegistroPendente(final) };
   }
   return {
     ok: true,
@@ -1235,7 +1271,11 @@ export async function decidirPackRemoto(
     await gravarPedidos(ctx.pedidos, pedidos);
     const inst = await instalarPedidoRemoto(ctx, id, agora);
     if (!inst.ok) {
-      await marcar(ctx, id, "falhou", inst.texto, agora);
+      try {
+        await marcar(ctx, id, "falhou", inst.texto, agora);
+      } catch {
+        /* os arquivos podem já estar no disco; o registro é que falhou */
+      }
       const atual = (await lerPedidos(ctx.pedidos)).find((item) => item.id === id);
       return { ok: false, mensagem: inst.texto, pedido: atual };
     }
@@ -1304,7 +1344,7 @@ export async function executarFerramentaPacks(
   }
 }
 
-export async function tratarPacksHttp(
+async function responderPacksHttp(
   request: Request,
   ctx: ContextoPacks,
   env?: { VERCEL?: string; VERCEL_ENV?: string; VERCEL_URL?: string },
@@ -1351,4 +1391,17 @@ export async function tratarPacksHttp(
     { ok: resultado.ok, mensagem: resultado.mensagem, pedido: resultado.pedido ?? null },
     { status: resultado.ok ? 200 : 409 },
   );
+}
+
+export async function tratarPacksHttp(
+  request: Request,
+  ctx: ContextoPacks,
+  env?: { VERCEL?: string; VERCEL_ENV?: string; VERCEL_URL?: string },
+): Promise<Response> {
+  try {
+    return await responderPacksHttp(request, ctx, env);
+  } catch (erro) {
+    const detalhe = erro instanceof Error ? erro.message : "falha";
+    return Response.json({ ok: false, mensagem: `Falha nos packs: ${detalhe}` }, { status: 500 });
+  }
 }

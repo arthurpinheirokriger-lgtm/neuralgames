@@ -521,17 +521,29 @@ describe("packs remotos", () => {
       const real = path.join(dir, "real");
       await mkdir(real);
       await symlink(real, path.join(dir, "atalho"));
+      await gravarCreditos({
+        diretorio: path.join(dir, "atalho", "sub"),
+        bloco: "## Novo\n\n- id: novo\n- crédito: ok\n",
+        id: "novo",
+      });
+      assert.match(await readFile(path.join(real, "sub", "CREDITOS.md"), "utf8"), /id: novo/);
+      const destinoLink = path.join(dir, "destino-link");
+      await symlink(real, destinoLink);
       await assert.rejects(
         () =>
           gravarCreditos({
-            diretorio: path.join(dir, "atalho", "sub"),
+            diretorio: destinoLink,
             bloco: "## Novo\n\n- id: novo\n- crédito: ok\n",
             id: "novo",
           }),
-        /recusado/,
+        (erro: Error) => erro.message === "pasta recusada",
+      );
+      await assert.rejects(
+        () => gravarSemSeguirLink(path.join(destinoLink, "pedidos.json"), "{}"),
+        (erro: Error) => erro.message === "pasta recusada",
       );
       assert.equal((await readdir(real)).includes("CREDITOS.md"), false);
-      assert.equal((await readdir(real)).includes("sub"), false);
+      assert.equal((await readdir(real)).includes("pedidos.json"), false);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -559,6 +571,148 @@ describe("packs remotos", () => {
       assert.equal((await readdir(projeto)).includes("CREDITOS.md"), false);
     } finally {
       await chmod(projeto, 0o755).catch(() => undefined);
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("ancestral em symlink ainda instala o pack", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-remoto-elo-"));
+    try {
+      const real = path.join(dir, "real");
+      await mkdir(real);
+      const elo = path.join(dir, "elo");
+      await symlink(real, elo);
+      const projeto = path.join(elo, "projeto");
+      await mkdir(projeto);
+      const zip = montarZip([{ nome: "a.png", dados: Buffer.from("pelo-elo") }]);
+      const ctx = await contexto(dir, [packInstalavel("heroi", zip)], projeto, async () => zip);
+      const pedido = await executarFerramentaPacks(
+        "install_pack",
+        { pack: "heroi", destino: projeto },
+        ctx,
+        LOCAL,
+      );
+      assert.equal(pedido.ok, true, pedido.texto);
+      const id = /Pedido pendente: ([0-9a-f]+)/.exec(pedido.texto)?.[1] ?? "";
+      const inst = await decidirPackRemoto(ctx, id, "aprovar");
+      assert.equal(inst.ok, true, inst.mensagem);
+      assert.equal(
+        await readFile(path.join(real, "projeto/assets/packs/heroi/a.png"), "utf8"),
+        "pelo-elo",
+      );
+      assert.equal((await lstat(path.join(real, "projeto/CREDITOS.md"))).isFile(), true);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("registro que falha depois da instalação não trava o próximo pedido", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-remoto-registro-"));
+    try {
+      const projeto = path.join(dir, "projeto");
+      await mkdir(projeto);
+      const zip = montarZip([{ nome: "a.png", dados: Buffer.from("a") }]);
+      const ctx = await contexto(dir, [packInstalavel("heroi", zip)], projeto, async () => zip);
+      ctx.falharRegistro = true;
+      const pedido = await executarFerramentaPacks(
+        "install_pack",
+        { pack: "heroi", destino: projeto },
+        ctx,
+        LOCAL,
+      );
+      const id = /Pedido pendente: ([0-9a-f]+)/.exec(pedido.texto)?.[1] ?? "";
+      const inst = await decidirPackRemoto(ctx, id, "aprovar");
+      assert.equal(inst.ok, false);
+      assert.match(inst.mensagem, /Arquivos instalados em/);
+      assert.match(inst.mensagem, /registro do pedido não foi salvo/);
+      assert.doesNotMatch(inst.mensagem, /Nada foi confirmado/);
+      assert.doesNotMatch(inst.mensagem, /Já existe/);
+      assert.equal(await readFile(path.join(projeto, "assets/packs/heroi/a.png"), "utf8"), "a");
+      ctx.falharRegistro = false;
+      const outro = await executarFerramentaPacks(
+        "install_pack",
+        { pack: "heroi", destino: projeto },
+        ctx,
+        LOCAL,
+      );
+      assert.equal(outro.ok, true, outro.texto);
+      const id2 = /Pedido pendente: ([0-9a-f]+)/.exec(outro.texto)?.[1] ?? "";
+      const reparo = await decidirPackRemoto(ctx, id2, "aprovar");
+      assert.equal(reparo.ok, true, reparo.mensagem);
+      assert.match(reparo.mensagem, /Registro do pedido reparado/);
+      assert.doesNotMatch(reparo.mensagem, /Já existe/);
+      const lista = JSON.parse(await readFile(ctx.pedidos, "utf8")) as {
+        pedidos: Array<{ id: string; status: string }>;
+      };
+      assert.equal(lista.pedidos.find((item) => item.id === id2)?.status, "instalado");
+
+      const outroDir = path.join(dir, "outro");
+      await mkdir(outroDir);
+      const final = path.join(outroDir, "assets/packs/heroi");
+      await mkdir(final, { recursive: true });
+      await writeFile(path.join(final, "a.png"), "outro");
+      await writeFile(
+        path.join(final, ".neuralgames-pack.json"),
+        JSON.stringify({ pack: "heroi", sha256: "ab".repeat(32) }),
+      );
+      await mkdir(path.join(dir, "ctx2"));
+      const ctx2 = await contexto(
+        path.join(dir, "ctx2"),
+        [packInstalavel("heroi", zip)],
+        outroDir,
+        async () => zip,
+      );
+      const pedido2 = await executarFerramentaPacks(
+        "install_pack",
+        { pack: "heroi", destino: outroDir },
+        ctx2,
+        LOCAL,
+      );
+      const id3 = /Pedido pendente: ([0-9a-f]+)/.exec(pedido2.texto)?.[1] ?? "";
+      const bloqueio = await decidirPackRemoto(ctx2, id3, "aprovar");
+      assert.equal(bloqueio.ok, false);
+      assert.match(bloqueio.mensagem, /Já existe/);
+      assert.equal(await readFile(path.join(final, "a.png"), "utf8"), "outro");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("handler devolve JSON quando a gravação do pedido falha", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-remoto-http-"));
+    try {
+      const projeto = path.join(dir, "projeto");
+      await mkdir(projeto);
+      const zip = montarZip([{ nome: "a.png", dados: Buffer.from("a") }]);
+      const ctx = await contexto(dir, [packInstalavel("heroi", zip)], projeto, async () => zip);
+      const pedido = await executarFerramentaPacks(
+        "install_pack",
+        { pack: "heroi", destino: projeto },
+        ctx,
+        LOCAL,
+      );
+      const id = /Pedido pendente: ([0-9a-f]+)/.exec(pedido.texto)?.[1] ?? "";
+      await chmod(dir, 0o555);
+      const resposta = await tratarPacksHttp(
+        new Request("http://127.0.0.1:8080/api/packs-remotos", {
+          method: "POST",
+          headers: {
+            host: "127.0.0.1:8080",
+            origin: "http://127.0.0.1:8080",
+            "content-type": "application/json",
+            "sec-fetch-site": "same-origin",
+          },
+          body: JSON.stringify({ id, decisao: "negar" }),
+        }),
+        ctx,
+        LOCAL,
+      );
+      assert.equal(resposta.status, 500);
+      const corpo = (await resposta.json()) as { ok?: boolean; mensagem?: string };
+      assert.equal(corpo.ok, false);
+      assert.match(corpo.mensagem ?? "", /Falha nos packs/);
+    } finally {
+      await chmod(dir, 0o755).catch(() => undefined);
       await rm(dir, { recursive: true, force: true });
     }
   });

@@ -825,6 +825,158 @@ describe("indexação e instalação", () => {
     }
   });
 
+  it("ancestral em symlink indexa e instala", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-ssd-elo-"));
+    try {
+      const { raiz } = await montarFixture(dir);
+      const real = path.join(dir, "real");
+      await mkdir(real);
+      const elo = path.join(dir, "elo");
+      await symlink(real, elo);
+      const catalogo = path.join(elo, "saida", "catalogo.json");
+      const pedidos = path.join(elo, "saida", "pedidos.json");
+      const projeto = path.join(elo, "jogo");
+      await mkdir(projeto);
+      const relatorio = await indexarAssets({ raiz, saida: catalogo });
+      assert.ok(relatorio.packs > 0);
+      assert.equal((await lstat(path.join(real, "saida/catalogo.json"))).isFile(), true);
+      const aberto = await pedirInstalacao({
+        catalogo,
+        pedidos,
+        pack: "3d/kits_lowpoly_kenney/plataforma",
+        destino: projeto,
+        modo: "copiar",
+        limiteBytes: 1024 * 1024,
+      });
+      assert.equal(aberto.ok, true, aberto.texto);
+      await decidirPedido(pedidos, aberto.pedido!.id, "aprovar");
+      const inst = await instalarPedido({
+        catalogo,
+        pedidos,
+        id: aberto.pedido!.id,
+        raizEsperada: raiz,
+      });
+      assert.equal(inst.ok, true, inst.texto);
+      assert.equal(
+        await readFile(
+          path.join(real, "jogo/assets/3D/Kits_LowPoly_Kenney/plataforma/bloco.obj"),
+          "utf8",
+        ),
+        "obj",
+      );
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("registro que falha depois da cópia não trava o mesmo pack", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-ssd-registro-"));
+    try {
+      const { raiz } = await montarFixture(dir);
+      const catalogo = path.join(dir, "catalogo.json");
+      const pedidos = path.join(dir, "pedidos.json");
+      const projeto = path.join(dir, "projeto");
+      await mkdir(projeto);
+      await indexarAssets({ raiz, saida: catalogo });
+      const aberto = await pedirInstalacao({
+        catalogo,
+        pedidos,
+        pack: "3d/kits_lowpoly_kenney/plataforma",
+        destino: projeto,
+        modo: "copiar",
+        limiteBytes: 1024 * 1024,
+      });
+      assert.equal(aberto.ok, true, aberto.texto);
+      await decidirPedido(pedidos, aberto.pedido!.id, "aprovar");
+      const inst = await instalarPedido({
+        catalogo,
+        pedidos,
+        id: aberto.pedido!.id,
+        raizEsperada: raiz,
+        falharRegistro: true,
+      });
+      assert.equal(inst.ok, false);
+      assert.match(inst.texto, /Arquivos instalados em/);
+      assert.match(inst.texto, /registro do pedido não foi salvo/);
+      assert.doesNotMatch(inst.texto, /Já existe/);
+      assert.equal(
+        await readFile(
+          path.join(projeto, "assets/3D/Kits_LowPoly_Kenney/plataforma/bloco.obj"),
+          "utf8",
+        ),
+        "obj",
+      );
+      const reparo = await instalarPedido({
+        catalogo,
+        pedidos,
+        id: aberto.pedido!.id,
+        raizEsperada: raiz,
+      });
+      assert.equal(reparo.ok, true, reparo.texto);
+      assert.match(reparo.texto, /Registro do pedido reparado/);
+      assert.doesNotMatch(reparo.texto, /Já existe/);
+      const gravado = JSON.parse(await readFile(pedidos, "utf8")) as {
+        pedidos: Array<{ id: string; status: string }>;
+      };
+      assert.equal(
+        gravado.pedidos.find((item) => item.id === aberto.pedido!.id)?.status,
+        "instalado",
+      );
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("handler de pedidos devolve JSON quando a gravação falha", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-ssd-http-"));
+    try {
+      const { raiz } = await montarFixture(dir);
+      const catalogo = path.join(dir, "catalogo.json");
+      const pedidos = path.join(dir, "pedidos.json");
+      const projeto = path.join(dir, "projeto");
+      await mkdir(projeto);
+      await indexarAssets({ raiz, saida: catalogo });
+      const aberto = await pedirInstalacao({
+        catalogo,
+        pedidos,
+        pack: "3d/kits_lowpoly_kenney/plataforma",
+        destino: projeto,
+        modo: "copiar",
+        limiteBytes: 1024 * 1024,
+      });
+      const ctx: ContextoAssets = {
+        catalogo,
+        pedidos,
+        limiteBytes: 1024 * 1024,
+        projeto,
+        raiz,
+      };
+      await chmod(dir, 0o555);
+      const req = new Request("http://127.0.0.1:8080/api/assets-pedidos", {
+        method: "POST",
+        headers: {
+          host: "127.0.0.1:8080",
+          origin: "http://127.0.0.1:8080",
+          "content-type": "application/json",
+          authorization: "Bearer token-de-teste",
+          "sec-fetch-site": "same-origin",
+        },
+        body: JSON.stringify({ id: aberto.pedido!.id, decisao: "negar" }),
+      });
+      const resposta = await guardar(req, () => tratarPedidosHttp(req, ctx), {
+        acesso: ACESSO,
+        sessao: async () => false,
+      });
+      assert.equal(resposta.status, 500);
+      const corpo = (await resposta.json()) as { ok?: boolean; mensagem?: string };
+      assert.equal(corpo.ok, false);
+      assert.match(corpo.mensagem ?? "", /Falha nos packs/);
+    } finally {
+      await chmod(dir, 0o755).catch(() => undefined);
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   it("pasta só de leitura não grava catálogo nem anuncia CREDITOS.md", async () => {
     const dir = await mkdtemp(path.join(tmpdir(), "ng-ssd-ro-"));
     const projeto = path.join(dir, "projeto");
