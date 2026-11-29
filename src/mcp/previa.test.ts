@@ -18,6 +18,7 @@ import {
   suavizarCanvas,
   TETO_PIXEL_RATIO,
   urlAmbienteHdri,
+  urlMesmaOrigem,
 } from "./previa.ts";
 
 describe("prévia: resolução e qualidade", () => {
@@ -132,18 +133,45 @@ describe("prévia: extensão de glTF, textura e HDRI", () => {
     assert.equal(externosVazios(), true);
   });
 
-  it("HDRI só entra com URL absoluta .hdr ou .exr", () => {
+  it("HDRI só entra com caminho da mesma origem", () => {
     assert.equal(urlAmbienteHdri(null), null);
     assert.equal(urlAmbienteHdri("estudio.hdr"), null);
     assert.equal(urlAmbienteHdri("/ambientes/estudio.png"), null);
     assert.equal(urlAmbienteHdri("/ambientes/estudio.hdr"), "/ambientes/estudio.hdr");
-    assert.equal(urlAmbienteHdri("https://exemplo.com/luz.exr?v=1"), "https://exemplo.com/luz.exr?v=1");
+    assert.equal(urlAmbienteHdri("https://exemplo.com/luz.exr?v=1"), null);
+    assert.equal(urlAmbienteHdri("//evil.com/luz.hdr"), null);
+    assert.equal(urlAmbienteHdri("file:///tmp/luz.hdr"), null);
+    assert.equal(urlAmbienteHdri("javascript:alert(1)"), null);
+    assert.equal(urlAmbienteHdri("data:application/octet-stream,aa"), null);
     registrarAmbienteHdri("relativo.hdr");
+    assert.equal(lerAmbienteHdri(), null);
+    registrarAmbienteHdri("https://exemplo.com/luz.exr");
+    assert.equal(lerAmbienteHdri(), null);
+    registrarAmbienteHdri("//evil.com/luz.hdr");
+    assert.equal(lerAmbienteHdri(), null);
+    registrarAmbienteHdri("file:///tmp/luz.hdr");
     assert.equal(lerAmbienteHdri(), null);
     registrarAmbienteHdri("/luz/sala.hdr");
     assert.equal(lerAmbienteHdri(), "/luz/sala.hdr");
     registrarAmbienteHdri(null);
     assert.equal(lerAmbienteHdri(), null);
+  });
+
+  it("glTF e textura recusam outro host, //host e file:", () => {
+    assert.equal(urlMesmaOrigem("https://exemplo.com/a.glb"), null);
+    assert.equal(urlMesmaOrigem("//evil.com/a.png"), null);
+    assert.equal(urlMesmaOrigem("file:///tmp/a.png"), null);
+    assert.equal(urlMesmaOrigem("javascript:alert(1)"), null);
+    assert.equal(urlMesmaOrigem("data:image/png,xx"), null);
+    assert.equal(pedidoVisual("remoto", "https://exemplo.com/a.png").kind, "ausente");
+    assert.equal(pedidoVisual("remoto", "//cdn.exemplo.com/a.webp").kind, "ausente");
+    assert.equal(pedidoVisual("remoto", "file:///tmp/a.glb").kind, "ausente");
+    registrarAssetExterno("carro/sedan", "https://exemplo.com/carro.glb");
+    assert.equal(pedidoVisual("carro/sedan", "/assets/cc0/carro/sedan.glb").url, "/assets/cc0/carro/sedan.glb");
+    registrarAssetExterno("extra", "//evil.com/a.png");
+    assert.equal(pedidoVisual("extra", null).kind, "ausente");
+    registrarAssetExterno("extra", "file:///tmp/a.png");
+    assert.equal(pedidoVisual("extra", null).kind, "ausente");
   });
 });
 

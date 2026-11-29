@@ -152,10 +152,41 @@ export type KindVisual = "gltf" | "textura" | "ausente";
 
 export type PedidoVisual = { id: string; url: string | null; kind: KindVisual };
 
+function paginaAtual(): { href: string; origin: string } {
+  if (typeof location !== "undefined" && location?.href && location.origin) {
+    return { href: location.href, origin: location.origin };
+  }
+  return { href: "http://127.0.0.1/", origin: "http://127.0.0.1" };
+}
+
+/**
+ * Caminho do mesmo site. Aceita `/arquivo` (não `//host`) ou uma URL http(s)
+ * cuja origem é a da página. Recusa outro host, `file:`, `data:` e `javascript:`.
+ */
+export function urlMesmaOrigem(entrada: string | null | undefined): string | null {
+  if (!entrada) return null;
+  const texto = entrada.trim();
+  if (!texto || texto.startsWith("//")) return null;
+  const pagina = paginaAtual();
+  let parsed: URL;
+  try {
+    parsed = new URL(texto, pagina.href);
+  } catch {
+    return null;
+  }
+  if (parsed.origin !== pagina.origin) return null;
+  if (parsed.protocol === "file:" || parsed.protocol === "data:" || parsed.protocol === "javascript:") return null;
+  const caminho = texto.startsWith("/");
+  const httpMesmaOrigem = /^https?:\/\//i.test(texto);
+  if (!caminho && !httpMesmaOrigem) return null;
+  return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+}
+
 /**
  * Ponto de extensão para um glTF ou uma textura que ainda não estão no
  * repositório. O catálogo continua a fonte padrão. Um pack futuro registra
  * a URL real aqui; se o arquivo não carregar, a prévia mantém o bloco.
+ * Só entra caminho da mesma origem.
  */
 export function registrarAssetExterno(id: string, url: string | null): void {
   const chave = id.trim();
@@ -164,12 +195,15 @@ export function registrarAssetExterno(id: string, url: string | null): void {
     externos.delete(chave);
     return;
   }
-  externos.set(chave, url.trim());
+  const segura = urlMesmaOrigem(url);
+  if (!segura) return;
+  externos.set(chave, segura);
 }
 
 export function pedidoVisual(id: string, arquivoCatalogo: string | null | undefined): PedidoVisual {
   const chave = id.trim();
-  const url = (externos.get(chave) ?? arquivoCatalogo ?? "").trim();
+  const bruto = externos.get(chave) ?? arquivoCatalogo ?? "";
+  const url = urlMesmaOrigem(bruto);
   if (!url) return { id: chave, url: null, kind: "ausente" };
   if (/\.(gltf|glb)(\?|#|$)/i.test(url)) return { id: chave, url, kind: "gltf" };
   if (/\.(png|jpe?g|webp)(\?|#|$)/i.test(url)) return { id: chave, url, kind: "textura" };
@@ -177,10 +211,8 @@ export function pedidoVisual(id: string, arquivoCatalogo: string | null | undefi
 }
 
 export function urlAmbienteHdri(url: string | null | undefined): string | null {
-  if (!url) return null;
-  const texto = url.trim();
-  if (!/^(\/|https?:\/\/)/.test(texto)) return null;
-  if (!/\.(hdr|exr)(\?|#|$)/i.test(texto)) return null;
+  const texto = urlMesmaOrigem(url);
+  if (!texto || !/\.(hdr|exr)(\?|#|$)/i.test(texto)) return null;
   return texto;
 }
 
