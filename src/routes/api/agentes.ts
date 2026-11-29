@@ -1,0 +1,32 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { rodarAgentes } from "@/mcp/agentes.server";
+import { sanitizeJogo } from "@/mcp/document";
+import { guardar } from "@/mcp/porta.server";
+
+export const Route = createFileRoute("/api/agentes")({
+  server: {
+    handlers: {
+      POST: async ({ request }) =>
+        guardar(request, async () => {
+        let body: unknown;
+        try {
+          body = await request.json();
+        } catch {
+          return Response.json({ ok: false, erro: "JSON inválido" }, { status: 400 });
+        }
+        const data = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+        const jogo = sanitizeJogo(data.jogo);
+        if (!jogo) return Response.json({ ok: false, erro: "documento inválido" }, { status: 400 });
+        const pedido = typeof data.pedido === "string" ? data.pedido : "";
+        const agentes = Array.isArray(data.agentes) ? data.agentes.filter((item) => typeof item === "string") : [];
+        const resultado = await rodarAgentes(pedido, agentes, jogo);
+        const vazio = resultado.agentes.length === 0;
+        const status = resultado.ok ? 200 : vazio ? (resultado.texto.includes("não está") ? 503 : 400) : 502;
+        return Response.json(
+          { ok: resultado.ok, texto: resultado.texto, jogo: resultado.jogo, agentes: resultado.agentes },
+          { status },
+        );
+      }),
+    },
+  },
+});

@@ -1,0 +1,473 @@
+import { Copy, Send, Server, Trash2, Undo2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { sanitizeJogo, validateJogo, type Jogo } from "./document";
+import { EXAMPLES } from "./examples";
+import { handleRpc, jogoFromResult, type RpcResponse } from "./rpc";
+import { TOOLS } from "./schema";
+import { EQUIPE } from "./agentes";
+import { leitura } from "./sim";
+import { Stage } from "./Stage";
+import { Stage3D } from "./Stage3D";
+import { MARE, PATIO } from "./prontos";
+import { definirPerfil, perfilAtual } from "./perfil";
+import { melhorarMotor } from "./melhoria";
+import { fetchAutenticado } from "./cliente";
+
+const KEY = "lume.mcp.documento.v1";
+const PERFIL_KEY = "neuralgames.perfil.v1";
+
+type Tab = "ver" | "codigo" | "ia";
+type Lingua = "javascript" | "python" | "cpp";
+
+type LogLine = { id: string; ok: boolean; title: string; body: string };
+
+const INTRO: LogLine = {
+  id: "intro",
+  ok: true,
+  title: "neuralGAmes",
+  body: "Mesa da engine. A IA grava o documento, o código e chama motor.provar. A prévia só mostra o documento.",
+};
+
+function pretty(value: unknown): string {
+  return JSON.stringify(value, null, 2);
+}
+
+export function Console() {
+  const [tab, setTab] = useState<Tab>("ver");
+  const [lingua, setLingua] = useState<Lingua>("javascript");
+  const [terminal, setTerminal] = useState("Terminal da engine. A IA escreve aqui. A prévia não é o produto.");
+  const [jogo, setJogo] = useState<Jogo>(MARE);
+  const [past, setPast] = useState<Jogo[]>([]);
+  const [tool, setTool] = useState("jogo.definir");
+  const [argsText, setArgsText] = useState(pretty(TOOLS[0].modelo));
+  const [log, setLog] = useState<LogLine[]>([INTRO]);
+  const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [pedido, setPedido] = useState("Uma fase curta, com chão, meta e uma fala.");
+  const [equipe, setEquipe] = useState<string[]>(EQUIPE.map((agente) => agente.id));
+  const [relatos, setRelatos] = useState<Array<{ id: string; nome: string; ok: boolean; texto: string }>>([]);
+  const [note, setNote] = useState("");
+  const [seq, setSeq] = useState(1);
+
+  useEffect(() => {
+    try {
+      const guardado = localStorage.getItem(PERFIL_KEY);
+      if (guardado) {
+        const parcial = JSON.parse(guardado) as Partial<ReturnType<typeof perfilAtual>>;
+        if (parcial && typeof parcial === "object") definirPerfil(parcial);
+      }
+    } catch {
+      /* perfil antigo */
+    }
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const saved = sanitizeJogo(JSON.parse(raw));
+        if (saved && saved.entidades.length) setJogo(saved);
+      }
+    } catch {
+      /* documento antigo */
+    }
+    setReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      localStorage.setItem(KEY, JSON.stringify(jogo));
+    } catch {
+      /* cota */
+    }
+  }, [jogo, ready]);
+
+  const issues = validateJogo(jogo);
+
+  function remember(next: Jogo) {
+    setPast((stack) => [...stack, jogo].slice(-25));
+    setJogo(next);
+  }
+
+  function undo() {
+    const prev = past[past.length - 1];
+    if (!prev) return;
+    setPast((stack) => stack.slice(0, -1));
+    setJogo(prev);
+  }
+
+  async function rodarCodigo() {
+    setBusy(true);
+    try {
+      const response = await fetchAutenticado("/api/run", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ linguagem: lingua, fonte: jogo.codigo?.[lingua] ?? "" }),
+      });
+      const data = (await response.json()) as { text?: string };
+      setTerminal(data.text || "sem saída");
+    } catch {
+      setTerminal("O terminal não respondeu.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function pickTool(name: string) {
+    const found = TOOLS.find((item) => item.name === name);
+    if (!found) return;
+    setTool(found.name);
+    setArgsText(pretty(found.modelo));
+    setTab("ia");
+  }
+
+  function pushLog(ok: boolean, title: string, body: string) {
+    setLog((lines) => [...lines, { id: `${Date.now()}`, ok, title, body }].slice(-30));
+  }
+
+  async function post(method: string, params: Record<string, unknown>) {
+    const id = seq;
+    setSeq(id + 1);
+    const envelope = { jsonrpc: "2.0", id, method, params };
+    setBusy(true);
+    try {
+      const response = await fetchAutenticado("/api/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(envelope),
+      });
+      const payload = (await response.json()) as RpcResponse & { erro?: string };
+      if (!response.ok || payload.error) {
+        pushLog(false, method, payload.error?.message ?? payload.erro ?? `HTTP ${response.status}`);
+        return;
+      }
+      const next = jogoFromResult(payload.result);
+      if (next) remember(next);
+      const result = payload.result as { content?: Array<{ text?: string }>; isError?: boolean } | undefined;
+      const text = result?.content?.[0]?.text;
+      const shown = text ?? pretty(payload.result).slice(0, 1200);
+      pushLog(!result?.isError, `${method} #${id}`, shown);
+    } catch {
+      const local = handleRpc(envelope);
+      const one = Array.isArray(local) ? local[0] : local;
+      pushLog(false, method, one.error?.message ?? "Sem resposta do protocolo. Tente de novo.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendCall() {
+    let args: unknown;
+    try {
+      args = JSON.parse(argsText) as unknown;
+    } catch {
+      pushLog(false, tool, "arguments não é JSON.");
+      setTab("ia");
+      return;
+    }
+    if (!args || typeof args !== "object" || Array.isArray(args)) {
+      pushLog(false, tool, "arguments precisa ser um objeto.");
+      return;
+    }
+    await post("tools/call", { name: tool, arguments: args, jogo });
+  }
+
+  async function rodarEquipe() {
+    if (!pedido.trim() || !equipe.length) {
+      setNote("Escreva o pedido e deixe ao menos um agente ligado.");
+      return;
+    }
+    setBusy(true);
+    setRelatos(EQUIPE.filter((agente) => equipe.includes(agente.id)).map((agente) => ({ id: agente.id, nome: agente.nome, ok: true, texto: "trabalhando" })));
+    try {
+      const resposta = await fetchAutenticado("/api/agentes", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ pedido, agentes: equipe, jogo }),
+      });
+      const data = (await resposta.json()) as {
+        ok?: boolean;
+        texto?: string;
+        erro?: string;
+        jogo?: unknown;
+        agentes?: Array<{ id: string; nome: string; ok: boolean; texto: string }>;
+      };
+      const next = sanitizeJogo(data.jogo);
+      if (next) remember(next);
+      setRelatos(data.agentes ?? []);
+      setNote(data.texto || data.erro || "A equipe não respondeu.");
+    } catch {
+      setNote("Não foi possível falar com o Grok.");
+      setRelatos([]);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function melhorarAgora() {
+    const motor = melhorarMotor();
+    try {
+      localStorage.setItem(PERFIL_KEY, JSON.stringify(perfilAtual()));
+    } catch {
+      /* cota */
+    }
+    pushLog(motor.achados.every((item) => item.ok), "checkup", motor.texto);
+    void post("tools/call", { name: "motor.melhorar", arguments: {}, jogo });
+  }
+
+  async function publicar() {
+    setBusy(true);
+    try {
+      const resposta = await fetchAutenticado("/api/projetos", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ nome: jogo.titulo || "jogo", jogo }),
+      });
+      const data = (await resposta.json()) as { id?: string; erro?: string };
+      if (!resposta.ok || !data.id) {
+        setNote(data.erro || "Não salvou o projeto.");
+        return;
+      }
+      setNote(`Guardado na biblioteca. Abrindo o jogo.`);
+      window.location.assign(`/jogar/${data.id}`);
+    } catch {
+      setNote("Não foi possível publicar.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyDoc() {
+    const text = pretty(jogo);
+    try {
+      await navigator.clipboard.writeText(text);
+      setNote("Documento copiado.");
+    } catch {
+      setNote("Não foi possível copiar.");
+    }
+  }
+
+  return (
+    <div className="mcp">
+      <header className="mcp-top">
+        <div className="mcp-brand">
+          <span className="mcp-mark" aria-hidden />
+          <div>
+            <strong>neuralGAmes</strong>
+            <em>Engine</em>
+          </div>
+        </div>
+        <p className="mcp-lead">Engine de jogos e IA.</p>
+        <div className="mcp-pages">
+          <button type="button" className={tab === "ia" ? "is-on" : ""} onClick={() => setTab("ia")}>
+            Mesa
+          </button>
+          <button type="button" className={tab === "codigo" ? "is-on" : ""} onClick={() => setTab("codigo")}>
+            Código
+          </button>
+          <button type="button" className={tab === "ver" ? "is-on" : ""} onClick={() => setTab("ver")}>
+            Prévia
+          </button>
+        </div>
+        <div className="mcp-top-actions">
+          <button type="button" aria-label="Desfazer" onClick={undo} disabled={!past.length}>
+            <Undo2 />
+          </button>
+          <button type="button" onClick={melhorarAgora} disabled={busy}>
+            Melhorar
+          </button>
+          <button type="button" onClick={() => void publicar()} disabled={busy}>
+            Guardar
+          </button>
+          <a href="/biblioteca">Biblioteca</a>
+          <a href="/protocolo">Protocolo</a>
+          <button type="button" onClick={() => void post("initialize", {})} disabled={busy}>
+            <Server />
+            initialize
+          </button>
+        </div>
+      </header>
+      <div className="mcp-split">
+        <section className={tab === "ver" ? "mcp-ver is-on" : "mcp-ver"} aria-label="Ver">
+          <p className="mcp-side">Prévia · {jogo.titulo || jogo.dimensao}</p>
+          <button type="button" className={jogo.titulo === "Maré" ? "is-on" : ""} onClick={() => remember(MARE)}>
+            Maré
+          </button>
+          <button type="button" className={jogo.titulo === "Pátio" ? "is-on" : ""} onClick={() => remember(PATIO)}>
+            Pátio
+          </button>
+          <div className="mcp-vistas">
+            <button type="button" className={jogo.genero === "plataforma" ? "is-on" : ""} onClick={() => remember({ ...jogo, genero: "plataforma", dimensao: "2d" })}>
+              De lado
+            </button>
+            <button type="button" className={jogo.genero === "topdown" ? "is-on" : ""} onClick={() => remember({ ...jogo, genero: "topdown", dimensao: "2d" })}>
+              8 direções
+            </button>
+            <button type="button" className={jogo.genero === "direcao" ? "is-on" : ""} onClick={() => remember({ ...jogo, genero: "direcao", dimensao: "2d" })}>
+              Volante
+            </button>
+          </div>
+          <button type="button" className="mcp-dim" onClick={() => remember({ ...jogo, dimensao: jogo.dimensao === "3d" ? "2d" : "3d" })}>
+            {jogo.dimensao === "3d" ? "Mudar para 2D" : "Mudar para 3D"}
+          </button>
+          {jogo.dimensao === "3d" ? <Stage3D jogo={jogo} jogar /> : <Stage jogo={jogo} jogar />}
+        </section>
+        <section className={tab === "codigo" ? "mcp-code is-on" : "mcp-code"} aria-label="Código">
+          <h2>Código</h2>
+          <div className="mcp-pages">
+            {(
+              [
+                ["javascript", "JavaScript"],
+                ["python", "Python"],
+                ["cpp", "C++"],
+              ] as const
+            ).map(([id, label]) => (
+              <button key={id} type="button" className={lingua === id ? "is-on" : ""} onClick={() => setLingua(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <textarea
+            className="mcp-fonte"
+            value={jogo.codigo?.[lingua] ?? ""}
+            onChange={(event) => setJogo({ ...jogo, codigo: { ...jogo.codigo, [lingua]: event.target.value } })}
+            spellCheck={false}
+            aria-label="Código"
+            suppressHydrationWarning
+          />
+          <div className="mcp-row">
+            <button type="button" className="is-primary" onClick={() => void rodarCodigo()} disabled={busy}>
+              Rodar código
+            </button>
+            <button type="button" className={jogo.cena === lingua ? "is-on" : ""} onClick={() => remember({ ...jogo, cena: lingua })}>
+              {jogo.cena === lingua ? "Esta entra na cena" : "Usar na cena"}
+            </button>
+          </div>
+          <pre className="mcp-terminal">{terminal}</pre>
+          <p className="mcp-note">JavaScript, Python ou C++ com tick movem a cena. Guardar coloca o jogo na biblioteca e abre no motor.</p>
+        </section>
+        <section className={tab === "ia" ? "mcp-ia is-on" : "mcp-ia"} aria-label="IA">
+          <h2>Mesa da IA</h2>
+          <ul className="mcp-contract">
+            <li>documento — a ficha que a IA grava</li>
+            <li>código — javascript ou python com tick entram na cena</li>
+            <li>mapa — sala em ladrilho = # ^ * . J I M E</li>
+            <li>peca.mudar — um campo e a leitura volta</li>
+            <li>rig — ossos no modelo 3D e clipes por estado</li>
+            <li>motor.melhorar — checkup e ajuste do pulo, da animação e da patrulha</li>
+          </ul>
+          <div className="mcp-agentes">
+            <label>
+              Pedido para o Grok
+              <textarea value={pedido} onChange={(event) => setPedido(event.target.value)} maxLength={800} aria-label="Pedido para a equipe" suppressHydrationWarning />
+            </label>
+            <div className="mcp-chips">
+              {EQUIPE.map((agente) => (
+                <button
+                  key={agente.id}
+                  type="button"
+                  className={equipe.includes(agente.id) ? "is-on" : ""}
+                  onClick={() => setEquipe((atual) => (atual.includes(agente.id) ? atual.filter((id) => id !== agente.id) : [...atual, agente.id]))}
+                >
+                  {agente.nome}
+                </button>
+              ))}
+            </div>
+            <button type="button" className="is-primary" onClick={() => void rodarEquipe()} disabled={busy}>
+              Rodar agentes
+            </button>
+            <p className="mcp-note">Cada agente tem o motor inteiro. A função só diz por onde começa.</p>
+            {relatos.length > 0 && (
+              <ul className="mcp-log">
+                {relatos.map((relato) => (
+                  <li key={relato.id} className={relato.ok ? "" : "is-bad"}>
+                    <b>{relato.nome}</b>
+                    <span>{relato.texto}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <p className="mcp-leitura">{leitura(jogo)}</p>
+          <label>
+            Ferramenta
+            <select value={tool} onChange={(event) => pickTool(event.target.value)} aria-label="Ferramenta">
+              {TOOLS.map((item) => (
+                <option key={item.name} value={item.name}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            arguments
+            <textarea value={argsText} onChange={(event) => setArgsText(event.target.value)} spellCheck={false} aria-label="Argumentos JSON" suppressHydrationWarning />
+          </label>
+          <div className="mcp-row">
+            <button type="button" className="is-primary" onClick={() => void sendCall()} disabled={busy}>
+              <Send />
+              Enviar
+            </button>
+            <button type="button" onClick={() => void post("tools/call", { name: "motor.provar", arguments: { segundos: 6 }, jogo })} disabled={busy}>
+              Provar
+            </button>
+          </div>
+          <div className="mcp-chips">
+            {EXAMPLES.map((example) => (
+              <button
+                key={example.id}
+                type="button"
+                onClick={() => {
+                  setTool(example.tool);
+                  setArgsText(pretty(example.arguments));
+                  setTab("ia");
+                }}
+              >
+                Lote {example.label}
+              </button>
+            ))}
+          </div>
+          <ul className="mcp-log">
+            {[...log].reverse().map((line) => (
+              <li key={line.id} className={line.ok ? "" : "is-bad"}>
+                <b>{line.title}</b>
+                <span>{line.body}</span>
+              </li>
+            ))}
+          </ul>
+          {issues.length > 0 && (
+            <ul className="mcp-rules">
+              {issues.map((issue) => (
+                <li key={issue.texto} className={issue.nivel === "erro" ? "is-bad" : ""}>
+                  <b>{issue.nivel}</b>
+                  <span>{issue.texto}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="mcp-row">
+            <button type="button" onClick={() => void copyDoc()}>
+              <Copy />
+              Copiar
+            </button>
+            <button type="button" onClick={() => void post("tools/call", { name: "jogo.limpar", arguments: {}, jogo })} disabled={busy}>
+              <Trash2 />
+              Limpar
+            </button>
+          </div>
+          {note && <p className="mcp-note">{note}</p>}
+        </section>
+      </div>
+
+      <nav className="mcp-dock" aria-label="Lados">
+        <button type="button" className={tab === "ia" ? "is-on" : ""} onClick={() => setTab("ia")}>
+          Mesa
+        </button>
+        <button type="button" className={tab === "codigo" ? "is-on" : ""} onClick={() => setTab("codigo")}>
+          Código
+        </button>
+        <button type="button" className={tab === "ver" ? "is-on" : ""} onClick={() => setTab("ver")}>
+          Prévia
+        </button>
+      </nav>
+    </div>
+  );
+}
