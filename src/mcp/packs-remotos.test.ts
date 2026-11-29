@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -9,12 +10,22 @@ import { guardar, type Acesso } from "./porta.server.ts";
 import { textoFerramentaPublica } from "./publico.ts";
 import { TOOLS } from "./schema.ts";
 import {
+  baixarUrlSegura,
   caminhoManifestoPadrao,
+  caminhoNoZip,
+  decidirPackRemoto,
   extrairZip,
   executarFerramentaPacks,
+  HOSTS_PACK_PADRAO,
+  hostsDePacks,
   instalarPedidoRemoto,
+  ipProibido,
+  LIMITE_PENDENTES,
+  MENSAGEM_MUITOS_PEDIDOS,
+  TIMEOUT_DOWNLOAD_MS,
   tratarPacksHttp,
   type ContextoPacks,
+  type EnderecoFixo,
 } from "./packs-remotos.ts";
 
 const ACESSO: Acesso = { token: "token-de-teste", hosts: [], origens: [], cors: [] };
@@ -558,3 +569,376 @@ describe("packs remotos", () => {
     }
   });
 });
+
+const HOSTS = [...HOSTS_PACK_PADRAO];
+
+function resolverDeTeste(host: string): Promise<EnderecoFixo> {
+  if (host === "malicioso.test") return Promise.resolve({ address: "127.0.0.1", family: 4 });
+  if (host === "rede.test") return Promise.resolve({ address: "10.1.2.3", family: 4 });
+  if (host === "local6.test") return Promise.resolve({ address: "::1", family: 6 });
+  return Promise.resolve({ address: "142.250.1.1", family: 4 });
+}
+
+describe("download com allowlist", () => {
+  it("recusa ip privado, loopback e faixas link-local", () => {
+    for (const ip of [
+      "127.0.0.1",
+      "127.1.2.3",
+      "10.1.2.3",
+      "172.16.0.1",
+      "172.31.255.255",
+      "192.168.1.20",
+      "169.254.1.1",
+      "0.0.0.0",
+      "::1",
+      "fc00::1",
+      "fd12::1",
+      "fe80::1",
+      "::ffff:127.0.0.1",
+      "::ffff:10.0.0.8",
+    ]) {
+      assert.equal(ipProibido(ip), true, ip);
+    }
+    assert.equal(ipProibido("8.8.8.8"), false);
+    assert.equal(ipProibido("142.250.1.1"), false);
+    assert.equal(ipProibido("172.15.0.1"), false);
+    assert.equal(ipProibido("172.32.0.1"), false);
+    assert.equal(ipProibido("2001:4860:4860::8888"), false);
+    assert.equal(TIMEOUT_DOWNLOAD_MS, 120_000);
+  });
+
+  it("segue no máximo 5 saltos https da allowlist e fixa o endereço resolvido", async () => {
+    const vistos: Array<{ href: string; address: string }> = [];
+    const pedir = async (alvo: URL, endereco: EnderecoFixo) => {
+      vistos.push({ href: alvo.href, address: endereco.address });
+      if (alvo.pathname === "/inicio") {
+        return {
+          status: 302,
+          location: "https://drive.usercontent.google.com/download",
+          body: Buffer.alloc(0),
+        };
+      }
+      if (alvo.pathname === "/http") {
+        return {
+          status: 302,
+          location: "http://drive.google.com/arquivo.zip",
+          body: Buffer.alloc(0),
+        };
+      }
+      if (alvo.pathname === "/fora") {
+        return { status: 302, location: "https://evil.example/arquivo.zip", body: Buffer.alloc(0) };
+      }
+      if (alvo.pathname === "/privado") {
+        return {
+          status: 302,
+          location: "https://malicioso.test/arquivo.zip",
+          body: Buffer.alloc(0),
+        };
+      }
+      if (alvo.pathname.startsWith("/salto")) {
+        const n = Number(alvo.pathname.slice("/salto".length));
+        return {
+          status: 302,
+          location: `https://drive.google.com/salto${n + 1}`,
+          body: Buffer.alloc(0),
+        };
+      }
+      return { status: 200, location: "", body: Buffer.from("zip-ok") };
+    };
+    const ok = await baixarUrlSegura({
+      url: "https://drive.google.com/inicio",
+      limite: 1000,
+      hosts: HOSTS,
+      resolver: resolverDeTeste,
+      pedir,
+    });
+    assert.equal(ok.toString(), "zip-ok");
+    assert.deepEqual(
+      vistos.map((item) => item.address),
+      ["142.250.1.1", "142.250.1.1"],
+    );
+    vistos.length = 0;
+    await assert.rejects(
+      () =>
+        baixarUrlSegura({
+          url: "https://drive.google.com/http",
+          limite: 1000,
+          hosts: HOSTS,
+          resolver: resolverDeTeste,
+          pedir,
+        }),
+      /link recusado/,
+    );
+    await assert.rejects(
+      () =>
+        baixarUrlSegura({
+          url: "https://drive.google.com/fora",
+          limite: 1000,
+          hosts: HOSTS,
+          resolver: resolverDeTeste,
+          pedir,
+        }),
+      /link recusado/,
+    );
+    await assert.rejects(
+      () =>
+        baixarUrlSegura({
+          url: "https://drive.google.com/privado",
+          limite: 1000,
+          hosts: HOSTS,
+          resolver: resolverDeTeste,
+          pedir,
+        }),
+      /link recusado/,
+    );
+    await assert.rejects(
+      () =>
+        baixarUrlSegura({
+          url: "https://rede.test/direto",
+          limite: 1000,
+          hosts: ["rede.test", ...HOSTS],
+          resolver: resolverDeTeste,
+          pedir,
+        }),
+      /link recusado/,
+    );
+    await assert.rejects(
+      () =>
+        baixarUrlSegura({
+          url: "https://drive.google.com/salto0",
+          limite: 1000,
+          hosts: HOSTS,
+          resolver: resolverDeTeste,
+          pedir,
+        }),
+      /link recusado/,
+    );
+    assert.equal(
+      vistos.some((item) => item.href.endsWith("/salto6")),
+      false,
+    );
+    assert.equal(
+      vistos.some((item) => item.href.endsWith("/salto5")),
+      true,
+    );
+    const custom = hostsDePacks({ NEURALGAMES_PACKS_HOSTS: "exemplo.test" } as NodeJS.ProcessEnv);
+    assert.deepEqual(custom, ["exemplo.test"]);
+    await assert.rejects(
+      () =>
+        baixarUrlSegura({
+          url: "https://drive.google.com/inicio",
+          limite: 1000,
+          hosts: custom,
+          resolver: resolverDeTeste,
+          pedir,
+        }),
+      /link recusado/,
+    );
+    await assert.rejects(
+      () =>
+        baixarUrlSegura({
+          url: "https://drive.google.com/lento",
+          limite: 1000,
+          hosts: HOSTS,
+          resolver: resolverDeTeste,
+          timeoutMs: 40,
+          pedir: () => new Promise(() => undefined),
+        }),
+      /timeout/,
+    );
+  });
+});
+
+describe("aprovação e fila", () => {
+  it("não baixa duas vezes o mesmo pedido e não apaga um destino que outro processo criou", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-remoto-trava-"));
+    try {
+      const projeto = path.join(dir, "projeto");
+      await mkdir(projeto);
+      const zip = montarZip([{ nome: "heroi.png", dados: Buffer.from("png-heroi") }]);
+      let emVoo = 0;
+      let pico = 0;
+      let statusNoMeio = "";
+      const ctx = await contexto(dir, [packInstalavel("heroi", zip)], projeto, async () => {
+        emVoo += 1;
+        pico = Math.max(pico, emVoo);
+        const cru = JSON.parse(await readFile(ctx.pedidos, "utf8")) as {
+          pedidos: Array<{ status: string }>;
+        };
+        statusNoMeio = cru.pedidos[0]?.status ?? "";
+        await new Promise((resolver) => setTimeout(resolver, 40));
+        emVoo -= 1;
+        return zip;
+      });
+      const aberto = await executarFerramentaPacks(
+        "install_pack",
+        { pack: "heroi", destino: projeto },
+        ctx,
+        LOCAL,
+      );
+      const id = /Pedido pendente: ([0-9a-f]+)/.exec(aberto.texto)?.[1] ?? "";
+      const [um, dois] = await Promise.all([
+        decidirPackRemoto(ctx, id, "aprovar"),
+        decidirPackRemoto(ctx, id, "aprovar"),
+      ]);
+      const bons = [um, dois].filter((item) => item.ok);
+      assert.equal(bons.length, 1);
+      assert.equal(pico, 1);
+      assert.equal(statusNoMeio, "baixando");
+      assert.match([um, dois].find((item) => !item.ok)?.mensagem ?? "", /baixando/);
+
+      const caso = path.join(dir, "caso");
+      const projeto2 = path.join(caso, "projeto");
+      await mkdir(projeto2, { recursive: true });
+      const zip2 = montarZip([{ nome: "extra.png", dados: Buffer.from("extra") }]);
+      const ctx2 = await contexto(caso, [packInstalavel("heroi", zip2)], projeto2, async () => {
+        const pasta = path.join(projeto2, "assets/packs/heroi");
+        await mkdir(pasta, { recursive: true });
+        await writeFile(path.join(pasta, "sentinel.txt"), "NAO-APAGAR");
+        return zip2;
+      });
+      const pedido2 = await executarFerramentaPacks(
+        "install_pack",
+        { pack: "heroi", destino: projeto2 },
+        ctx2,
+        LOCAL,
+      );
+      const id2 = /Pedido pendente: ([0-9a-f]+)/.exec(pedido2.texto)?.[1] ?? "";
+      const falhou = await decidirPackRemoto(ctx2, id2, "aprovar");
+      assert.equal(falhou.ok, false);
+      assert.equal(
+        await readFile(path.join(projeto2, "assets/packs/heroi/sentinel.txt"), "utf8"),
+        "NAO-APAGAR",
+      );
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("reaproveita o pendente e recusa o 21º", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-remoto-fila-"));
+    try {
+      const projeto = path.join(dir, "projeto");
+      await mkdir(projeto);
+      const zip = montarZip([{ nome: "a.png", dados: Buffer.from("a") }]);
+      const packs = Array.from({ length: LIMITE_PENDENTES + 1 }, (_item, i) =>
+        packInstalavel(`pack-${i}`, zip, { id: `pack-${i}`, nome: `Pack ${i}` }),
+      );
+      const ctx = await contexto(dir, packs, projeto, async () => zip);
+      const primeiro = await executarFerramentaPacks(
+        "install_pack",
+        { pack: "pack-0", destino: projeto },
+        ctx,
+        LOCAL,
+      );
+      const id = /Pedido pendente: ([0-9a-f]+)/.exec(primeiro.texto)?.[1] ?? "";
+      const deNovo = await executarFerramentaPacks(
+        "install_pack",
+        { pack: "pack-0", destino: projeto },
+        ctx,
+        LOCAL,
+      );
+      assert.match(deNovo.texto, new RegExp(id));
+      for (let i = 1; i < LIMITE_PENDENTES; i++) {
+        const criado = await executarFerramentaPacks(
+          "install_pack",
+          { pack: `pack-${i}`, destino: projeto },
+          ctx,
+          LOCAL,
+        );
+        assert.equal(criado.ok, true, criado.texto);
+      }
+      const cheio = await executarFerramentaPacks(
+        "install_pack",
+        { pack: `pack-${LIMITE_PENDENTES}`, destino: projeto },
+        ctx,
+        LOCAL,
+      );
+      assert.equal(cheio.ok, false);
+      assert.equal(cheio.texto, MENSAGEM_MUITOS_PEDIDOS);
+      const ainda = await executarFerramentaPacks(
+        "install_pack",
+        { pack: "pack-0", destino: projeto },
+        ctx,
+        LOCAL,
+      );
+      assert.equal(ainda.ok, true);
+      assert.match(ainda.texto, new RegExp(id));
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("nomes reservados e rotas públicas", () => {
+  it("recusa nomes reservados do Windows e nomes com ponto ou espaço no fim", () => {
+    for (const nome of [
+      "con",
+      "CON.txt",
+      "aux",
+      "nul",
+      "prn",
+      "com1",
+      "lpt9.bin",
+      "arquivo.",
+      "arquivo ",
+    ]) {
+      assert.equal(caminhoNoZip(nome), null, nome);
+    }
+    assert.deepEqual(caminhoNoZip("sprites/heroi.png"), {
+      partes: ["sprites", "heroi.png"],
+      diretorio: false,
+    });
+    assert.equal(caminhoNoZip("console.txt")?.partes[0], "console.txt");
+  });
+
+  it("as rotas de pedidos respondem 404 no deploy público", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-remoto-404-"));
+    try {
+      const hook = path.join(dir, "hook.mjs");
+      const filho = path.join(dir, "filho.mjs");
+      await writeFile(hook, HOOK_ALIAS);
+      await writeFile(filho, FILHO_ROTAS);
+      const rodou = spawnSync(process.execPath, ["--experimental-strip-types", filho], {
+        cwd: process.cwd(),
+        encoding: "utf8",
+        env: { ...process.env, VERCEL: "1", NG_RAIZ: process.cwd(), NG_HOOK: hook },
+      });
+      assert.equal(rodou.status, 0, rodou.stderr);
+      assert.equal(rodou.stdout.trim(), "404 404 404 404");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+const HOOK_ALIAS = `import { pathToFileURL } from "node:url";
+const raiz = pathToFileURL(process.env.NG_RAIZ + "/src/").href;
+export async function resolve(specifier, context, nextResolve) {
+  if (specifier.startsWith("@/")) {
+    let rel = specifier.slice(2);
+    if (!rel.endsWith(".ts") && !rel.endsWith(".tsx") && !rel.endsWith(".js")) rel += ".ts";
+    return nextResolve(new URL(rel, raiz).href, context);
+  }
+  return nextResolve(specifier, context);
+}
+`;
+
+const FILHO_ROTAS = `import { register } from "node:module";
+import { pathToFileURL } from "node:url";
+register(pathToFileURL(process.env.NG_HOOK).href);
+const raiz = process.env.NG_RAIZ;
+const packs = await import(pathToFileURL(raiz + "/src/routes/api/packs-remotos.ts").href);
+const assets = await import(pathToFileURL(raiz + "/src/routes/api/assets-pedidos.ts").href);
+async function status(mod, metodo) {
+  const handler = mod.Route.options.server.handlers[metodo];
+  const resposta = await handler({ request: new Request("https://app.vercel.app/api/x") });
+  return String(resposta.status);
+}
+console.log([
+  await status(packs, "GET"),
+  await status(packs, "POST"),
+  await status(assets, "GET"),
+  await status(assets, "POST"),
+].join(" "));
+`;

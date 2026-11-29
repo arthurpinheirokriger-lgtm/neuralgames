@@ -32,7 +32,7 @@ export const TEXTOS_PACKS: Record<LinguaPacks, TextosPacks> = {
     intro:
       "A IA pede a instalação. Você aprova ou recusa. Nada é baixado antes disso. O crédito entra em CREDITOS.md, na raiz do projeto.",
     publico: "Instalação de assets desligada neste endereço. Nada é baixado.",
-    legenda: "Verde: CC0. Amarela: pede créditos. Vermelha: licença não clara e não instala.",
+    legenda: "Verde: CC0. Amarela: Crédito obrigatório. Vermelha: licença não clara e não instala.",
     pedidos: "Pedidos",
     catalogo: "Catálogo",
     vazioPedidos: "Nenhum pedido.",
@@ -48,10 +48,11 @@ export const TEXTOS_PACKS: Record<LinguaPacks, TextosPacks> = {
     idioma: "Idioma",
     erroLista: "A lista não abriu.",
     cc0: "CC0",
-    pedeCredito: "Pede créditos",
+    pedeCredito: "Crédito obrigatório",
     licencaInclara: "Licença não clara",
     status: {
       pendente: "pendente",
+      baixando: "baixando",
       aprovado: "aprovado",
       negado: "recusado",
       instalado: "instalado",
@@ -78,7 +79,7 @@ export const TEXTOS_PACKS: Record<LinguaPacks, TextosPacks> = {
     vazioPedidos: "No requests.",
     vazioCatalogo: "No packs in the manifest.",
     aprovar: "Approve",
-    recusar: "Refuse",
+    recusar: "Decline",
     exemplo: "Example",
     naoInstala: "Cannot be installed",
     destino: "Destination",
@@ -92,6 +93,7 @@ export const TEXTOS_PACKS: Record<LinguaPacks, TextosPacks> = {
     licencaInclara: "License unclear",
     status: {
       pendente: "pending",
+      baixando: "downloading",
       aprovado: "approved",
       negado: "refused",
       instalado: "installed",

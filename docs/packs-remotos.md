@@ -55,4 +55,8 @@ A pessoa aprova ou recusa na aba Packs do estúdio (`/estudio`). Aprovar baixa o
 
 A extração aceita store e deflate, recusa caminho absoluto, `..`, link simbólico, zip criptografado e zip64. O zip fica em até 64 MB, o conteúdo extraído em até 256 MB, a razão descompactado/compactado em até 100 e o arquivo em até 2000 entradas.
 
-No deploy público a instalação fica desligada, no mesmo passo em que a execução de código fica desligada.
+No deploy público a instalação fica desligada. As rotas `/api/packs-remotos` e `/api/assets-pedidos` respondem 404, no mesmo passo em que `/api/mcp` some.
+
+O download só segue `https` na porta 443, no máximo 5 redirecionamentos. O host precisa estar na lista `drive.google.com`, `drive.usercontent.google.com`, `github.com` e `objects.githubusercontent.com`, ou na lista de `NEURALGAMES_PACKS_HOSTS` quando essa variável está preenchida. Cada salto resolve o DNS e recusa loopback, rede privada e link-local. O endereço conferido é o que a conexão usa. O tempo total do download é 120 segundos, com corte se a transferência ficar parada.
+
+Há no máximo 20 pedidos pendentes. O mesmo pack no mesmo destino reaproveita o pedido que já está aberto.

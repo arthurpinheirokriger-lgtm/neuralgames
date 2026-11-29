@@ -174,6 +174,7 @@ export function PacksPainel() {
                       type="button"
                       className="is-primary"
                       disabled={ocupado}
+                      aria-label={`${t.aprovar} ${pedido.nome}`}
                       onClick={() => void decidir(pedido.id, "aprovar")}
                     >
                       {t.aprovar}
@@ -181,6 +182,7 @@ export function PacksPainel() {
                     <button
                       type="button"
                       disabled={ocupado}
+                      aria-label={`${t.recusar} ${pedido.nome}`}
                       onClick={() => void decidir(pedido.id, "negar")}
                     >
                       {t.recusar}

@@ -4,7 +4,10 @@
  * aprova na aba Packs do estúdio. A IA não aprova.
  */
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { lookup } from "node:dns/promises";
 import { lstat, mkdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
+import https from "node:https";
+import { isIP } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { crc32, inflateRawSync } from "node:zlib";
@@ -16,12 +19,28 @@ export const TIPOS_PACK = ["sprites", "sons", "musica", "3d", "efeitos", "ceus"]
 export type TipoPack = (typeof TIPOS_PACK)[number];
 export type CorLicenca = "verde" | "amarela" | "vermelha";
 export type LicencaPack = "cc0" | "cc-by" | "indefinida";
-export type StatusPack = "pendente" | "aprovado" | "negado" | "instalado" | "falhou";
+export type StatusPack = "pendente" | "baixando" | "aprovado" | "negado" | "instalado" | "falhou";
 
 export const LIMITE_ZIP_PADRAO = 64 * 1024 * 1024;
 export const LIMITE_EXTRAIDO_PADRAO = 256 * 1024 * 1024;
 export const LIMITE_ARQUIVOS_PADRAO = 2000;
 export const LIMITE_RAZAO_PADRAO = 100;
+export const LIMITE_PENDENTES = 20;
+export const LIMITE_SALTOS = 5;
+export const TIMEOUT_DOWNLOAD_MS = 120_000;
+export const TIMEOUT_INATIVIDADE_MS = 30_000;
+export const HOSTS_PACK_PADRAO = [
+  "drive.google.com",
+  "drive.usercontent.google.com",
+  "github.com",
+  "objects.githubusercontent.com",
+] as const;
+export const MENSAGEM_MUITOS_PEDIDOS =
+  "Muitos pedidos pendentes. Decida os que estão na aba Packs.";
+
+const RESERVADO_WINDOWS = /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i;
+const travasPedido = new Set<string>();
+const travasDestino = new Set<string>();
 
 export const FERRAMENTAS_PACKS = ["packs_list", "install_pack"] as const;
 
@@ -292,7 +311,11 @@ function linhaPack(pack: PackRemoto): string {
   const exemplo = pack.exemplo ? " | exemplo" : "";
   const tamanho = pack.tamanho === null ? "tamanho não informado" : formatarBytes(pack.tamanho);
   const credito =
-    pack.cor === "amarela" ? " | pede créditos" : pack.cor === "vermelha" ? " | não instala" : "";
+    pack.cor === "amarela"
+      ? " | Crédito obrigatório"
+      : pack.cor === "vermelha"
+        ? " | não instala"
+        : "";
   return `${pack.id} | ${pack.nome} | ${pack.tipo} | ${pack.licenca} | ${pack.cor}${credito}${exemplo} | ${tamanho}`;
 }
 
@@ -302,7 +325,7 @@ function motivoRecusa(pack: PackRemoto, limiteZip: number): string {
   if (pack.cor === "vermelha")
     return "Licença não clara (vermelha). Este pack não pode ser instalado. Nada foi baixado.";
   if (pack.cor === "amarela" && !pack.credito)
-    return "Pack com crédito obrigatório sem o texto do crédito. Nada foi baixado.";
+    return "Crédito obrigatório sem o texto do crédito. Nada foi baixado.";
   if (!pack.url || pack.tamanho === null || !pack.sha256) {
     return "O manifesto ainda não tem url, tamanho ou sha256 deste pack. Nada foi baixado.";
   }
@@ -366,7 +389,9 @@ async function lerPedidos(arquivo: string): Promise<PedidoPack[]> {
 }
 
 async function gravarPedidos(arquivo: string, pedidos: PedidoPack[]) {
-  const abertos = pedidos.filter((p) => p.status === "pendente" || p.status === "aprovado");
+  const abertos = pedidos.filter(
+    (p) => p.status === "pendente" || p.status === "aprovado" || p.status === "baixando",
+  );
   const resto = pedidos
     .filter((p) => p.status !== "pendente" && p.status !== "aprovado")
     .slice(-100);
@@ -434,6 +459,12 @@ export async function pedirPack(opcoes: {
     criadoEm: opcoes.agora ? opcoes.agora() : new Date().toISOString(),
   };
   const pedidos = await lerPedidos(opcoes.ctx.pedidos);
+  const repetido = pedidos.find(
+    (item) => item.status === "pendente" && item.pack === pack.id && item.destino_final === final,
+  );
+  if (repetido) return { ok: true, texto: mensagemPedido(repetido), pedido: repetido };
+  const pendentes = pedidos.filter((item) => item.status === "pendente").length;
+  if (pendentes >= LIMITE_PENDENTES) return { ok: false, texto: MENSAGEM_MUITOS_PEDIDOS };
   pedidos.push(pedido);
   await gravarPedidos(opcoes.ctx.pedidos, pedidos);
   return { ok: true, texto: mensagemPedido(pedido), pedido };
@@ -458,7 +489,14 @@ export function caminhoNoZip(nome: string): { partes: string[]; diretorio: boole
   if (!diretorio && partes.length === 0) return null;
   if (
     partes.some(
-      (parte) => parte === "." || parte === ".." || parte.includes(":") || parte.length > 180,
+      (parte) =>
+        parte === "." ||
+        parte === ".." ||
+        parte.includes(":") ||
+        parte.length > 180 ||
+        parte.endsWith(".") ||
+        parte.endsWith(" ") ||
+        RESERVADO_WINDOWS.test(parte),
     )
   )
     return null;
@@ -689,32 +727,254 @@ async function atualizarCreditos(destinoReal: string, pedido: PedidoPack) {
   await writeFile(arquivo, `${cabeca}${blocoCredito(pedido)}`, "utf8");
 }
 
-async function baixarPadrao(url: string, limite: number): Promise<Buffer> {
-  if (!urlHttps(url)) throw new Error("link recusado");
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 20_000);
+export function hostsDePacks(env: NodeJS.ProcessEnv = process.env): string[] {
+  const custom = env.NEURALGAMES_PACKS_HOSTS;
+  if (!custom?.trim()) return [...HOSTS_PACK_PADRAO];
+  return [
+    ...new Set(
+      custom
+        .split(",")
+        .map((item) => item.trim().toLowerCase().replace(/\.$/, ""))
+        .filter(Boolean),
+    ),
+  ];
+}
+
+function gruposV6(endereco: string): number[] | null {
+  if (endereco.includes(".")) return null;
+  const partes = endereco.split("::");
+  if (partes.length > 2) return null;
+  const ler = (trecho: string) => {
+    if (!trecho) return [] as number[];
+    return trecho.split(":").map((pedaco) => {
+      if (!/^[0-9a-f]{1,4}$/i.test(pedaco)) return Number.NaN;
+      return Number.parseInt(pedaco, 16);
+    });
+  };
+  if (partes.length === 1) {
+    const grupos = ler(partes[0] ?? "");
+    if (grupos.length !== 8 || grupos.some((n) => Number.isNaN(n))) return null;
+    return grupos;
+  }
+  const esquerda = ler(partes[0] ?? "");
+  const direita = ler(partes[1] ?? "");
+  if (
+    esquerda.some((n) => Number.isNaN(n)) ||
+    direita.some((n) => Number.isNaN(n)) ||
+    esquerda.length + direita.length > 7
+  )
+    return null;
+  return [...esquerda, ...Array(8 - esquerda.length - direita.length).fill(0), ...direita];
+}
+
+/** Recusa loopback, rede privada e link-local. Endereço ilegível também recusa. */
+export function ipProibido(endereco: string): boolean {
+  let bruto = endereco.trim().toLowerCase();
+  if (bruto.startsWith("[") && bruto.endsWith("]")) bruto = bruto.slice(1, -1);
+  const zona = bruto.indexOf("%");
+  if (zona >= 0) bruto = bruto.slice(0, zona);
+  if (bruto.startsWith("::ffff:")) {
+    const mapeado = bruto.slice("::ffff:".length);
+    if (isIP(mapeado) === 4) bruto = mapeado;
+  }
+  if (isIP(bruto) === 4) {
+    const octetos = bruto.split(".").map((n) => Number(n));
+    if (octetos.length !== 4 || octetos.some((n) => !Number.isInteger(n) || n < 0 || n > 255))
+      return true;
+    const [a, b] = octetos;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    return false;
+  }
+  const grupos = gruposV6(bruto);
+  if (!grupos) return true;
+  const primeiro = grupos[0] ?? 0;
+  if (grupos.every((n, i) => (i === 7 ? n === 1 : n === 0))) return true;
+  if ((primeiro & 0xfe00) === 0xfc00) return true;
+  if ((primeiro & 0xffc0) === 0xfe80) return true;
+  return false;
+}
+
+export type EnderecoFixo = { address: string; family: number };
+
+export async function resolverPublico(host: string): Promise<EnderecoFixo> {
+  let achados: Array<{ address: string; family: number }>;
   try {
-    const resposta = await fetch(url, { redirect: "follow", signal: ctrl.signal });
-    if (!resposta.ok || !resposta.url.startsWith("https:")) throw new Error("download recusado");
-    const leitor = resposta.body?.getReader();
-    if (!leitor) throw new Error("download vazio");
-    const pedacos: Buffer[] = [];
-    let total = 0;
-    while (true) {
-      const passo = await leitor.read();
-      if (passo.done) break;
-      const bloco = Buffer.from(passo.value);
-      total += bloco.length;
-      if (total > limite) {
-        await leitor.cancel().catch(() => undefined);
-        throw new Error("arquivo maior que o limite");
+    achados = await lookup(host, { all: true, verbatim: true });
+  } catch {
+    throw new Error("link recusado");
+  }
+  if (!achados.length || achados.some((item) => ipProibido(item.address)))
+    throw new Error("link recusado");
+  return achados[0]!;
+}
+
+function hostPermitido(host: string, hosts: string[]): boolean {
+  const nome = host.trim().toLowerCase().replace(/\.$/, "");
+  return hosts.some((item) => item === nome);
+}
+
+async function prepararUrl(
+  url: string,
+  hosts: string[],
+  resolver: (host: string) => Promise<EnderecoFixo>,
+): Promise<{ alvo: URL; endereco: EnderecoFixo }> {
+  let alvo: URL;
+  try {
+    alvo = new URL(url);
+  } catch {
+    throw new Error("link recusado");
+  }
+  if (alvo.protocol !== "https:" || alvo.username || alvo.password)
+    throw new Error("link recusado");
+  if (alvo.port && alvo.port !== "443") throw new Error("link recusado");
+  if (!hostPermitido(alvo.hostname, hosts)) throw new Error("link recusado");
+  if (isIP(alvo.hostname) && ipProibido(alvo.hostname)) throw new Error("link recusado");
+  const endereco = await resolver(alvo.hostname);
+  if (ipProibido(endereco.address)) throw new Error("link recusado");
+  return { alvo, endereco };
+}
+
+type RespostaHttp = { status: number; location: string; body: Buffer };
+
+function consultaDnsFixo(endereco: EnderecoFixo): NonNullable<https.RequestOptions["lookup"]> {
+  return ((
+    _hostname: string,
+    options: unknown,
+    callback?: (erro: NodeJS.ErrnoException | null, ...resto: unknown[]) => void,
+  ) => {
+    const cb = typeof options === "function" ? options : callback;
+    if (!cb) return;
+    const todos =
+      typeof options === "object" && options !== null && "all" in options && Boolean(options.all);
+    if (todos) cb(null, [endereco]);
+    else cb(null, endereco.address, endereco.family);
+  }) as NonNullable<https.RequestOptions["lookup"]>;
+}
+
+function baixarHttps(
+  alvo: URL,
+  endereco: EnderecoFixo,
+  limite: number,
+  signal: AbortSignal,
+): Promise<RespostaHttp> {
+  return new Promise((resolve, reject) => {
+    let inatividade: ReturnType<typeof setTimeout> | undefined;
+    const req = https.request(
+      {
+        hostname: alvo.hostname,
+        servername: alvo.hostname,
+        port: 443,
+        path: `${alvo.pathname}${alvo.search}` || "/",
+        method: "GET",
+        headers: { accept: "application/octet-stream", "user-agent": "neuralgames" },
+        lookup: consultaDnsFixo(endereco),
+      },
+      (res) => {
+        const status = res.statusCode ?? 0;
+        const location = String(res.headers.location ?? "");
+        if (status >= 300 && status < 400) {
+          res.resume();
+          clearTimeout(inatividade);
+          resolve({ status, location, body: Buffer.alloc(0) });
+          return;
+        }
+        const pedacos: Buffer[] = [];
+        let total = 0;
+        res.on("data", (chunk: Buffer) => {
+          armar();
+          total += chunk.length;
+          if (total > limite) {
+            res.destroy();
+            reject(new Error("arquivo maior que o limite"));
+            return;
+          }
+          pedacos.push(chunk);
+        });
+        res.on("end", () => {
+          clearTimeout(inatividade);
+          resolve({ status, location: "", body: Buffer.concat(pedacos, total) });
+        });
+        res.on("error", (erro) => {
+          clearTimeout(inatividade);
+          reject(erro);
+        });
+      },
+    );
+    const armar = () => {
+      clearTimeout(inatividade);
+      inatividade = setTimeout(() => req.destroy(new Error("inatividade")), TIMEOUT_INATIVIDADE_MS);
+    };
+    armar();
+    const abortar = () => req.destroy(new Error("timeout"));
+    if (signal.aborted) abortar();
+    else signal.addEventListener("abort", abortar, { once: true });
+    req.on("error", (erro) => {
+      clearTimeout(inatividade);
+      reject(erro);
+    });
+    req.end();
+  });
+}
+
+export async function baixarUrlSegura(opcoes: {
+  url: string;
+  limite: number;
+  hosts: string[];
+  resolver?: (host: string) => Promise<EnderecoFixo>;
+  pedir?: (alvo: URL, endereco: EnderecoFixo, signal: AbortSignal) => Promise<RespostaHttp>;
+  timeoutMs?: number;
+}): Promise<Buffer> {
+  const resolver = opcoes.resolver ?? resolverPublico;
+  const pedir =
+    opcoes.pedir ??
+    ((alvo, endereco, signal) => baixarHttps(alvo, endereco, opcoes.limite, signal));
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), opcoes.timeoutMs ?? TIMEOUT_DOWNLOAD_MS);
+  const limitado = <T>(trabalho: Promise<T>) =>
+    new Promise<T>((resolve, reject) => {
+      const parar = () => reject(new Error("timeout"));
+      if (ctrl.signal.aborted) {
+        parar();
+        return;
       }
-      pedacos.push(bloco);
+      ctrl.signal.addEventListener("abort", parar, { once: true });
+      trabalho.then(
+        (valor) => {
+          ctrl.signal.removeEventListener("abort", parar);
+          resolve(valor);
+        },
+        (erro) => {
+          ctrl.signal.removeEventListener("abort", parar);
+          reject(erro);
+        },
+      );
+    });
+  let atual = opcoes.url;
+  try {
+    for (let salto = 0; salto <= LIMITE_SALTOS; salto++) {
+      const pronto = await limitado(prepararUrl(atual, opcoes.hosts, resolver));
+      const resposta = await limitado(pedir(pronto.alvo, pronto.endereco, ctrl.signal));
+      if (ctrl.signal.aborted) throw new Error("timeout");
+      if (resposta.status >= 300 && resposta.status < 400) {
+        if (salto === LIMITE_SALTOS || !resposta.location) throw new Error("link recusado");
+        atual = new URL(resposta.location, pronto.alvo).href;
+        continue;
+      }
+      if (resposta.status !== 200) throw new Error("download recusado");
+      if (resposta.body.length > opcoes.limite) throw new Error("arquivo maior que o limite");
+      return resposta.body;
     }
-    return Buffer.concat(pedacos, total);
+    throw new Error("link recusado");
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function baixarPadrao(url: string, limite: number): Promise<Buffer> {
+  return baixarUrlSegura({ url, limite, hosts: hostsDePacks() });
 }
 
 export async function instalarPedidoRemoto(
@@ -739,7 +999,7 @@ export async function instalarPedidoRemoto(
       texto: `Pedido ${pedido.id} já estava instalado em ${pedido.destino_final}.`,
     };
   }
-  if (pedido.status !== "aprovado")
+  if (pedido.status !== "aprovado" && pedido.status !== "baixando")
     return { ok: false, texto: `Pedido ${pedido.id} não está aprovado. Nada foi instalado.` };
   const manifesto = await lerManifesto(ctx.manifesto);
   const pack = manifesto?.packs.find((item) => item.id === pedido.pack);
@@ -791,6 +1051,7 @@ export async function instalarPedidoRemoto(
   });
   if (!extraido.ok) return { ok: false, texto: `${extraido.texto} Nada foi instalado.` };
   const tmp = path.join(destino.caminho, `.pack-${pedido.id}`);
+  let renomeado = false;
   try {
     await mkdir(tmp);
     const tmpReal = await realpath(tmp);
@@ -801,12 +1062,13 @@ export async function instalarPedidoRemoto(
     }
     await garantirPasta(destino.caminho, ["assets", "packs"]);
     await rename(tmpReal, final);
+    renomeado = true;
     const finalReal = await realpath(final);
     if (!estaDentro(destino.caminho, finalReal)) throw new Error("caminho recusado");
     await atualizarCreditos(destino.caminho, pedido);
   } catch (erro) {
     await rm(tmp, { recursive: true, force: true }).catch(() => undefined);
-    await rm(final, { recursive: true, force: true }).catch(() => undefined);
+    if (renomeado) await rm(final, { recursive: true, force: true }).catch(() => undefined);
     const detalhe =
       erro instanceof Error && erro.message === "caminho recusado"
         ? "Caminho recusado."
@@ -857,17 +1119,27 @@ export async function decidirPackRemoto(
     await gravarPedidos(ctx.pedidos, pedidos);
     return { ok: true, mensagem: `Pedido ${id} recusado. Nada será baixado.`, pedido };
   }
-  pedido.status = "aprovado";
-  pedido.decididoEm = agora ? agora() : new Date().toISOString();
-  await gravarPedidos(ctx.pedidos, pedidos);
-  const inst = await instalarPedidoRemoto(ctx, id, agora);
-  if (!inst.ok) {
-    await marcar(ctx, id, "falhou", inst.texto, agora);
-    const atual = (await lerPedidos(ctx.pedidos)).find((item) => item.id === id);
-    return { ok: false, mensagem: inst.texto, pedido: atual };
+  if (travasPedido.has(pedido.id) || travasDestino.has(pedido.destino_final)) {
+    return { ok: false, mensagem: `Pedido ${id} já está baixando. Nada foi baixado de novo.` };
   }
-  const atual = (await lerPedidos(ctx.pedidos)).find((item) => item.id === id);
-  return { ok: true, mensagem: inst.texto, pedido: atual };
+  travasPedido.add(pedido.id);
+  travasDestino.add(pedido.destino_final);
+  try {
+    pedido.status = "baixando";
+    pedido.decididoEm = agora ? agora() : new Date().toISOString();
+    await gravarPedidos(ctx.pedidos, pedidos);
+    const inst = await instalarPedidoRemoto(ctx, id, agora);
+    if (!inst.ok) {
+      await marcar(ctx, id, "falhou", inst.texto, agora);
+      const atual = (await lerPedidos(ctx.pedidos)).find((item) => item.id === id);
+      return { ok: false, mensagem: inst.texto, pedido: atual };
+    }
+    const atual = (await lerPedidos(ctx.pedidos)).find((item) => item.id === id);
+    return { ok: true, mensagem: inst.texto, pedido: atual };
+  } finally {
+    travasPedido.delete(pedido.id);
+    travasDestino.delete(pedido.destino_final);
+  }
 }
 
 export async function listarPedidosPack(arquivo: string): Promise<PedidoPack[]> {

@@ -39,7 +39,9 @@ export function Console() {
   const web = !enderecoLocal();
   const [tab, setTab] = useState<Tab>("ver");
   const [lingua, setLingua] = useState<Lingua>("javascript");
-  const [terminal, setTerminal] = useState("Terminal da engine. A IA escreve aqui. A prévia não é o produto.");
+  const [terminal, setTerminal] = useState(
+    "Terminal da engine. A IA escreve aqui. A prévia não é o produto.",
+  );
   const [jogo, setJogo] = useState<Jogo>(MARE);
   const [vista, setVista] = useState<Dimensao>(jogo.dimensao);
   const [past, setPast] = useState<Jogo[]>([]);
@@ -50,7 +52,9 @@ export function Console() {
   const [ready, setReady] = useState(false);
   const [pedido, setPedido] = useState("Uma fase curta, com chão, meta e uma fala.");
   const [equipe, setEquipe] = useState<string[]>(EQUIPE.map((agente) => agente.id));
-  const [relatos, setRelatos] = useState<Array<{ id: string; nome: string; ok: boolean; texto: string }>>([]);
+  const [relatos, setRelatos] = useState<
+    Array<{ id: string; nome: string; ok: boolean; texto: string }>
+  >([]);
   const [note, setNote] = useState("");
   const [seq, setSeq] = useState(1);
 
@@ -151,7 +155,8 @@ export function Console() {
         }
         const next = jogoFromResult(one?.result);
         if (next) remember(next);
-        const result = one?.result as { content?: Array<{ text?: string }>; isError?: boolean } | undefined;
+        const result = one?.result as
+          { content?: Array<{ text?: string }>; isError?: boolean } | undefined;
         const text = result?.content?.[0]?.text;
         pushLog(!result?.isError, `${method} #${id}`, text ?? pretty(one?.result).slice(0, 1200));
         return;
@@ -168,7 +173,8 @@ export function Console() {
       }
       const next = jogoFromResult(payload.result);
       if (next) remember(next);
-      const result = payload.result as { content?: Array<{ text?: string }>; isError?: boolean } | undefined;
+      const result = payload.result as
+        { content?: Array<{ text?: string }>; isError?: boolean } | undefined;
       const text = result?.content?.[0]?.text;
       const shown = text ?? pretty(payload.result).slice(0, 1200);
       pushLog(!result?.isError, `${method} #${id}`, shown);
@@ -199,7 +205,9 @@ export function Console() {
 
   async function rodarEquipe() {
     if (web) {
-      setNote("Neste endereço a equipe não chama um servidor de IA. Conecte as IAs no seu computador.");
+      setNote(
+        "Neste endereço a equipe não chama um servidor de IA. Conecte as IAs no seu computador.",
+      );
       return;
     }
     if (!pedido.trim() || !equipe.length) {
@@ -207,7 +215,14 @@ export function Console() {
       return;
     }
     setBusy(true);
-    setRelatos(EQUIPE.filter((agente) => equipe.includes(agente.id)).map((agente) => ({ id: agente.id, nome: agente.nome, ok: true, texto: "trabalhando" })));
+    setRelatos(
+      EQUIPE.filter((agente) => equipe.includes(agente.id)).map((agente) => ({
+        id: agente.id,
+        nome: agente.nome,
+        ok: true,
+        texto: "trabalhando",
+      })),
+    );
     try {
       const resposta = await fetchAutenticado("/api/agentes", {
         method: "POST",
@@ -240,7 +255,11 @@ export function Console() {
     } catch {
       /* cota */
     }
-    pushLog(motor.achados.every((item) => item.ok), "checkup", motor.texto);
+    pushLog(
+      motor.achados.every((item) => item.ok),
+      "checkup",
+      motor.texto,
+    );
     void post("tools/call", { name: "motor.melhorar", arguments: {}, jogo });
   }
 
@@ -298,16 +317,33 @@ export function Console() {
         </a>
         <p className="mcp-lead">Engine de jogos e IA.</p>
         <div className="mcp-pages">
-          <button type="button" className={tab === "ia" ? "is-on" : ""} onClick={() => setTab("ia")}>
+          <button
+            type="button"
+            className={tab === "ia" ? "is-on" : ""}
+            onClick={() => setTab("ia")}
+          >
             Mesa
           </button>
-          <button type="button" className={tab === "codigo" ? "is-on" : ""} onClick={() => setTab("codigo")}>
+          <button
+            type="button"
+            className={tab === "codigo" ? "is-on" : ""}
+            onClick={() => setTab("codigo")}
+          >
             Código
           </button>
-          <button type="button" className={tab === "ver" ? "is-on" : ""} onClick={() => setTab("ver")}>
+          <button
+            type="button"
+            className={tab === "ver" ? "is-on" : ""}
+            onClick={() => setTab("ver")}
+          >
             Prévia
           </button>
-          <button type="button" className={tab === "packs" ? "is-on" : ""} aria-pressed={tab === "packs"} onClick={() => setTab("packs")}>
+          <button
+            type="button"
+            className={tab === "packs" ? "is-on" : ""}
+            aria-pressed={tab === "packs"}
+            onClick={() => setTab("packs")}
+          >
             Packs
           </button>
         </div>
@@ -331,21 +367,43 @@ export function Console() {
       </header>
       <div className="mcp-split">
         <section className={tab === "ver" ? "mcp-ver is-on" : "mcp-ver"} aria-label="Ver">
-          <p className="mcp-side">Prévia · {jogo.titulo || jogo.dimensao} · {vista === "3d" ? "3D" : "2D"}</p>
-          <button type="button" className={jogo.titulo === "Maré" ? "is-on" : ""} onClick={() => remember(MARE)}>
+          <p className="mcp-side">
+            Prévia · {jogo.titulo || jogo.dimensao} · {vista === "3d" ? "3D" : "2D"}
+          </p>
+          <button
+            type="button"
+            className={jogo.titulo === "Maré" ? "is-on" : ""}
+            onClick={() => remember(MARE)}
+          >
             Maré
           </button>
-          <button type="button" className={jogo.titulo === "Pátio" ? "is-on" : ""} onClick={() => remember(PATIO)}>
+          <button
+            type="button"
+            className={jogo.titulo === "Pátio" ? "is-on" : ""}
+            onClick={() => remember(PATIO)}
+          >
             Pátio
           </button>
           <div className="mcp-vistas">
-            <button type="button" className={jogo.genero === "plataforma" ? "is-on" : ""} onClick={() => remember({ ...jogo, genero: "plataforma", dimensao: "2d" })}>
+            <button
+              type="button"
+              className={jogo.genero === "plataforma" ? "is-on" : ""}
+              onClick={() => remember({ ...jogo, genero: "plataforma", dimensao: "2d" })}
+            >
               De lado
             </button>
-            <button type="button" className={jogo.genero === "topdown" ? "is-on" : ""} onClick={() => remember({ ...jogo, genero: "topdown", dimensao: "2d" })}>
+            <button
+              type="button"
+              className={jogo.genero === "topdown" ? "is-on" : ""}
+              onClick={() => remember({ ...jogo, genero: "topdown", dimensao: "2d" })}
+            >
               8 direções
             </button>
-            <button type="button" className={jogo.genero === "direcao" ? "is-on" : ""} onClick={() => remember({ ...jogo, genero: "direcao", dimensao: "2d" })}>
+            <button
+              type="button"
+              className={jogo.genero === "direcao" ? "is-on" : ""}
+              onClick={() => remember({ ...jogo, genero: "direcao", dimensao: "2d" })}
+            >
               Volante
             </button>
           </div>
@@ -369,7 +427,12 @@ export function Console() {
                 ["cpp", "C++"],
               ] as const
             ).map(([id, label]) => (
-              <button key={id} type="button" className={lingua === id ? "is-on" : ""} onClick={() => setLingua(id)}>
+              <button
+                key={id}
+                type="button"
+                className={lingua === id ? "is-on" : ""}
+                onClick={() => setLingua(id)}
+              >
                 {label}
               </button>
             ))}
@@ -377,23 +440,37 @@ export function Console() {
           <textarea
             className="mcp-fonte"
             value={jogo.codigo?.[lingua] ?? ""}
-            onChange={(event) => setJogo({ ...jogo, codigo: { ...jogo.codigo, [lingua]: event.target.value } })}
+            onChange={(event) =>
+              setJogo({ ...jogo, codigo: { ...jogo.codigo, [lingua]: event.target.value } })
+            }
             spellCheck={false}
             aria-label="Código"
             suppressHydrationWarning
           />
           <div className="mcp-row">
-            <button type="button" className="is-primary" onClick={() => void rodarCodigo()} disabled={busy}>
+            <button
+              type="button"
+              className="is-primary"
+              onClick={() => void rodarCodigo()}
+              disabled={busy}
+            >
               Rodar código
             </button>
-            <button type="button" className={jogo.cena === lingua ? "is-on" : ""} onClick={() => remember({ ...jogo, cena: lingua })}>
+            <button
+              type="button"
+              className={jogo.cena === lingua ? "is-on" : ""}
+              onClick={() => remember({ ...jogo, cena: lingua })}
+            >
               {jogo.cena === lingua ? "Esta entra na cena" : "Usar na cena"}
             </button>
           </div>
           <pre className="mcp-terminal">{terminal}</pre>
           <p className="mcp-note">
-            JavaScript, Python ou C++ com tick movem a cena. Guardar coloca o jogo na biblioteca e abre no motor.
-            {web ? " Neste endereço o terminal do servidor fica desligado. A prévia segue no navegador." : ""}
+            JavaScript, Python ou C++ com tick movem a cena. Guardar coloca o jogo na biblioteca e
+            abre no motor.
+            {web
+              ? " Neste endereço o terminal do servidor fica desligado. A prévia segue no navegador."
+              : ""}
           </p>
         </section>
         <section className={tab === "ia" ? "mcp-ia is-on" : "mcp-ia"} aria-label="IA">
@@ -409,7 +486,13 @@ export function Console() {
           <div className="mcp-agentes">
             <label>
               Pedido para o Grok
-              <textarea value={pedido} onChange={(event) => setPedido(event.target.value)} maxLength={800} aria-label="Pedido para a equipe" suppressHydrationWarning />
+              <textarea
+                value={pedido}
+                onChange={(event) => setPedido(event.target.value)}
+                maxLength={800}
+                aria-label="Pedido para a equipe"
+                suppressHydrationWarning
+              />
             </label>
             <div className="mcp-chips">
               {EQUIPE.map((agente) => (
@@ -417,7 +500,13 @@ export function Console() {
                   key={agente.id}
                   type="button"
                   className={equipe.includes(agente.id) ? "is-on" : ""}
-                  onClick={() => setEquipe((atual) => (atual.includes(agente.id) ? atual.filter((id) => id !== agente.id) : [...atual, agente.id]))}
+                  onClick={() =>
+                    setEquipe((atual) =>
+                      atual.includes(agente.id)
+                        ? atual.filter((id) => id !== agente.id)
+                        : [...atual, agente.id],
+                    )
+                  }
                 >
                   {agente.nome}
                 </button>
@@ -425,14 +514,22 @@ export function Console() {
             </div>
             {web ? (
               <p className="mcp-note">
-                Neste endereço a equipe não chama um servidor de IA. <a href="/conectar">Conecte ChatGPT, Claude ou Grok</a> no seu computador.
+                Neste endereço a equipe não chama um servidor de IA.{" "}
+                <a href="/conectar">Conecte ChatGPT, Claude ou Grok</a> no seu computador.
               </p>
             ) : (
-              <button type="button" className="is-primary" onClick={() => void rodarEquipe()} disabled={busy}>
+              <button
+                type="button"
+                className="is-primary"
+                onClick={() => void rodarEquipe()}
+                disabled={busy}
+              >
                 Rodar agentes
               </button>
             )}
-            <p className="mcp-note">Cada agente tem o motor inteiro. A função só diz por onde começa.</p>
+            <p className="mcp-note">
+              Cada agente tem o motor inteiro. A função só diz por onde começa.
+            </p>
             {relatos.length > 0 && (
               <ul className="mcp-log">
                 {relatos.map((relato) => (
@@ -447,7 +544,11 @@ export function Console() {
           <p className="mcp-leitura">{leitura(jogo)}</p>
           <label>
             Ferramenta
-            <select value={tool} onChange={(event) => pickTool(event.target.value)} aria-label="Ferramenta">
+            <select
+              value={tool}
+              onChange={(event) => pickTool(event.target.value)}
+              aria-label="Ferramenta"
+            >
               {TOOLS.map((item) => (
                 <option key={item.name} value={item.name}>
                   {item.name}
@@ -457,14 +558,31 @@ export function Console() {
           </label>
           <label>
             arguments
-            <textarea value={argsText} onChange={(event) => setArgsText(event.target.value)} spellCheck={false} aria-label="Argumentos JSON" suppressHydrationWarning />
+            <textarea
+              value={argsText}
+              onChange={(event) => setArgsText(event.target.value)}
+              spellCheck={false}
+              aria-label="Argumentos JSON"
+              suppressHydrationWarning
+            />
           </label>
           <div className="mcp-row">
-            <button type="button" className="is-primary" onClick={() => void sendCall()} disabled={busy}>
+            <button
+              type="button"
+              className="is-primary"
+              onClick={() => void sendCall()}
+              disabled={busy}
+            >
               <Send />
               Enviar
             </button>
-            <button type="button" onClick={() => void post("tools/call", { name: "motor.provar", arguments: { segundos: 6 }, jogo })} disabled={busy}>
+            <button
+              type="button"
+              onClick={() =>
+                void post("tools/call", { name: "motor.provar", arguments: { segundos: 6 }, jogo })
+              }
+              disabled={busy}
+            >
               Provar
             </button>
           </div>
@@ -506,7 +624,11 @@ export function Console() {
               <Copy />
               Copiar
             </button>
-            <button type="button" onClick={() => void post("tools/call", { name: "jogo.limpar", arguments: {}, jogo })} disabled={busy}>
+            <button
+              type="button"
+              onClick={() => void post("tools/call", { name: "jogo.limpar", arguments: {}, jogo })}
+              disabled={busy}
+            >
               <Trash2 />
               Limpar
             </button>
@@ -522,13 +644,26 @@ export function Console() {
         <button type="button" className={tab === "ia" ? "is-on" : ""} onClick={() => setTab("ia")}>
           Mesa
         </button>
-        <button type="button" className={tab === "codigo" ? "is-on" : ""} onClick={() => setTab("codigo")}>
+        <button
+          type="button"
+          className={tab === "codigo" ? "is-on" : ""}
+          onClick={() => setTab("codigo")}
+        >
           Código
         </button>
-        <button type="button" className={tab === "ver" ? "is-on" : ""} onClick={() => setTab("ver")}>
+        <button
+          type="button"
+          className={tab === "ver" ? "is-on" : ""}
+          onClick={() => setTab("ver")}
+        >
           Prévia
         </button>
-        <button type="button" className={tab === "packs" ? "is-on" : ""} aria-pressed={tab === "packs"} onClick={() => setTab("packs")}>
+        <button
+          type="button"
+          className={tab === "packs" ? "is-on" : ""}
+          aria-pressed={tab === "packs"}
+          onClick={() => setTab("packs")}
+        >
           Packs
         </button>
       </nav>
