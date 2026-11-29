@@ -186,8 +186,8 @@ export async function guardar(
   return aplicarCors(await next(), decisao.cors);
 }
 
-/** Token só para a página da mesa, no mesmo host loopback. Sem CORS. */
-export function responderCredencial(request: Request, acesso: Acesso = acessoDoAmbiente()): Response {
+/** Pedido vindo da página no loopback. O navegador marca Sec-Fetch-Site e o script da página não altera isso. */
+export function pedidoVeioDaMesa(request: Request): boolean {
   const host = nomeHost(hostDoPedido(request));
   const origin = request.headers.get("origin");
   const site = (request.headers.get("sec-fetch-site") ?? "").trim().toLowerCase();
@@ -196,8 +196,12 @@ export function responderCredencial(request: Request, acesso: Acesso = acessoDoA
   const hostReferer = referer ? hostDaOrigem(referer) : "";
   // O Chrome omite Origin no GET same-origin e manda Referer do próprio host.
   const origemOk = hostOrigem === host || (!origin && hostReferer === host);
-  const mesmaMesa = LOOPBACK.has(host) && origemOk && site === "same-origin";
-  if (!mesmaMesa) return Response.json({ erro: "origem recusada" }, { status: 403 });
+  return LOOPBACK.has(host) && origemOk && site === "same-origin";
+}
+
+/** Token só para a página da mesa, no mesmo host loopback. Sem CORS. */
+export function responderCredencial(request: Request, acesso: Acesso = acessoDoAmbiente()): Response {
+  if (!pedidoVeioDaMesa(request)) return Response.json({ erro: "origem recusada" }, { status: 403 });
   if (!acesso.token) return Response.json({ erro: "NEURALGAMES_MCP_TOKEN não definido" }, { status: 401 });
   return Response.json({ token: acesso.token });
 }

@@ -21,6 +21,7 @@ import {
 } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { pedidoVeioDaMesa } from "./porta.server.ts";
 
 const EXTENSOES = new Set([
   "png",
@@ -949,17 +950,13 @@ export async function pedirInstalacao(opcoes: {
   if (!pack) return { ok: false, texto: `Pack não encontrado: ${idPack}` };
   if (!segmentosSeguros(pack.caminho))
     return { ok: false, texto: "Caminho do pack recusado. Nada foi copiado." };
-  const destino = validarDestino(opcoes.destino, opcoes.projeto ?? "");
+  const destino = await resolverDestino(opcoes.destino, opcoes.projeto ?? "");
   if (!destino.ok) return { ok: false, texto: destino.texto };
   try {
-    const st = await stat(destino.caminho);
-    if (!st.isDirectory())
-      return { ok: false, texto: "O destino não é uma pasta. Nada foi copiado." };
-    const destinoReal = await realpath(destino.caminho);
     const raizReal = await realpath(catalogo.raiz);
     if (raizDoSistema(raizReal))
       return { ok: false, texto: "Raiz do catálogo recusada. Nada foi copiado." };
-    if (estaDentro(raizReal, destinoReal))
+    if (estaDentro(raizReal, destino.caminho))
       return { ok: false, texto: "O destino está dentro do SSD de assets. Nada foi copiado." };
   } catch {
     return { ok: false, texto: "Destino inexistente. Nada foi copiado." };
@@ -1006,6 +1003,59 @@ function validarDestino(
       return { ok: false, texto: "Destino fora de NEURALGAMES_PROJETO. Nada foi copiado." };
   }
   return { ok: true, caminho: abs };
+}
+
+/** Confere o caminho lexico e de novo o realpath, para um symlink nao sair do projeto. */
+async function resolverDestino(
+  bruto: string,
+  projeto: string,
+): Promise<{ ok: true; caminho: string } | { ok: false; texto: string }> {
+  const lexico = validarDestino(bruto, projeto);
+  if (!lexico.ok) return lexico;
+  let destinoReal = "";
+  let projetoReal = "";
+  try {
+    destinoReal = await realpath(lexico.caminho);
+    const info = await stat(destinoReal);
+    if (!info.isDirectory())
+      return { ok: false, texto: "O destino não é uma pasta. Nada foi copiado." };
+    if (projeto) projetoReal = await realpath(projeto);
+  } catch {
+    return { ok: false, texto: "Destino inexistente. Nada foi copiado." };
+  }
+  const deNovo = validarDestino(destinoReal, projetoReal);
+  if (!deNovo.ok) return deNovo;
+  return { ok: true, caminho: destinoReal };
+}
+
+/** Cria os pais que faltam so depois de recusar um symlink que saia do projeto. */
+async function paiSeguro(destinoReal: string, destinoFinal: string): Promise<string | null> {
+  const rel = path.relative(destinoReal, path.dirname(destinoFinal));
+  if (rel.startsWith("..") || path.isAbsolute(rel)) return null;
+  const partes = rel.split(path.sep).filter((parte) => parte && parte !== ".");
+  if (partes.some((parte) => parte === "..")) return null;
+  let atual = destinoReal;
+  for (const parte of partes) {
+    const proximo = path.join(atual, parte);
+    let st;
+    try {
+      st = await lstat(proximo);
+    } catch {
+      await mkdir(proximo);
+      const criado = await realpath(proximo);
+      if (!estaDentro(destinoReal, criado)) {
+        await rm(proximo, { recursive: true, force: true }).catch(() => undefined);
+        return null;
+      }
+      atual = criado;
+      continue;
+    }
+    if (!st.isDirectory() && !st.isSymbolicLink()) return null;
+    const real = await realpath(proximo);
+    if (!estaDentro(destinoReal, real)) return null;
+    atual = real;
+  }
+  return atual;
 }
 
 export async function decidirPedido(
@@ -1098,6 +1148,12 @@ export async function instalarPedido(opcoes: {
       texto: `Pack acima do limite (${formatarBytes(pedido.tamanho)} > ${formatarBytes(pedido.limite)}). Nada foi copiado. A pessoa precisa aprovar o tamanho.`,
     };
   }
+  if (!opcoes.raizEsperada?.trim()) {
+    return {
+      ok: false,
+      texto: "NEURALGAMES_ASSETS_ROOT não está definido. Nada foi copiado.",
+    };
+  }
   const catalogo = await lerCatalogo(opcoes.catalogo);
   if (!catalogo) return { ok: false, texto: "Catálogo ausente. Nada foi copiado." };
   const pack = catalogo.packs.find((p) => p.id === pedido.pack);
@@ -1122,9 +1178,9 @@ export async function instalarPedido(opcoes: {
     origemReal = await realpath(path.resolve(raizReal, ...partes));
     if (!estaDentro(raizReal, origemReal))
       return { ok: false, texto: "Origem fora da raiz do catálogo. Nada foi copiado." };
-    const destino = validarDestino(pedido.destino, opcoes.projeto ?? "");
+    const destino = await resolverDestino(pedido.destino, opcoes.projeto ?? "");
     if (!destino.ok) return destino;
-    destinoReal = await realpath(destino.caminho);
+    destinoReal = destino.caminho;
     if (estaDentro(raizReal, destinoReal))
       return { ok: false, texto: "O destino está dentro do SSD de assets. Nada foi copiado." };
   } catch {
@@ -1134,36 +1190,34 @@ export async function instalarPedido(opcoes: {
   if (!estaDentro(destinoReal, destinoFinal) || estaDentro(raizReal, destinoFinal)) {
     return { ok: false, texto: "Destino final fora do projeto. Nada foi copiado." };
   }
+  const pai = await paiSeguro(destinoReal, destinoFinal);
+  if (!pai) return { ok: false, texto: "A pasta assets sai do projeto. Nada foi copiado." };
+  const folha = path.join(pai, path.basename(destinoFinal));
+  if (!estaDentro(destinoReal, folha)) {
+    return { ok: false, texto: "Destino final fora do projeto. Nada foi copiado." };
+  }
   try {
-    await lstat(destinoFinal);
-    return { ok: false, texto: `Já existe ${destinoFinal}. Nada foi substituído.` };
+    await lstat(folha);
+    return { ok: false, texto: `Já existe ${folha}. Nada foi substituído.` };
   } catch {
     /* ainda não existe */
   }
   try {
-    await mkdir(path.dirname(destinoFinal), { recursive: true });
-    const paiReal = await realpath(path.dirname(destinoFinal));
-    if (!estaDentro(destinoReal, paiReal)) {
-      return { ok: false, texto: "A pasta assets sai do projeto. Nada foi copiado." };
-    }
     if (pedido.modo === "link") {
-      await symlink(origemReal, destinoFinal, "dir");
+      await symlink(origemReal, folha, "dir");
       if (pack.credito_obrigatorio) {
-        const aviso = path.join(
-          path.dirname(destinoFinal),
-          `${path.basename(destinoFinal)}.CREDITS.md`,
-        );
+        const aviso = path.join(pai, `${path.basename(folha)}.CREDITS.md`);
         if (!estaDentro(destinoReal, aviso)) {
-          await rm(destinoFinal, { force: true });
+          await rm(folha, { force: true });
           return { ok: false, texto: "CREDITS.md sairia do projeto. O link foi removido." };
         }
         await writeFile(aviso, creditsMd(pack), "utf8");
       }
     } else {
-      await mkdir(destinoFinal);
-      const criado = await realpath(destinoFinal);
+      await mkdir(folha);
+      const criado = await realpath(folha);
       if (!estaDentro(destinoReal, criado)) {
-        await rm(destinoFinal, { recursive: true, force: true });
+        await rm(folha, { recursive: true, force: true });
         return { ok: false, texto: "A pasta criada saiu do projeto. Nada foi mantido." };
       }
       const dir = await opendir(origemReal);
@@ -1172,30 +1226,30 @@ export async function instalarPedido(opcoes: {
           const seguro = await arquivoSeguro(raizReal, origemReal, ent.name);
           if (seguro === null) continue;
           if (seguro === "") {
-            await rm(destinoFinal, { recursive: true, force: true });
+            await rm(folha, { recursive: true, force: true });
             return { ok: false, texto: "Arquivo fora da raiz do catálogo. Nada foi mantido." };
           }
-          await copyFile(seguro, path.join(destinoFinal, ent.name));
+          await copyFile(seguro, path.join(folha, ent.name));
         }
       } finally {
         await dir.close().catch(() => undefined);
       }
       if (pack.credito_obrigatorio)
-        await writeFile(path.join(destinoFinal, "CREDITS.md"), creditsMd(pack), "utf8");
+        await writeFile(path.join(folha, "CREDITS.md"), creditsMd(pack), "utf8");
     }
   } catch (erro) {
-    await rm(destinoFinal, { recursive: true, force: true }).catch(() => undefined);
+    await rm(folha, { recursive: true, force: true }).catch(() => undefined);
     const detalhe = erro instanceof Error ? erro.message : "falha";
     return { ok: false, texto: `Instalação interrompida. ${detalhe}` };
   }
   pedido.status = "instalado";
   pedido.instaladoEm = opcoes.agora ? opcoes.agora() : new Date().toISOString();
-  pedido.destino_final = destinoFinal;
+  pedido.destino_final = folha;
   await gravarPedidos(opcoes.pedidos, pedidos);
   const cred = pack.credito_obrigatorio ? " CREDITS.md gravado no projeto, sem alterar o SSD." : "";
   return {
     ok: true,
-    texto: `Instalado em ${destinoFinal} (${pack.arquivos} arquivos, modo ${pedido.modo}).${cred}`,
+    texto: `Instalado em ${folha} (${pack.arquivos} arquivos, modo ${pedido.modo}).${cred}`,
   };
 }
 
@@ -1266,6 +1320,12 @@ export async function tratarPedidosHttp(request: Request, ctx: ContextoAssets): 
   }
   if (metodo !== "POST")
     return Response.json({ ok: false, mensagem: "método não suportado" }, { status: 405 });
+  if (!pedidoVeioDaMesa(request)) {
+    return Response.json(
+      { ok: false, mensagem: "só a pessoa, na mesa, aprova ou recusa" },
+      { status: 403 },
+    );
+  }
   let body: unknown;
   try {
     body = await request.json();

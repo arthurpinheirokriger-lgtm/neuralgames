@@ -287,7 +287,12 @@ describe("indexação e instalação", () => {
         limiteBytes: 1024 * 1024,
       });
       await decidirPedido(pedidos, cc0.pedido!.id, "aprovar");
-      const copia = await instalarPedido({ catalogo, pedidos, id: cc0.pedido!.id });
+      const copia = await instalarPedido({
+        catalogo,
+        pedidos,
+        id: cc0.pedido!.id,
+        raizEsperada: raiz,
+      });
       assert.equal(copia.ok, true, copia.texto);
       const pasta = path.join(projeto, "assets/3D/Kits_LowPoly_Kenney/plataforma");
       assert.equal(await readFile(path.join(pasta, "bloco.obj"), "utf8"), "obj");
@@ -305,7 +310,12 @@ describe("indexação e instalação", () => {
         limiteBytes: 1024 * 1024,
       });
       await decidirPedido(pedidos, link.pedido!.id, "aprovar");
-      const ligado = await instalarPedido({ catalogo, pedidos, id: link.pedido!.id });
+      const ligado = await instalarPedido({
+        catalogo,
+        pedidos,
+        id: link.pedido!.id,
+        raizEsperada: raiz,
+      });
       assert.equal(ligado.ok, true, ligado.texto);
       const alvo = path.join(linkProjeto, "assets/Audio/Musicas/Incompetech_KevinMacLeod");
       const st = await lstat(alvo);
@@ -374,7 +384,13 @@ describe("indexação e instalação", () => {
           ],
         }),
       );
-      const fuga = await instalarPedido({ catalogo: falso, pedidos, id: "trav", projeto });
+      const fuga = await instalarPedido({
+        catalogo: falso,
+        pedidos,
+        id: "trav",
+        projeto,
+        raizEsperada: raiz,
+      });
       assert.equal(fuga.ok, false);
       assert.match(fuga.texto, /recusado|fora/);
       assert.equal(await readFile(path.join(fora, "segredo_unico.png"), "utf8"), "SEGREDO-FORA");
@@ -408,7 +424,12 @@ describe("indexação e instalação", () => {
           ],
         }),
       );
-      const sistema = await instalarPedido({ catalogo: raizSistema, pedidos, id: "raiz" });
+      const sistema = await instalarPedido({
+        catalogo: raizSistema,
+        pedidos,
+        id: "raiz",
+        raizEsperada: raiz,
+      });
       assert.equal(sistema.ok, false);
       assert.match(sistema.texto, /Raiz do catálogo recusada/);
 
@@ -491,6 +512,41 @@ describe("indexação e instalação", () => {
         sessao: async () => false,
       });
       assert.equal(host.status, 403);
+      const soToken = new Request("http://127.0.0.1:8080/api/assets-pedidos", {
+        method: "POST",
+        headers: {
+          host: "127.0.0.1:8080",
+          origin: "http://127.0.0.1:8080",
+          "content-type": "application/json",
+          authorization: "Bearer token-de-teste",
+        },
+        body: JSON.stringify({ id, decisao: "aprovar" }),
+      });
+      const semMesa = await guardar(soToken, () => tratarPedidosHttp(soToken, ctx), {
+        acesso: ACESSO,
+        sessao: async () => false,
+      });
+      assert.equal(semMesa.status, 403);
+      const ainda = JSON.parse(await readFile(pedidos, "utf8")) as {
+        pedidos: Array<{ id: string; status: string }>;
+      };
+      assert.equal(ainda.pedidos.find((item) => item.id === id)?.status, "pendente");
+      const cruzado = new Request("http://127.0.0.1:8080/api/assets-pedidos", {
+        method: "POST",
+        headers: {
+          host: "127.0.0.1:8080",
+          origin: "http://127.0.0.1:8080",
+          "content-type": "application/json",
+          authorization: "Bearer token-de-teste",
+          "sec-fetch-site": "cross-site",
+        },
+        body: JSON.stringify({ id, decisao: "aprovar" }),
+      });
+      const site = await guardar(cruzado, () => tratarPedidosHttp(cruzado, ctx), {
+        acesso: ACESSO,
+        sessao: async () => false,
+      });
+      assert.equal(site.status, 403);
       const okReq = new Request("http://127.0.0.1:8080/api/assets-pedidos", {
         method: "POST",
         headers: {
@@ -498,6 +554,7 @@ describe("indexação e instalação", () => {
           origin: "http://127.0.0.1:8080",
           "content-type": "application/json",
           authorization: "Bearer token-de-teste",
+          "sec-fetch-site": "same-origin",
         },
         body: JSON.stringify({ id, decisao: "aprovar" }),
       });
@@ -554,6 +611,88 @@ describe("indexação e instalação", () => {
       const inst = await instalarPedido({ catalogo, pedidos, id: pedido.pedido!.id });
       assert.equal(inst.ok, false);
       assert.match(inst.texto, /limite/);
+      assert.equal((await readdir(projeto)).includes("assets"), false);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("realpath de symlink nao sai do projeto e assets symlink nao recebe mkdir", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-link-"));
+    try {
+      const { raiz, fora } = await montarFixture(dir);
+      const catalogo = path.join(dir, "catalogo.json");
+      const pedidos = path.join(dir, "pedidos.json");
+      const projeto = path.join(dir, "projeto");
+      await mkdir(projeto);
+      await indexarAssets({ raiz, saida: catalogo });
+      await symlink(fora, path.join(projeto, "atalho"));
+      const pedido = await pedirInstalacao({
+        catalogo,
+        pedidos,
+        pack: "3d/kits_lowpoly_kenney/plataforma",
+        destino: path.join(projeto, "atalho"),
+        limiteBytes: 1024 * 1024,
+        projeto,
+      });
+      assert.equal(pedido.ok, false);
+      assert.match(pedido.texto, /NEURALGAMES_PROJETO|recusado/);
+      assert.equal(await readFile(path.join(fora, "segredo_unico.png"), "utf8"), "SEGREDO-FORA");
+
+      const projeto2 = path.join(dir, "projeto2");
+      await mkdir(projeto2);
+      await symlink(fora, path.join(projeto2, "assets"));
+      const aberto = await pedirInstalacao({
+        catalogo,
+        pedidos,
+        pack: "3d/kits_lowpoly_kenney/plataforma",
+        destino: projeto2,
+        limiteBytes: 1024 * 1024,
+        projeto: projeto2,
+      });
+      assert.equal(aberto.ok, true);
+      await decidirPedido(pedidos, aberto.pedido!.id, "aprovar");
+      const inst = await instalarPedido({
+        catalogo,
+        pedidos,
+        id: aberto.pedido!.id,
+        raizEsperada: raiz,
+        projeto: projeto2,
+      });
+      assert.equal(inst.ok, false);
+      assert.match(inst.texto, /assets/);
+      const nomes = await readdir(fora);
+      assert.deepEqual(nomes, ["segredo_unico.png"]);
+      const gravado = JSON.parse(await readFile(pedidos, "utf8")) as {
+        pedidos: Array<{ id: string; status: string }>;
+      };
+      assert.equal(gravado.pedidos.find((item) => item.id === aberto.pedido!.id)?.status, "aprovado");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("sem NEURALGAMES_ASSETS_ROOT a instalação recusa o catálogo", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-root-"));
+    try {
+      const { raiz } = await montarFixture(dir);
+      const catalogo = path.join(dir, "catalogo.json");
+      const pedidos = path.join(dir, "pedidos.json");
+      const projeto = path.join(dir, "projeto");
+      await mkdir(projeto);
+      await indexarAssets({ raiz, saida: catalogo });
+      const pedido = await pedirInstalacao({
+        catalogo,
+        pedidos,
+        pack: "2d/texturas_pbr/madeira",
+        destino: projeto,
+        limiteBytes: 1024 * 1024,
+      });
+      assert.equal(pedido.ok, true);
+      await decidirPedido(pedidos, pedido.pedido!.id, "aprovar");
+      const inst = await instalarPedido({ catalogo, pedidos, id: pedido.pedido!.id, projeto });
+      assert.equal(inst.ok, false);
+      assert.match(inst.texto, /NEURALGAMES_ASSETS_ROOT/);
       assert.equal((await readdir(projeto)).includes("assets"), false);
     } finally {
       await rm(dir, { recursive: true, force: true });

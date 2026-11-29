@@ -33,9 +33,9 @@ As ferramentas do MCP, no mesmo Bearer `NEURALGAMES_MCP_TOKEN` e nas mesmas chec
 
 Você aprova ou nega de dois jeitos:
 
-- a tela `http://127.0.0.1:8080/assets-pedidos`
-- o comando `npm run assets:pedidos -- aprovar <id>` ou `negar <id>`
+- a tela `http://127.0.0.1:8080/assets-pedidos` (o POST exige `Sec-Fetch-Site: same-origin`, como a credencial da mesa; o token MCP sozinho não decide)
+- o comando `npm run assets:pedidos -- aprovar <id>` ou `negar <id>`, que grava o arquivo local de pedidos e não passa pelo HTTP
 
-A tela e o endpoint `/api/assets-pedidos` usam a mesma porta do MCP: loopback, Bearer e, no POST, `application/json`.
+A instalação exige `NEURALGAMES_ASSETS_ROOT`. Sem essa variável o catálogo não é aceito.
 
 O destino não pode conter `..`, não pode ser a raiz do disco e não pode cair dentro do SSD. Se `NEURALGAMES_PROJETO` estiver definida, a cópia só acontece dentro dela. Pack acima de `NEURALGAMES_ASSETS_MAX_BYTES` (padrão 256 MB) gera aviso e só instala se você aprovar mesmo assim. Em CC-BY, o projeto ganha `CREDITS.md`. O SSD não é modificado.
