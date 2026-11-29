@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { afterEach, describe, it } from "node:test";
 import { listaAberta, tratarLista, zerarLimiteLista } from "./lista.server.ts";
 
@@ -87,5 +88,44 @@ describe("lista de espera", { concurrency: false }, () => {
     assert.equal(bloqueio.status, 429);
     const texto = await bloqueio.text();
     assert.equal(texto.includes("pessoa@exemplo.com"), false);
+  });
+
+  it("na Vercel o limite usa só x-real-ip", async () => {
+    const env = { ...ENV, VERCEL: "1" } as NodeJS.ProcessEnv;
+    const buscar = async () => new Response(null, { status: 201 });
+    const com = (real: string | null, forwarded: string) => {
+      const headers = new Headers({ "content-type": "application/json", "x-forwarded-for": forwarded });
+      if (real) headers.set("x-real-ip", real);
+      return new Request("http://127.0.0.1:8080/api/lista", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ email: "pessoa@exemplo.com", lang: "pt-BR" }),
+      });
+    };
+    for (let i = 0; i < 5; i += 1) {
+      const ok = await tratarLista(com("198.51.100.8", "203.0.113.9, 10.0.0.1"), env, buscar);
+      assert.equal(ok.status, 200);
+    }
+    const mesmoReal = await tratarLista(com("198.51.100.8", "198.51.100.99"), env, buscar);
+    assert.equal(mesmoReal.status, 429);
+    const outroReal = await tratarLista(com("198.51.100.20", "203.0.113.9, 10.0.0.1"), env, buscar);
+    assert.equal(outroReal.status, 200);
+
+    zerarLimiteLista();
+    for (let i = 0; i < 5; i += 1) {
+      const ok = await tratarLista(com(null, "203.0.113.50"), env, buscar);
+      assert.equal(ok.status, 200);
+    }
+    const outroEncaminhado = await tratarLista(com(null, "198.51.100.77"), env, buscar);
+    assert.equal(outroEncaminhado.status, 429);
+  });
+
+  it("o SQL limita o e-mail e a inserção direta", () => {
+    const sql = readFileSync(new URL("../../supabase/neuralgames_waitlist.sql", import.meta.url), "utf8");
+    assert.match(sql, /char_length\(email\) between 6 and 320/);
+    assert.match(sql, /email = lower\(btrim\(email\)\)/);
+    assert.match(sql, /neuralgames_limite_insercao/);
+    assert.match(sql, /before insert on public\.neuralgames_waitlist/);
+    assert.match(sql, /before insert on public\.neuralgames_waitlist_saida/);
   });
 });

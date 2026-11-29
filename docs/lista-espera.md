@@ -13,6 +13,8 @@ O SQL está em `supabase/neuralgames_waitlist.sql`. Ele cria:
 
 As duas têm RLS ligado. O papel `anon` só pode inserir. Não há policy de leitura, alteração ou exclusão para `anon` nem para `authenticated`.
 
+O e-mail precisa ter entre 6 e 320 caracteres, em minúsculas, com o formato de endereço. Um gatilho recusa a inserção quando a tabela já recebeu 30 linhas nos últimos 10 minutos. Isso vale também para quem chama o REST direto com a chave anon.
+
 Quem já está na tabela recebe a mesma resposta de quem entra agora. O formulário não diz se o e-mail existia.
 
 Para concluir uma saída, apague a linha em `neuralgames_waitlist` no painel do Supabase. O pedido fica em `neuralgames_waitlist_saida`.

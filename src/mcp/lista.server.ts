@@ -1,3 +1,5 @@
+import { deployPublico } from "./publico.ts";
+
 const TABELA = "neuralgames_waitlist";
 const TABELA_SAIDA = "neuralgames_waitlist_saida";
 const JANELA_MS = 10 * 60 * 1000;
@@ -38,10 +40,11 @@ function texto(valor: unknown): string {
   return typeof valor === "string" ? valor : "";
 }
 
-function ipDe(request: Request): string {
-  const direto = request.headers.get("x-real-ip")?.trim();
-  if (direto) return direto.slice(0, 80);
-  const encaminhado = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+function ipDe(request: Request, env: NodeJS.ProcessEnv): string {
+  const real = request.headers.get("x-real-ip")?.trim().slice(0, 80) ?? "";
+  if (deployPublico(env)) return real || "desconhecido";
+  if (real) return real;
+  const encaminhado = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
   return (encaminhado || "desconhecido").slice(0, 80);
 }
 
@@ -95,7 +98,7 @@ export async function tratarLista(
   }
   if (request.method.toUpperCase() !== "POST") return json({ ok: false }, 405);
   if (!listaAberta(env)) return json({ aberto: false }, 503);
-  if (!dentroDoLimite(ipDe(request))) return json({ ok: false, erro: "limite" }, 429);
+  if (!dentroDoLimite(ipDe(request, env))) return json({ ok: false, erro: "limite" }, 429);
 
   const campos = await lerCampos(request);
   if (texto(campos.empresa).trim()) return json({ ok: true }, 200);
