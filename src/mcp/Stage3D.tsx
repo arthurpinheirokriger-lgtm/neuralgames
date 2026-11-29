@@ -3,19 +3,33 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { arquivoAsset, assetVisivel } from "./assets";
 import { prepararModelo, tocarRig } from "./rig";
 import type { Jogo } from "./document";
 import { Camada } from "./Camada";
+import { ControlesPrevia } from "./ControlesPrevia";
 import { extrasCena } from "./botoes";
 import { pararMusica, tocarMusica, tocarSom, definirVolumes } from "./som";
 import { graos, origemEfeito, spriteEfeito } from "./vfx";
 import { passoCena, type Impulso } from "./script";
 import { isSide, seguirFase, spawn, stepActors, faseInicial, type Actor } from "./sim";
 import { aplicarItens } from "./itens";
-import { solido } from "./mapa";
+import { desenho, solido } from "./mapa";
+import {
+  atualizarFps,
+  bufferDaPrevia,
+  frustumSombra,
+  gravarPreferenciaPrevia,
+  lerAmbienteHdri,
+  lerPreferenciaPrevia,
+  pedidoVisual,
+  perfilPrevia,
+  pixelRatioEfetivo,
+  type PerfilPrevia,
+} from "./previa";
 
 type Mode = "edit" | "play" | "pause" | "win" | "lose";
 
@@ -23,23 +37,88 @@ const keys = new Set<string>();
 const stick = { x: 0, y: 0 };
 const texturas = new Map<string, THREE.Texture>();
 const carregador = new GLTFLoader();
+const carregadorTextura = new THREE.TextureLoader();
+const texturasPendentes = new Map<string, Array<(mapa: THREE.Texture) => void>>();
+let sessaoAtual = 0;
+let filtroPixel = false;
+let anisotropiaAtual = 1;
 
-function textura(id: string): THREE.Texture | null {
-  const url = arquivoAsset(id);
-  if (!url || !url.endsWith(".png")) return null;
-  let mapa = texturas.get(url);
-  if (!mapa) {
-    mapa = new THREE.TextureLoader().load(url);
-    mapa.colorSpace = THREE.SRGBColorSpace;
-    texturas.set(url, mapa);
+function filtrar(mapa: THREE.Texture) {
+  mapa.colorSpace = THREE.SRGBColorSpace;
+  mapa.anisotropy = anisotropiaAtual;
+  if (filtroPixel) {
+    mapa.generateMipmaps = false;
+    mapa.minFilter = THREE.NearestFilter;
+    mapa.magFilter = THREE.NearestFilter;
+  } else {
+    mapa.generateMipmaps = true;
+    mapa.minFilter = THREE.LinearMipmapLinearFilter;
+    mapa.magFilter = THREE.LinearFilter;
   }
-  return mapa;
+  mapa.needsUpdate = true;
+}
+
+function definirFiltro(pixelArt: boolean, anisotropia: number) {
+  if (filtroPixel === pixelArt && anisotropiaAtual === anisotropia) return false;
+  filtroPixel = pixelArt;
+  anisotropiaAtual = anisotropia;
+  for (const mapa of texturas.values()) filtrar(mapa);
+  return true;
+}
+
+function limparTexturas() {
+  for (const mapa of texturas.values()) mapa.dispose();
+  texturas.clear();
+  texturasPendentes.clear();
+}
+
+function aplicarTextura(url: string, material: THREE.MeshStandardMaterial, sessao: number, aoCarregar?: () => void) {
+  const entregar = (mapa: THREE.Texture) => {
+    if (sessao !== sessaoAtual) return;
+    material.map = mapa;
+    material.needsUpdate = true;
+    aoCarregar?.();
+  };
+  const pronta = texturas.get(url);
+  if (pronta) {
+    entregar(pronta);
+    return;
+  }
+  const fila = texturasPendentes.get(url);
+  if (fila) {
+    fila.push(entregar);
+    return;
+  }
+  const espera = [entregar];
+  texturasPendentes.set(url, espera);
+  carregadorTextura.load(
+    url,
+    (mapa) => {
+      texturasPendentes.delete(url);
+      if (sessao !== sessaoAtual) {
+        mapa.dispose();
+        return;
+      }
+      filtrar(mapa);
+      texturas.set(url, mapa);
+      for (const fn of espera) fn(mapa);
+    },
+    undefined,
+    () => {
+      texturasPendentes.delete(url);
+    },
+  );
 }
 
 function soltar(objeto: THREE.Object3D) {
   const mixer = objeto.userData.mixer as THREE.AnimationMixer | undefined;
   mixer?.stopAllAction();
-  if (!objeto.userData.primitivo) return;
+  if (!objeto.userData.primitivo) {
+    for (const filho of [...objeto.children]) {
+      if (filho.userData.primitivo) soltar(filho);
+    }
+    return;
+  }
   const mesh = objeto as THREE.Mesh;
   mesh.geometry?.dispose();
   const material = mesh.material;
@@ -47,48 +126,84 @@ function soltar(objeto: THREE.Object3D) {
   else material?.dispose();
 }
 
-function malha(actor: Actor): THREE.Object3D {
-  const asset = assetVisivel(actor.asset, actor.papel);
-  const url = arquivoAsset(asset);
-  if (url && (url.endsWith(".glb") || url.endsWith(".gltf"))) {
-    const grupo = new THREE.Group();
-    grupo.userData.modelo = true;
-    carregador.load(url, (gltf) => {
-      const modelo = gltf.scene;
-      prepararModelo(modelo, gltf.animations, actor.rig === "humano", grupo);
-      const caixa = new THREE.Box3().setFromObject(modelo);
-      const tamanho = caixa.getSize(new THREE.Vector3());
-      modelo.position.sub(caixa.getCenter(new THREE.Vector3()));
-      const maior = Math.max(tamanho.x, tamanho.y, tamanho.z) || 1;
-      modelo.scale.setScalar(Math.max(actor.w, actor.h) / maior);
-      modelo.traverse((filho) => {
-        const malhaFilha = filho as THREE.Mesh;
-        if (malhaFilha.isMesh) {
-          malhaFilha.castShadow = true;
-          malhaFilha.receiveShadow = true;
-        }
-      });
-      grupo.add(modelo);
-    });
-    return grupo;
-  }
-  const mapa = textura(asset);
-  const material = new THREE.MeshStandardMaterial({ color: actor.cor, map: mapa, roughness: 0.72, metalness: 0.04 });
+function primitivo(actor: Actor): THREE.Mesh {
+  const material = new THREE.MeshStandardMaterial({ color: actor.cor, roughness: 0.72, metalness: 0.04 });
   let geometry: THREE.BufferGeometry;
-  if (mapa) geometry = new THREE.PlaneGeometry(actor.w, actor.h);
-  else if (actor.forma === "circulo") geometry = new THREE.SphereGeometry(Math.min(actor.w, actor.h) / 2, 20, 14);
+  if (actor.forma === "circulo") geometry = new THREE.SphereGeometry(Math.min(actor.w, actor.h) / 2, 20, 14);
   else if (actor.forma === "capsula") geometry = new THREE.CapsuleGeometry(Math.min(actor.w, actor.h) / 2, Math.max(actor.h - actor.w, 0.1), 6, 12);
   else geometry = new THREE.BoxGeometry(actor.w, actor.h, Math.min(actor.w, 28));
   const mesh = new THREE.Mesh(geometry, material);
-  mesh.userData.chato = Boolean(mapa);
   mesh.userData.primitivo = true;
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
 }
 
+function malha(actor: Actor, sessao: number): THREE.Object3D {
+  const asset = assetVisivel(actor.asset, actor.papel);
+  const pedido = pedidoVisual(asset, arquivoAsset(asset));
+  if (pedido.kind === "gltf" && pedido.url) {
+    const grupo = new THREE.Group();
+    const bloco = primitivo(actor);
+    grupo.add(bloco);
+    const url = pedido.url;
+    carregador.load(
+      url,
+      (gltf) => {
+        if (sessao !== sessaoAtual) return;
+        grupo.remove(bloco);
+        soltar(bloco);
+        const modelo = gltf.scene;
+        prepararModelo(modelo, gltf.animations, actor.rig === "humano", grupo);
+        const caixa = new THREE.Box3().setFromObject(modelo);
+        const tamanho = caixa.getSize(new THREE.Vector3());
+        modelo.position.sub(caixa.getCenter(new THREE.Vector3()));
+        const maior = Math.max(tamanho.x, tamanho.y, tamanho.z) || 1;
+        modelo.scale.setScalar(Math.max(actor.w, actor.h) / maior);
+        modelo.traverse((filho) => {
+          const malhaFilha = filho as THREE.Mesh;
+          if (!malhaFilha.isMesh) return;
+          malhaFilha.castShadow = true;
+          malhaFilha.receiveShadow = true;
+          const materiais = Array.isArray(malhaFilha.material) ? malhaFilha.material : [malhaFilha.material];
+          for (const item of materiais) {
+            const mapa = (item as THREE.MeshStandardMaterial).map;
+            if (mapa) filtrar(mapa);
+          }
+        });
+        grupo.scale.set(1, 1, 1);
+        grupo.userData.modelo = true;
+        grupo.add(modelo);
+      },
+      undefined,
+      () => {
+        grupo.userData.modelo = false;
+      },
+    );
+    return grupo;
+  }
+  const mesh = primitivo(actor);
+  if (pedido.kind === "textura" && pedido.url) {
+    const material = mesh.material as THREE.MeshStandardMaterial;
+    aplicarTextura(pedido.url, material, sessao, () => {
+      mesh.geometry.dispose();
+      mesh.geometry = new THREE.PlaneGeometry(actor.w, actor.h);
+      mesh.userData.chato = true;
+    });
+  }
+  return mesh;
+}
+
 export function Stage3D({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fpsRef = useRef<HTMLSpanElement>(null);
+  const [preferencia, setPreferencia] = useState(lerPreferenciaPrevia);
+  const qualidadeRef = useRef(preferencia.qualidade);
+  const pixelArtRef = useRef(preferencia.pixelArt);
+  const fpsOnRef = useRef(preferencia.fps);
+  qualidadeRef.current = preferencia.qualidade;
+  pixelArtRef.current = preferencia.pixelArt;
+  fpsOnRef.current = preferencia.fps;
   const jogoRef = useRef(jogo);
   const actorsRef = useRef<Actor[]>(spawn(jogo));
   const faseRef = useRef(faseInicial(jogo));
@@ -115,31 +230,58 @@ export function Stage3D({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    const perfil: PerfilPrevia = perfilPrevia(qualidadeRef.current);
+    const sessao = ++sessaoAtual;
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: perfil.antialias,
+      powerPreference: perfil.id === "baixa" ? "low-power" : "high-performance",
+    });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = perfil.toneMapping ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
+    renderer.toneMappingExposure = 1;
+    renderer.shadowMap.enabled = perfil.sombras;
+    renderer.shadowMap.type = perfil.sombraSuave ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    canvas.style.imageRendering = "auto";
     const scene = new THREE.Scene();
     const efeitos = new THREE.Group();
     scene.add(efeitos);
-    const texturas = new Map<string, THREE.SpriteMaterial>();
+    const materiaisFx = new Map<string, THREE.SpriteMaterial>();
     const pool: THREE.Sprite[] = [];
     const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    const espelho = new Reflector(new THREE.PlaneGeometry(2400, 2400), { textureWidth: 512, textureHeight: 512, color: 0x8ea0b4, clipBias: 0.003 });
-    espelho.rotation.x = -Math.PI / 2;
-    espelho.position.y = -1.2;
-    scene.add(espelho);
+    const sala = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = sala;
+    let ambienteExtra: THREE.Texture | null = null;
+    let hdriAplicado = "";
+    const espelho =
+      perfil.reflexo > 0
+        ? new Reflector(new THREE.PlaneGeometry(2400, 2400), {
+            textureWidth: perfil.reflexo,
+            textureHeight: perfil.reflexo,
+            color: 0x8ea0b4,
+            clipBias: 0.003,
+          })
+        : null;
+    if (espelho) {
+      espelho.rotation.x = -Math.PI / 2;
+      espelho.position.y = -1.2;
+      scene.add(espelho);
+    }
     const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 8000);
     const controls = new OrbitControls(camera, canvas);
     controls.enableDamping = true;
     const ambiente = new THREE.HemisphereLight(0xffe1a8, 0x1a242c, 0.55);
     const sol = new THREE.DirectionalLight(0xffe1a8, 1.5);
-    sol.castShadow = true;
-    scene.add(ambiente, sol);
+    sol.castShadow = perfil.sombras;
+    sol.shadow.mapSize.set(perfil.sombraMapa, perfil.sombraMapa);
+    sol.shadow.bias = -0.0002;
+    sol.shadow.normalBias = 1.2;
+    scene.add(ambiente, sol, sol.target);
     const luzGrupo = new THREE.Group();
     scene.add(luzGrupo);
     let luzMarca = "";
+    let mundoMarca = "";
+    let hdriPedido = 0;
     const malhas = new Map<string, THREE.Object3D>();
     const gradeGrupo = new THREE.Group();
     scene.add(gradeGrupo);
@@ -159,6 +301,17 @@ export function Stage3D({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }
     const onKeyUp = (event: KeyboardEvent) => keys.delete(event.code);
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
+    const caixa = { w: 1, h: 1 };
+    const medir = () => {
+      const alvo = canvas.parentElement ?? canvas;
+      caixa.w = alvo.clientWidth || canvas.clientWidth || 1;
+      caixa.h = alvo.clientHeight || canvas.clientHeight || 1;
+    };
+    const observador = new ResizeObserver(medir);
+    observador.observe(canvas.parentElement ?? canvas);
+    medir();
+    let quadrosFps = 0;
+    let desdeFps = performance.now();
 
     const por = (actor: Actor, lado: boolean, altura: number) => {
       const x = actor.x + actor.w / 2;
@@ -228,6 +381,12 @@ export function Stage3D({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }
         }
       }
       const marca = current.entidades.map((entidade) => `${entidade.id}:${entidade.asset}:${entidade.rig}:${entidade.largura}:${entidade.altura}`).join("|");
+      const maxAniso = renderer.capabilities.getMaxAnisotropy() || 1;
+      if (definirFiltro(pixelArtRef.current, Math.min(perfil.anisotropia, maxAniso))) {
+        for (const material of materiaisFx.values()) {
+          if (material.map) filtrar(material.map);
+        }
+      }
       const gradeAgora = current.mapa.grade.join("\n") + "|" + (current.mapa.andares ?? []).map((andar) => andar.join("")).join("|") + current.mapa.celula;
       if (gradeAgora !== gradeMarca) {
         gradeMarca = gradeAgora;
@@ -254,6 +413,9 @@ export function Stage3D({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }
               bloco.castShadow = true;
               bloco.receiveShadow = true;
               bloco.position.set(x * celula + celula / 2, piso * celula + (ch === "." ? celula * 0.15 : celula * 0.35), altura - (y * celula + celula / 2));
+              const idLadrilho = desenho(ch, true);
+              const pedido = pedidoVisual(idLadrilho, arquivoAsset(idLadrilho));
+              if (pedido.kind === "textura" && pedido.url) aplicarTextura(pedido.url, mat, sessao);
               gradeGrupo.add(bloco);
             }
           }
@@ -267,7 +429,7 @@ export function Stage3D({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }
         }
         malhas.clear();
         for (const actor of actors) {
-          const mesh = malha(actor);
+          const mesh = malha(actor, sessao);
           scene.add(mesh);
           malhas.set(actor.id, mesh);
         }
@@ -279,7 +441,7 @@ export function Stage3D({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }
         mesh.position.copy(por(actor, lado, current.tela.altura));
         if (!mesh.userData.modelo) mesh.rotation.x = !lado && mesh.userData.chato ? -Math.PI / 2 : 0;
         const reflexo = current.luz?.reflexo ?? 0.55;
-        espelho.visible = reflexo > 0.05;
+        if (espelho) espelho.visible = reflexo > 0.05;
         if (mesh.userData.primitivo) {
           const material = (mesh as THREE.Mesh).material as THREE.MeshStandardMaterial;
           material.metalness = reflexo * 0.8;
@@ -341,12 +503,11 @@ export function Stage3D({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }
       let usados = 0;
       const tempoFx = now / 1000;
       for (const efeito of current.efeitos ?? []) {
-        let material = texturas.get(efeito.tipo);
+        let material = materiaisFx.get(efeito.tipo);
         if (!material) {
-          const textura = new THREE.TextureLoader().load(spriteEfeito(efeito.tipo));
-          textura.colorSpace = THREE.SRGBColorSpace;
+          const textura = new THREE.TextureLoader().load(spriteEfeito(efeito.tipo), filtrar);
           material = new THREE.SpriteMaterial({ map: textura, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.85 });
-          texturas.set(efeito.tipo, material);
+          materiaisFx.set(efeito.tipo, material);
         }
         const origem = origemEfeito(efeito, actors);
         for (const grao of graos(efeito.tipo, tempoFx, origem)) {
@@ -366,23 +527,86 @@ export function Stage3D({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }
       for (let i = usados; i < pool.length; i += 1) pool[i].visible = false;
       sol.position.set(current.luz.sol * current.tela.largura, 220, 80);
       sol.intensity = 0.35 + current.luz.forca * 1.7;
+      const marcaMundo = `${current.tela.largura}x${current.tela.altura}:${lado}:${perfil.sombraMapa}`;
+      if (marcaMundo !== mundoMarca) {
+        mundoMarca = marcaMundo;
+        const caixaSombra = frustumSombra(current.tela.largura, current.tela.altura);
+        sol.shadow.camera.left = caixaSombra.esquerda;
+        sol.shadow.camera.right = caixaSombra.direita;
+        sol.shadow.camera.top = caixaSombra.cima;
+        sol.shadow.camera.bottom = caixaSombra.baixo;
+        sol.shadow.camera.near = caixaSombra.perto;
+        sol.shadow.camera.far = caixaSombra.longe;
+        sol.shadow.camera.updateProjectionMatrix();
+        sol.target.position.set(current.tela.largura / 2, 30, lado ? 0 : current.tela.altura / 2);
+      }
+      const hdri = lerAmbienteHdri() ?? "";
+      if (hdri !== hdriAplicado) {
+        hdriAplicado = hdri;
+        const pedido = ++hdriPedido;
+        if (!hdri) {
+          ambienteExtra?.dispose();
+          ambienteExtra = null;
+          scene.environment = sala;
+        } else {
+          new RGBELoader().load(
+            hdri,
+            (tex) => {
+              if (pedido !== hdriPedido) {
+                tex.dispose();
+                return;
+              }
+              tex.mapping = THREE.EquirectangularReflectionMapping;
+              const env = pmrem.fromEquirectangular(tex).texture;
+              tex.dispose();
+              ambienteExtra?.dispose();
+              ambienteExtra = env;
+              scene.environment = env;
+            },
+            undefined,
+            () => {
+              if (pedido !== hdriPedido) return;
+              scene.environment = sala;
+            },
+          );
+        }
+      }
       scene.background = new THREE.Color(current.tela.fundo);
-      const width = canvas.clientWidth || 1;
-      const height = canvas.clientHeight || 1;
-      if (canvas.width !== Math.floor(width * renderer.getPixelRatio())) {
-        renderer.setSize(width, height, false);
-        camera.aspect = width / height;
+      const ratio = pixelRatioEfetivo(window.devicePixelRatio || 1, perfil.id);
+      const buffer = bufferDaPrevia(caixa.w, caixa.h, ratio);
+      if (canvas.width !== buffer.largura || canvas.height !== buffer.altura) {
+        renderer.setPixelRatio(ratio);
+        renderer.setSize(Math.max(1, caixa.w), Math.max(1, caixa.h), false);
+        camera.aspect = Math.max(1, caixa.w) / Math.max(1, caixa.h);
         camera.updateProjectionMatrix();
       }
+      quadrosFps += 1;
+      const amostra = atualizarFps(quadrosFps, desdeFps, now);
+      if (amostra.reiniciar) {
+        quadrosFps = 0;
+        desdeFps = now;
+        if (fpsRef.current) fpsRef.current.textContent = fpsOnRef.current ? `${amostra.fps} FPS` : "";
+      } else if (fpsRef.current && !fpsOnRef.current) fpsRef.current.textContent = "";
       renderer.render(scene, camera);
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
     return () => {
+      sessaoAtual += 1;
       cancelAnimationFrame(frame);
+      observador.disconnect();
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       controls.dispose();
+      for (const material of materiaisFx.values()) {
+        material.map?.dispose();
+        material.dispose();
+      }
+      ambienteExtra?.dispose();
+      sala.dispose();
+      pmrem.dispose();
+      espelho?.dispose();
+      limparTexturas();
       renderer.dispose();
       for (const mesh of malhas.values()) soltar(mesh);
       while (gradeGrupo.children.length) {
@@ -391,7 +615,7 @@ export function Stage3D({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }
         soltar(filho);
       }
     };
-  }, []);
+  }, [preferencia.qualidade]);
 
   function run(next: boolean) {
     actorsRef.current = spawn(jogo);
@@ -419,6 +643,15 @@ export function Stage3D({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }
   return (
     <div className="mcp-stage">
       <canvas ref={canvasRef} />
+      <ControlesPrevia
+        qualidade={preferencia.qualidade}
+        onQualidade={(qualidade) => setPreferencia(gravarPreferenciaPrevia({ qualidade }))}
+        fps={preferencia.fps}
+        onFps={(fps) => setPreferencia(gravarPreferenciaPrevia({ fps }))}
+        pixelArt={preferencia.pixelArt}
+        onPixelArt={(pixelArt) => setPreferencia(gravarPreferenciaPrevia({ pixelArt }))}
+        fpsRef={fpsRef}
+      />
       <Camada
         jogo={jogo}
         fala={fala}

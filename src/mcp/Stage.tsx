@@ -1,6 +1,8 @@
 import { Play, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Jogo } from "./document";
+import { ControlesPrevia } from "./ControlesPrevia";
+import { atualizarFps, bufferDaPrevia, gravarPreferenciaPrevia, lerPreferenciaPrevia, pixelRatioEfetivo, suavizarCanvas } from "./previa";
 import { passoCena, type Impulso } from "./script";
 import { isSide, seguirFase, spawn, stepActors, faseInicial, type Actor } from "./sim";
 import { arquivoAsset, assetVisivel, quadro } from "./assets";
@@ -53,6 +55,14 @@ function shade(hex: string, amount: number) {
 
 export function Stage({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fpsRef = useRef<HTMLSpanElement>(null);
+  const [preferencia, setPreferencia] = useState(lerPreferenciaPrevia);
+  const qualidadeRef = useRef(preferencia.qualidade);
+  const pixelArtRef = useRef(preferencia.pixelArt);
+  const fpsOnRef = useRef(preferencia.fps);
+  qualidadeRef.current = preferencia.qualidade;
+  pixelArtRef.current = preferencia.pixelArt;
+  fpsOnRef.current = preferencia.fps;
   const jogoRef = useRef(jogo);
   const modeRef = useRef<Mode>("edit");
   const actorsRef = useRef<Actor[]>(spawn(jogo));
@@ -81,6 +91,17 @@ export function Stage({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }) 
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+    const caixa = { w: 1, h: 1 };
+    const medir = () => {
+      const alvo = canvas.parentElement ?? canvas;
+      caixa.w = alvo.clientWidth || canvas.clientWidth || 1;
+      caixa.h = alvo.clientHeight || canvas.clientHeight || 1;
+    };
+    const observador = new ResizeObserver(medir);
+    observador.observe(canvas.parentElement ?? canvas);
+    medir();
+    let quadrosFps = 0;
+    let desdeFps = performance.now();
     let frame = 0;
     let last = performance.now();
     let tick = 0;
@@ -305,15 +326,18 @@ export function Stage({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }) 
 
     const draw = () => {
       const current = jogoRef.current;
-      const viewW = canvas.clientWidth || 1;
-      const viewH = canvas.clientHeight || 1;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const width = Math.max(1, Math.floor(viewW * dpr));
-      const height = Math.max(1, Math.floor(viewH * dpr));
+      const viewW = caixa.w || canvas.clientWidth || 1;
+      const viewH = caixa.h || canvas.clientHeight || 1;
+      const dpr = pixelRatioEfetivo(window.devicePixelRatio || 1, qualidadeRef.current);
+      const buffer = bufferDaPrevia(viewW, viewH, dpr);
+      const width = buffer.largura;
+      const height = buffer.altura;
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width;
         canvas.height = height;
       }
+      const suave = suavizarCanvas(pixelArtRef.current);
+      canvas.style.imageRendering = suave ? "auto" : "pixelated";
       const worldW = current.tela.largura;
       const worldH = current.tela.altura;
       const fit = Math.min(viewW / worldW, viewH / worldH);
@@ -364,13 +388,15 @@ export function Stage({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }) 
       top += Math.cos(tick / 23) * tremorRef.current * 0.6;
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.imageSmoothingEnabled = false;
+      ctx.imageSmoothingEnabled = suave;
+      if (suave) ctx.imageSmoothingQuality = "high";
       ctx.fillStyle = current.tela.fundo;
       ctx.fillRect(0, 0, width, height);
       const ox = Math.round(left * dpr * zoom);
       const oy = Math.round(top * dpr * zoom);
       ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, -ox, -oy);
-      ctx.imageSmoothingEnabled = false;
+      ctx.imageSmoothingEnabled = suave;
+      if (suave) ctx.imageSmoothingQuality = "high";
       ctx.fillStyle = current.tela.fundo;
       ctx.fillRect(0, 0, worldW, worldH);
       for (const fundo of current.fundos ?? []) {
@@ -527,11 +553,19 @@ export function Stage({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }) 
       step(dt);
       tick = now;
       draw();
+      quadrosFps += 1;
+      const amostra = atualizarFps(quadrosFps, desdeFps, now);
+      if (amostra.reiniciar) {
+        quadrosFps = 0;
+        desdeFps = now;
+        if (fpsRef.current) fpsRef.current.textContent = fpsOnRef.current ? `${amostra.fps} FPS` : "";
+      } else if (fpsRef.current && !fpsOnRef.current) fpsRef.current.textContent = "";
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(frame);
+      observador.disconnect();
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", clearKeys);
@@ -569,6 +603,15 @@ export function Stage({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }) 
   return (
     <div className="mcp-stage">
       <canvas ref={canvasRef} />
+      <ControlesPrevia
+        qualidade={preferencia.qualidade}
+        onQualidade={(qualidade) => setPreferencia(gravarPreferenciaPrevia({ qualidade }))}
+        fps={preferencia.fps}
+        onFps={(fps) => setPreferencia(gravarPreferenciaPrevia({ fps }))}
+        pixelArt={preferencia.pixelArt}
+        onPixelArt={(pixelArt) => setPreferencia(gravarPreferenciaPrevia({ pixelArt }))}
+        fpsRef={fpsRef}
+      />
       <Camada
         jogo={jogo}
         fala={fala}

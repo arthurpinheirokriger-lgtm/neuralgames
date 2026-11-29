@@ -135,3 +135,64 @@ a { color: var(--color-accent); }
   display: grid;
   z-index: 4;
 }
+
+.mcp-previa-controles {
+  position: absolute;
+  z-index: 5;
+  top: 3.15rem;
+  right: 0.6rem;
+  left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  justify-content: flex-end;
+  max-width: calc(100% - 1.2rem);
+  pointer-events: auto;
+  background: #0e1114c7;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  padding: 0.25rem 0.4rem;
+}
+
+.mcp-previa-controles label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--color-muted);
+  font-size: 0.72rem;
+}
+
+.mcp .mcp-previa-controles select,
+.mcp-previa-controles select,
+.mcp-previa-controles button {
+  width: auto;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface-2);
+  color: var(--color-fg);
+  min-height: 2rem;
+  font: inherit;
+  border-radius: 0.6rem;
+  padding: 0 0.65rem;
+  font-size: 0.75rem;
+}
+
+.mcp-previa-controles button.is-on {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  border-color: var(--color-accent);
+}
+
+.mcp-fps {
+  color: var(--color-fg);
+  background: #0e1114c7;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mcp-fps:empty {
+  display: none;
+}

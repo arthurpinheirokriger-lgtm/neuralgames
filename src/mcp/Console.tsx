@@ -1,6 +1,6 @@
 import { Copy, Send, Server, Trash2, Undo2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { sanitizeJogo, validateJogo, type Jogo } from "./document";
+import { sanitizeJogo, validateJogo, type Dimensao, type Jogo } from "./document";
 import { EXAMPLES } from "./examples";
 import { handleRpc, jogoFromResult, type RpcResponse } from "./rpc";
 import { TOOLS } from "./schema";
@@ -37,6 +37,7 @@ export function Console() {
   const [lingua, setLingua] = useState<Lingua>("javascript");
   const [terminal, setTerminal] = useState("Terminal da engine. A IA escreve aqui. A prévia não é o produto.");
   const [jogo, setJogo] = useState<Jogo>(MARE);
+  const [vista, setVista] = useState<Dimensao>(jogo.dimensao);
   const [past, setPast] = useState<Jogo[]>([]);
   const [tool, setTool] = useState("jogo.definir");
   const [argsText, setArgsText] = useState(pretty(TOOLS[0].modelo));
@@ -79,6 +80,10 @@ export function Console() {
       /* cota */
     }
   }, [jogo, ready]);
+
+  useEffect(() => {
+    setVista(jogo.dimensao);
+  }, [jogo.dimensao]);
 
   const issues = validateJogo(jogo);
 
@@ -287,7 +292,7 @@ export function Console() {
       </header>
       <div className="mcp-split">
         <section className={tab === "ver" ? "mcp-ver is-on" : "mcp-ver"} aria-label="Ver">
-          <p className="mcp-side">Prévia · {jogo.titulo || jogo.dimensao}</p>
+          <p className="mcp-side">Prévia · {jogo.titulo || jogo.dimensao} · {vista === "3d" ? "3D" : "2D"}</p>
           <button type="button" className={jogo.titulo === "Maré" ? "is-on" : ""} onClick={() => remember(MARE)}>
             Maré
           </button>
@@ -305,10 +310,15 @@ export function Console() {
               Volante
             </button>
           </div>
-          <button type="button" className="mcp-dim" onClick={() => remember({ ...jogo, dimensao: jogo.dimensao === "3d" ? "2d" : "3d" })}>
-            {jogo.dimensao === "3d" ? "Mudar para 2D" : "Mudar para 3D"}
+          <button
+            type="button"
+            className={vista === "3d" ? "mcp-dim is-on" : "mcp-dim"}
+            aria-pressed={vista === "3d"}
+            onClick={() => setVista(vista === "3d" ? "2d" : "3d")}
+          >
+            {vista === "3d" ? "Ver em 2D" : "Ver em 3D"}
           </button>
-          {jogo.dimensao === "3d" ? <Stage3D jogo={jogo} jogar /> : <Stage jogo={jogo} jogar />}
+          {vista === "3d" ? <Stage3D jogo={jogo} jogar /> : <Stage jogo={jogo} jogar />}
         </section>
         <section className={tab === "codigo" ? "mcp-code is-on" : "mcp-code"} aria-label="Código">
           <h2>Código</h2>
