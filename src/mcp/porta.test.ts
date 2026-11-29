@@ -128,6 +128,24 @@ describe("porta do mcp", () => {
 
     const curl = responderCredencial(pedido({ method: "GET", host: "127.0.0.1:8080" }), ACESSO);
     assert.equal(curl.status, 403);
+    const navegador = responderCredencial(
+      pedido({
+        method: "GET",
+        host: "127.0.0.1:8080",
+        headers: { referer: "http://127.0.0.1:8080/assets-pedidos", "sec-fetch-site": "same-origin" },
+      }),
+      ACESSO,
+    );
+    assert.equal(navegador.status, 200);
+    const refererEstranho = responderCredencial(
+      pedido({
+        method: "GET",
+        host: "127.0.0.1:8080",
+        headers: { referer: "https://evil.example/assets-pedidos", "sec-fetch-site": "same-origin" },
+      }),
+      ACESSO,
+    );
+    assert.equal(refererEstranho.status, 403);
     const cruzado = responderCredencial(
       pedido({
         method: "GET",

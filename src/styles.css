@@ -196,3 +196,34 @@ a { color: var(--color-accent); }
 .mcp-fps:empty {
   display: none;
 }
+
+.mcp-pedidos .mcp-prateleira li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+.mcp-pedidos .mcp-prateleira p,
+.mcp-pedidos .mcp-prateleira strong {
+  overflow-wrap: anywhere;
+}
+
+.mcp-pedidos button {
+  border: 1px solid var(--color-line);
+  background: var(--color-surface-2);
+  color: var(--color-fg);
+  min-height: 2.75rem;
+  font: inherit;
+  border-radius: 0.6rem;
+  padding: 0 0.75rem;
+}
+
+.mcp-pedidos button.is-primary {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  border-color: var(--color-accent);
+}
+
+.mcp-pedidos-acoes {
+  display: flex;
+  gap: 0.4rem;
+}
