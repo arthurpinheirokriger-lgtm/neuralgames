@@ -567,6 +567,57 @@ export const TOOLS: ToolDef[] = [
     inputSchema: { type: "object", properties: {} },
     modelo: {},
   },
+  {
+    name: "assets_list_packs",
+    description:
+      "Lista packs do catálogo local do SSD, que não entra no repositório. Filtros: categoria (2d, 3d, audio, musica, textura, hdri), tag e licenca (CC0, CC-BY-4.0, dominio-publico). Não copia arquivos.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        categoria: { type: "string" },
+        tag: { type: "string" },
+        licenca: { type: "string" },
+        limite: { type: "number" },
+      },
+    },
+    modelo: { categoria: "audio", tag: "magia" },
+  },
+  {
+    name: "assets_search",
+    description: "Busca packs do SSD pelo nome, tag, efeito, fonte ou caminho. Não copia arquivos.",
+    inputSchema: {
+      type: "object",
+      required: ["busca"],
+      properties: { busca: { type: "string" }, limite: { type: "number" } },
+    },
+    modelo: { busca: "kenney" },
+  },
+  {
+    name: "assets_request_install",
+    description:
+      "Abre um pedido pendente para copiar ou ligar um pack em assets/<pack> do projeto. Devolve a licença e o crédito e pede autorização da pessoa. Não instala e não aprova. A IA não pode aprovar.",
+    inputSchema: {
+      type: "object",
+      required: ["pack", "destino"],
+      properties: {
+        pack: { type: "string", description: "id do pack" },
+        destino: { type: "string", description: "pasta do projeto, sem .." },
+        modo: { type: "string", enum: ["copiar", "link"] },
+      },
+    },
+    modelo: { pack: "3d/kits_lowpoly_kenney/plataforma", destino: "/caminho/do/projeto", modo: "copiar" },
+  },
+  {
+    name: "assets_install",
+    description:
+      "Copia ou liga o pack somente se a pessoa já aprovou o pedido em /assets-pedidos ou com npm run assets:pedidos. Sem essa aprovação, não copia nada. Esta ferramenta não aprova o pedido.",
+    inputSchema: {
+      type: "object",
+      required: ["pedido"],
+      properties: { pedido: { type: "string", description: "id do pedido já aprovado pela pessoa" } },
+    },
+    modelo: { pedido: "0123456789abcdef" },
+  },
 ];
 
 export const TOOL_ALIAS: Record<string, string> = {

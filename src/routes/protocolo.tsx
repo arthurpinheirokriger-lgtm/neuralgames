@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { PROTOCOLO, TOOLS } from "@/mcp/schema";
 
 export const Route = createFileRoute("/protocolo")({ component: Protocolo });
@@ -14,6 +14,9 @@ function Protocolo() {
         <li><code>projeto.salvar</code> devolve um id. Outra IA chama <code>projeto.abrir</code>.</li>
         <li>A pessoa abre o jogo na biblioteca. O motor é o mesmo da prévia.</li>
         <li>O SDK está em <a href="/sdk/neuralgames.js">/sdk/neuralgames.js</a>.</li>
+        <li>
+          Packs do SSD ficam fora do repo. A pessoa autoriza em <Link to="/assets-pedidos">/assets-pedidos</Link>. A IA não aprova.
+        </li>
       </ol>
       <h2>Ferramentas</h2>
       <ul>

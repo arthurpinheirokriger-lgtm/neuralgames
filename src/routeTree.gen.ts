@@ -10,9 +10,11 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AssetsPedidosRouteImport } from './routes/assets-pedidos'
 import { Route as BibliotecaRouteImport } from './routes/biblioteca'
 import { Route as ProtocoloRouteImport } from './routes/protocolo'
 import { Route as ApiAgentesRouteImport } from './routes/api/agentes'
+import { Route as ApiAssetsPedidosRouteImport } from './routes/api/assets-pedidos'
 import { Route as ApiCredencialRouteImport } from './routes/api/credencial'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiProjetosRouteImport } from './routes/api/projetos'
@@ -23,6 +25,11 @@ import { Route as ApiProjetosIdRouteImport } from './routes/api/projetos/$id'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AssetsPedidosRoute = AssetsPedidosRouteImport.update({
+  id: '/assets-pedidos',
+  path: '/assets-pedidos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BibliotecaRoute = BibliotecaRouteImport.update({
@@ -38,6 +45,11 @@ const ProtocoloRoute = ProtocoloRouteImport.update({
 const ApiAgentesRoute = ApiAgentesRouteImport.update({
   id: '/api/agentes',
   path: '/api/agentes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAssetsPedidosRoute = ApiAssetsPedidosRouteImport.update({
+  id: '/api/assets-pedidos',
+  path: '/api/assets-pedidos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCredencialRoute = ApiCredencialRouteImport.update({
@@ -73,9 +85,11 @@ const ApiProjetosIdRoute = ApiProjetosIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/assets-pedidos': typeof AssetsPedidosRoute
   '/biblioteca': typeof BibliotecaRoute
   '/protocolo': typeof ProtocoloRoute
   '/api/agentes': typeof ApiAgentesRoute
+  '/api/assets-pedidos': typeof ApiAssetsPedidosRoute
   '/api/credencial': typeof ApiCredencialRoute
   '/api/mcp': typeof ApiMcpRoute
   '/api/projetos': typeof ApiProjetosRouteWithChildren
@@ -85,9 +99,11 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/assets-pedidos': typeof AssetsPedidosRoute
   '/biblioteca': typeof BibliotecaRoute
   '/protocolo': typeof ProtocoloRoute
   '/api/agentes': typeof ApiAgentesRoute
+  '/api/assets-pedidos': typeof ApiAssetsPedidosRoute
   '/api/credencial': typeof ApiCredencialRoute
   '/api/mcp': typeof ApiMcpRoute
   '/api/projetos': typeof ApiProjetosRouteWithChildren
@@ -98,9 +114,11 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/assets-pedidos': typeof AssetsPedidosRoute
   '/biblioteca': typeof BibliotecaRoute
   '/protocolo': typeof ProtocoloRoute
   '/api/agentes': typeof ApiAgentesRoute
+  '/api/assets-pedidos': typeof ApiAssetsPedidosRoute
   '/api/credencial': typeof ApiCredencialRoute
   '/api/mcp': typeof ApiMcpRoute
   '/api/projetos': typeof ApiProjetosRouteWithChildren
@@ -112,9 +130,11 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/assets-pedidos'
     | '/biblioteca'
     | '/protocolo'
     | '/api/agentes'
+    | '/api/assets-pedidos'
     | '/api/credencial'
     | '/api/mcp'
     | '/api/projetos'
@@ -124,9 +144,11 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/assets-pedidos'
     | '/biblioteca'
     | '/protocolo'
     | '/api/agentes'
+    | '/api/assets-pedidos'
     | '/api/credencial'
     | '/api/mcp'
     | '/api/projetos'
@@ -136,9 +158,11 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/assets-pedidos'
     | '/biblioteca'
     | '/protocolo'
     | '/api/agentes'
+    | '/api/assets-pedidos'
     | '/api/credencial'
     | '/api/mcp'
     | '/api/projetos'
@@ -149,9 +173,11 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AssetsPedidosRoute: typeof AssetsPedidosRoute
   BibliotecaRoute: typeof BibliotecaRoute
   ProtocoloRoute: typeof ProtocoloRoute
   ApiAgentesRoute: typeof ApiAgentesRoute
+  ApiAssetsPedidosRoute: typeof ApiAssetsPedidosRoute
   ApiCredencialRoute: typeof ApiCredencialRoute
   ApiMcpRoute: typeof ApiMcpRoute
   ApiProjetosRoute: typeof ApiProjetosRouteWithChildren
@@ -166,6 +192,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/assets-pedidos': {
+      id: '/assets-pedidos'
+      path: '/assets-pedidos'
+      fullPath: '/assets-pedidos'
+      preLoaderRoute: typeof AssetsPedidosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/biblioteca': {
@@ -187,6 +220,13 @@ declare module '@tanstack/react-router' {
       path: '/api/agentes'
       fullPath: '/api/agentes'
       preLoaderRoute: typeof ApiAgentesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/assets-pedidos': {
+      id: '/api/assets-pedidos'
+      path: '/api/assets-pedidos'
+      fullPath: '/api/assets-pedidos'
+      preLoaderRoute: typeof ApiAssetsPedidosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/credencial': {
@@ -248,9 +288,11 @@ const ApiProjetosRouteWithChildren = ApiProjetosRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AssetsPedidosRoute: AssetsPedidosRoute,
   BibliotecaRoute: BibliotecaRoute,
   ProtocoloRoute: ProtocoloRoute,
   ApiAgentesRoute: ApiAgentesRoute,
+  ApiAssetsPedidosRoute: ApiAssetsPedidosRoute,
   ApiCredencialRoute: ApiCredencialRoute,
   ApiMcpRoute: ApiMcpRoute,
   ApiProjetosRoute: ApiProjetosRouteWithChildren,
