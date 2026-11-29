@@ -67,11 +67,17 @@ async function classificar(arquivo: string): Promise<Leitura> {
   }
 }
 
+export type DiscoGravacao = {
+  escrever?: (caminho: string, corpo: string) => Promise<void>;
+  renomear?: (de: string, para: string) => Promise<void>;
+};
+
 export async function gravarCreditos(opcoes: {
   diretorio: string;
   nome?: string;
   bloco: string;
   id: string;
+  disco?: DiscoGravacao;
 }): Promise<void> {
   const nome = opcoes.nome ?? "CREDITOS.md";
   const arquivo = path.join(opcoes.diretorio, nome);
@@ -91,7 +97,7 @@ export async function gravarCreditos(opcoes: {
     bloco,
     legado.tipo === "arquivo" ? legado.texto : "",
   ]);
-  await gravarSemSeguirLink(arquivo, corpo);
+  await gravarSemSeguirLink(arquivo, corpo, opcoes.disco);
 }
 
 async function exigirArquivoComum(arquivo: string, permitirAusente: boolean) {
@@ -106,32 +112,54 @@ async function exigirArquivoComum(arquivo: string, permitirAusente: boolean) {
 }
 
 /** Grava sem seguir link: tmp aleatório, wx, e lstat do destino antes e depois do rename. */
-export async function gravarSemSeguirLink(destino: string, corpo: string): Promise<void> {
+export async function gravarSemSeguirLink(
+  destino: string,
+  corpo: string,
+  disco?: DiscoGravacao,
+): Promise<void> {
   const dir = path.dirname(destino);
   await mkdirSeguro(dir);
   const tmp = path.join(dir, `.${randomBytes(16).toString("hex")}.tmp`);
   if (!estaDentro(dir, tmp) || !estaDentro(dir, destino)) {
     throw new Error("CREDITOS.md sairia do projeto");
   }
+  const escrever =
+    disco?.escrever ??
+    ((caminho: string, texto: string) =>
+      writeFile(caminho, texto, { encoding: "utf8", flag: "wx" }));
+  const renomear = disco?.renomear ?? rename;
   let criado = false;
   try {
-    await writeFile(tmp, corpo, { encoding: "utf8", flag: "wx" });
+    await escrever(tmp, corpo);
     criado = true;
     await exigirArquivoComum(destino, true);
-    await rename(tmp, destino);
+    await renomear(tmp, destino);
     criado = false;
     await exigirArquivoComum(destino, false);
   } finally {
-    if (!criado) return;
-    try {
-      const st = await lstat(tmp);
-      if (st.isFile() && !st.isSymbolicLink()) await rm(tmp);
-    } catch {
-      /* o temporário já não está no caminho */
-    }
+    if (criado) await rm(tmp, { force: true });
   }
 }
 
 async function mkdirSeguro(dir: string) {
-  await mkdir(dir, { recursive: true });
+  const absoluto = path.resolve(dir);
+  const raiz = path.parse(absoluto).root;
+  const partes = path.relative(raiz, absoluto).split(path.sep).filter(Boolean);
+  let atual = raiz;
+  for (const parte of partes) {
+    atual = path.join(atual, parte);
+    let st: Awaited<ReturnType<typeof lstat>> | null = null;
+    try {
+      st = await lstat(atual);
+    } catch {
+      st = null;
+    }
+    if (!st) {
+      await mkdir(atual);
+      const criado = await lstat(atual);
+      if (criado.isSymbolicLink() || !criado.isDirectory()) throw new Error("CREDITOS.md recusado");
+      continue;
+    }
+    if (st.isSymbolicLink() || !st.isDirectory()) throw new Error("CREDITOS.md recusado");
+  }
 }

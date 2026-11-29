@@ -12,7 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import { crc32, inflateRawSync } from "node:zlib";
 import { estaDentro, formatarBytes } from "./asset-packs.ts";
-import { gravarCreditos } from "./creditos.ts";
+import { gravarCreditos, gravarSemSeguirLink } from "./creditos.ts";
 import { pedidoVeioDaMesa } from "./porta.server.ts";
 import { deployPublico } from "./publico.ts";
 
@@ -374,10 +374,7 @@ async function resolverDestino(
 }
 
 async function escreverAtomico(destino: string, corpo: string) {
-  await mkdir(path.dirname(destino), { recursive: true });
-  const tmp = path.join(path.dirname(destino), `.${path.basename(destino)}.${process.pid}.tmp`);
-  await writeFile(tmp, corpo);
-  await rename(tmp, destino);
+  await gravarSemSeguirLink(destino, corpo);
 }
 
 function unicosPorId(pedidos: PedidoPack[]): PedidoPack[] {
@@ -1166,6 +1163,9 @@ export async function instalarPedidoRemoto(
     const finalReal = await realpath(final);
     if (!estaDentro(destino.caminho, finalReal)) throw new Error("caminho recusado");
     await atualizarCreditos(destino.caminho, pedido);
+    const gravado = await lstat(pedido.creditos_arquivo);
+    if (gravado.isSymbolicLink() || !gravado.isFile())
+      throw new Error("CREDITOS.md não foi gravado");
   } catch (erro) {
     await rm(tmp, { recursive: true, force: true }).catch(() => undefined);
     if (renomeado) await rm(final, { recursive: true, force: true }).catch(() => undefined);
@@ -1178,7 +1178,12 @@ export async function instalarPedidoRemoto(
   pedido.status = "instalado";
   pedido.instaladoEm = agora ? agora() : new Date().toISOString();
   pedido.motivo = "";
-  await gravarPedidos(ctx.pedidos, pedidos);
+  try {
+    await gravarPedidos(ctx.pedidos, pedidos);
+  } catch (erro) {
+    const detalhe = erro instanceof Error ? erro.message : "falha";
+    return { ok: false, texto: `Instalação interrompida. ${detalhe} Nada foi confirmado.` };
+  }
   return {
     ok: true,
     texto: `Instalado em ${final}. Créditos em ${pedido.creditos_arquivo}.`,

@@ -1,12 +1,22 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { lstat, mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  lstat,
+  mkdtemp,
+  mkdir,
+  readFile,
+  readdir,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { deflateRawSync, crc32 } from "node:zlib";
-import { gravarCreditos } from "./creditos.ts";
+import { gravarCreditos, gravarSemSeguirLink } from "./creditos.ts";
 import { guardar, type Acesso } from "./porta.server.ts";
 import { textoFerramentaPublica } from "./publico.ts";
 import { TOOLS } from "./schema.ts";
@@ -461,7 +471,94 @@ describe("packs remotos", () => {
         (await readdir(projeto2)).some((nome) => nome.endsWith(".tmp")),
         false,
       );
+      const soLeitura = path.join(dir, "so-leitura");
+      await mkdir(soLeitura);
+      await chmod(soLeitura, 0o555);
+      try {
+        await assert.rejects(
+          () =>
+            gravarCreditos({
+              diretorio: soLeitura,
+              bloco: "## Novo\n\n- id: novo\n- crédito: ok\n",
+              id: "novo",
+            }),
+          /EACCES|permission/i,
+        );
+        assert.equal((await readdir(soLeitura)).includes("CREDITOS.md"), false);
+      } finally {
+        await chmod(soLeitura, 0o755);
+      }
+      const semEspaco = Object.assign(new Error("ENOSPC"), { code: "ENOSPC" });
+      const vazio = path.join(dir, "vazio");
+      await mkdir(vazio);
+      await assert.rejects(
+        () =>
+          gravarSemSeguirLink(path.join(vazio, "pedidos.json"), "{}", {
+            escrever: async () => {
+              throw semEspaco;
+            },
+          }),
+        (erro: NodeJS.ErrnoException) => erro.code === "ENOSPC",
+      );
+      await assert.rejects(
+        () =>
+          gravarCreditos({
+            diretorio: vazio,
+            bloco: "## Novo\n\n- id: novo\n- crédito: ok\n",
+            id: "novo",
+            disco: {
+              renomear: async () => {
+                throw semEspaco;
+              },
+            },
+          }),
+        (erro: NodeJS.ErrnoException) => erro.code === "ENOSPC",
+      );
+      assert.equal(
+        (await readdir(vazio)).some((nome) => nome.endsWith(".tmp") || nome === "CREDITOS.md"),
+        false,
+      );
+      const real = path.join(dir, "real");
+      await mkdir(real);
+      await symlink(real, path.join(dir, "atalho"));
+      await assert.rejects(
+        () =>
+          gravarCreditos({
+            diretorio: path.join(dir, "atalho", "sub"),
+            bloco: "## Novo\n\n- id: novo\n- crédito: ok\n",
+            id: "novo",
+          }),
+        /recusado/,
+      );
+      assert.equal((await readdir(real)).includes("CREDITOS.md"), false);
+      assert.equal((await readdir(real)).includes("sub"), false);
     } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("pasta só de leitura não anuncia créditos gravados", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-remoto-ro-"));
+    const projeto = path.join(dir, "projeto");
+    try {
+      await mkdir(projeto);
+      const zip = montarZip([{ nome: "a.png", dados: Buffer.from("a") }]);
+      const ctx = await contexto(dir, [packInstalavel("heroi", zip)], projeto, async () => zip);
+      const pedido = await executarFerramentaPacks(
+        "install_pack",
+        { pack: "heroi", destino: projeto },
+        ctx,
+        LOCAL,
+      );
+      assert.equal(pedido.ok, true, pedido.texto);
+      await chmod(projeto, 0o555);
+      const id = /Pedido pendente: ([0-9a-f]+)/.exec(pedido.texto)?.[1] ?? "";
+      const inst = await decidirPackRemoto(ctx, id, "aprovar");
+      assert.equal(inst.ok, false);
+      assert.doesNotMatch(inst.mensagem, /Créditos em/);
+      assert.equal((await readdir(projeto)).includes("CREDITOS.md"), false);
+    } finally {
+      await chmod(projeto, 0o755).catch(() => undefined);
       await rm(dir, { recursive: true, force: true });
     }
   });

@@ -1196,7 +1196,13 @@ export async function instalarPedido(opcoes: {
   if (!estaDentro(destinoReal, destinoFinal) || estaDentro(raizReal, destinoFinal)) {
     return { ok: false, texto: "Destino final fora do projeto. Nada foi copiado." };
   }
-  const pai = await paiSeguro(destinoReal, destinoFinal);
+  let pai: string | null;
+  try {
+    pai = await paiSeguro(destinoReal, destinoFinal);
+  } catch (erro) {
+    const detalhe = erro instanceof Error ? erro.message : "falha";
+    return { ok: false, texto: `Instalação interrompida. ${detalhe}` };
+  }
   if (!pai) return { ok: false, texto: "A pasta assets sai do projeto. Nada foi copiado." };
   const folha = path.join(pai, path.basename(destinoFinal));
   if (!estaDentro(destinoReal, folha)) {
@@ -1212,17 +1218,21 @@ export async function instalarPedido(opcoes: {
     if (pedido.modo === "link") {
       await symlink(origemReal, folha, "dir");
       if (pack.credito_obrigatorio) {
-        const aviso = path.join(pai, `${path.basename(folha)}.CREDITOS.md`);
+        const nomeAviso = `${path.basename(folha)}.CREDITOS.md`;
+        const aviso = path.join(pai, nomeAviso);
         if (!estaDentro(destinoReal, aviso)) {
           await rm(folha, { force: true });
           return { ok: false, texto: "CREDITOS.md sairia do projeto. O link foi removido." };
         }
         await gravarCreditos({
           diretorio: pai,
-          nome: `${path.basename(folha)}.CREDITOS.md`,
+          nome: nomeAviso,
           bloco: creditsMd(pack),
           id: pack.id,
         });
+        const gravado = await lstat(aviso);
+        if (gravado.isSymbolicLink() || !gravado.isFile())
+          throw new Error("CREDITOS.md não foi gravado");
       }
     } else {
       await mkdir(folha);
@@ -1246,11 +1256,15 @@ export async function instalarPedido(opcoes: {
         await dir.close().catch(() => undefined);
       }
       if (pack.credito_obrigatorio) {
+        const creditos = path.join(folha, "CREDITOS.md");
         await gravarCreditos({
           diretorio: folha,
           bloco: creditsMd(pack),
           id: pack.id,
         });
+        const gravado = await lstat(creditos);
+        if (gravado.isSymbolicLink() || !gravado.isFile())
+          throw new Error("CREDITOS.md não foi gravado");
       }
     }
   } catch (erro) {
@@ -1261,7 +1275,12 @@ export async function instalarPedido(opcoes: {
   pedido.status = "instalado";
   pedido.instaladoEm = opcoes.agora ? opcoes.agora() : new Date().toISOString();
   pedido.destino_final = folha;
-  await gravarPedidos(opcoes.pedidos, pedidos);
+  try {
+    await gravarPedidos(opcoes.pedidos, pedidos);
+  } catch (erro) {
+    const detalhe = erro instanceof Error ? erro.message : "falha";
+    return { ok: false, texto: `Instalação interrompida. ${detalhe}` };
+  }
   const cred = pack.credito_obrigatorio
     ? " CREDITOS.md gravado no projeto, sem alterar o SSD."
     : "";

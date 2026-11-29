@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
+  chmod,
   mkdtemp,
   mkdir,
   readFile,
@@ -820,6 +821,50 @@ describe("indexação e instalação", () => {
       assert.equal(await readFile(fora, "utf8"), "SEGREDO-FORA");
       assert.equal((await lstat(creditos)).isSymbolicLink(), true);
     } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("pasta só de leitura não grava catálogo nem anuncia CREDITOS.md", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-ssd-ro-"));
+    const projeto = path.join(dir, "projeto");
+    const saidaDir = path.join(dir, "saida");
+    try {
+      const { raiz } = await montarFixture(dir);
+      const catalogo = path.join(dir, "catalogo.json");
+      await mkdir(projeto);
+      await mkdir(saidaDir);
+      await indexarAssets({ raiz, saida: catalogo });
+      await chmod(saidaDir, 0o555);
+      await assert.rejects(() =>
+        indexarAssets({ raiz, saida: path.join(saidaDir, "catalogo.json") }),
+      );
+      assert.equal((await readdir(saidaDir)).includes("catalogo.json"), false);
+      const pedidos = path.join(dir, "pedidos.json");
+      const aberto = await pedirInstalacao({
+        catalogo,
+        pedidos,
+        pack: "audio/musicas/incompetech_kevinmacleod",
+        destino: projeto,
+        modo: "copiar",
+        limiteBytes: 1024 * 1024,
+      });
+      assert.equal(aberto.ok, true, aberto.texto);
+      await decidirPedido(pedidos, aberto.pedido!.id, "aprovar");
+      await chmod(projeto, 0o555);
+      const inst = await instalarPedido({
+        catalogo,
+        pedidos,
+        id: aberto.pedido!.id,
+        raizEsperada: raiz,
+        projeto,
+      });
+      assert.equal(inst.ok, false);
+      assert.doesNotMatch(inst.texto, /CREDITOS.md gravado/);
+      assert.equal((await readdir(projeto)).includes("CREDITOS.md"), false);
+    } finally {
+      await chmod(saidaDir, 0o755).catch(() => undefined);
+      await chmod(projeto, 0o755).catch(() => undefined);
       await rm(dir, { recursive: true, force: true });
     }
   });
