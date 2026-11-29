@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { deployPublico } from "./publico.ts";
 
 export type Linguagem = "javascript" | "python" | "cpp";
 
@@ -44,6 +45,7 @@ export function linguagemDe(valor: unknown): Linguagem | null {
 }
 
 export function execucaoLigada(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (deployPublico(env)) return false;
   const valor = env.NEURALGAMES_EXEC_ENABLED?.trim().toLowerCase();
   return valor === "1" || valor === "true";
 }

@@ -156,6 +156,11 @@ a { color: var(--color-accent); }
   padding: 0 0.75rem;
 }
 
+a.mcp-brand {
+  color: inherit;
+  text-decoration: none;
+}
+
 .mcp-pedidos button.is-primary {
   background: var(--color-accent);
   color: var(--color-accent-ink);
@@ -165,4 +170,261 @@ a { color: var(--color-accent); }
 .mcp-pedidos-acoes {
   display: flex;
   gap: 0.4rem;
+}
+
+.ne {
+  --ne-bg: #0b0d12;
+  --ne-card: #141824;
+  --ne-line: #2c3148;
+  --ne-fg: #f4f1ff;
+  --ne-muted: #c9c4dc;
+  --ne-accent: #6d4dff;
+  --ne-accent-2: #c4b5fd;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse 70% 42% at 50% -12%, #2a2158 0%, transparent 58%),
+    var(--ne-bg);
+  color: var(--ne-fg);
+  font-family: var(--font-sans);
+}
+
+.ne-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 0.85rem 1.25rem;
+  border-bottom: 1px solid var(--ne-line);
+}
+
+.ne-logo {
+  color: var(--ne-fg);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ne-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+}
+
+.ne-nav a,
+.ne-foot {
+  color: var(--ne-muted);
+  text-decoration: none;
+}
+
+.ne-nav a {
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+}
+
+.ne-linguas {
+  margin-left: auto;
+  display: flex;
+  gap: 0.35rem;
+}
+
+.ne-linguas button,
+.ne-cta,
+.ne-breve,
+.ne-secundario {
+  min-height: 2.75rem;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.92rem;
+}
+
+.ne-linguas button {
+  border: 1px solid var(--ne-line);
+  background: transparent;
+  color: var(--ne-fg);
+  padding: 0 0.85rem;
+}
+
+.ne-linguas button[aria-pressed="true"] {
+  background: #221c44;
+  border-color: var(--ne-accent);
+  color: var(--ne-accent-2);
+}
+
+.ne-main {
+  width: min(44rem, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 2.5rem 0 3rem;
+  flex: 1;
+}
+
+.ne h1 {
+  margin: 0.8rem 0 0.6rem;
+  font-size: clamp(2rem, 5vw, 3.1rem);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+
+.ne h2 {
+  margin: 2.2rem 0 0.8rem;
+  font-size: 1.15rem;
+}
+
+.ne-selo {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--ne-line);
+  border-radius: 999px;
+  color: var(--ne-accent-2);
+  background: #1a1730;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+
+.ne-sub,
+.ne-nota,
+.ne-bloco li,
+.ne-controle li,
+.ne-passos p {
+  color: var(--ne-muted);
+  line-height: 1.5;
+}
+
+.ne-sub {
+  margin: 0;
+  font-size: 1.05rem;
+  max-width: 38rem;
+}
+
+.ne-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.4rem;
+}
+
+.ne-cta,
+.ne-secundario,
+.ne-breve {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0 1.1rem;
+  text-decoration: none;
+}
+
+.ne-cta {
+  background: var(--ne-accent);
+  color: #fff;
+  border: 1px solid var(--ne-accent);
+}
+
+.ne-secundario,
+.ne-breve {
+  border: 1px solid var(--ne-line);
+  background: var(--ne-card);
+  color: var(--ne-fg);
+}
+
+.ne-breve:disabled {
+  cursor: default;
+  color: var(--ne-muted);
+}
+
+.ne-breve strong {
+  color: var(--ne-accent-2);
+  font-weight: 600;
+}
+
+.ne-nota {
+  margin: 0.9rem 0 0;
+  font-size: 0.9rem;
+}
+
+.ne-passos,
+.ne-controle,
+.ne-bloco ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.7rem;
+}
+
+.ne-passos li,
+.ne-controle li,
+.ne-bloco {
+  border: 1px solid var(--ne-line);
+  background: var(--ne-card);
+  border-radius: 0.9rem;
+}
+
+.ne-passos li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.85rem;
+  padding: 0.9rem 1rem;
+}
+
+.ne-passos li span {
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: #221c44;
+  color: var(--ne-accent-2);
+  font-size: 0.85rem;
+}
+
+.ne-passos strong,
+.ne-controle li,
+.ne-bloco li {
+  display: block;
+}
+
+.ne-passos p,
+.ne-bloco li {
+  margin: 0.25rem 0 0;
+}
+
+.ne-controle li,
+.ne-bloco li {
+  padding: 0.85rem 1rem;
+}
+
+.ne-bloco {
+  margin-top: 1rem;
+  padding: 0.4rem 1rem 1rem;
+}
+
+.ne-bloco h2 {
+  margin: 0.8rem 0 0.6rem;
+}
+
+.ne-foot {
+  padding: 1.2rem 1.25rem 1.6rem;
+  font-size: 0.85rem;
+}
+
+.ne button:focus-visible,
+.ne a:focus-visible {
+  outline: 2px solid var(--ne-accent-2);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .ne-acoes,
+  .ne-acoes a,
+  .ne-acoes button {
+    width: 100%;
+  }
 }

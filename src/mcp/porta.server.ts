@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { deployPublico, hostsPublicos } from "./publico.ts";
 
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "::1"]);
 
@@ -23,7 +24,7 @@ function lista(valor: string | undefined): string[] {
 export function acessoDoAmbiente(env: NodeJS.ProcessEnv = process.env): Acesso {
   return {
     token: env.NEURALGAMES_MCP_TOKEN?.trim() ?? "",
-    hosts: lista(env.NEURALGAMES_HOST_ALLOWLIST).map((item) => item.toLowerCase()),
+    hosts: [...new Set([...lista(env.NEURALGAMES_HOST_ALLOWLIST).map((item) => item.toLowerCase()), ...hostsPublicos(env)])],
     origens: lista(env.NEURALGAMES_ORIGIN_ALLOWLIST),
     cors: lista(env.NEURALGAMES_CORS_ALLOWLIST).map((item) => item.replace(/\/+$/, "")),
   };
@@ -170,7 +171,8 @@ export async function guardar(
   const metodo = request.method.toUpperCase();
   const preflight = opcoes.preflight ?? metodo === "OPTIONS";
   const exigeJson = opcoes.json ?? (!preflight && (metodo === "POST" || metodo === "PUT" || metodo === "PATCH"));
-  const sessao = opcoes.sessao ? await opcoes.sessao() : await sessaoHttp(request);
+  const sessaoPedida = opcoes.sessao ? await opcoes.sessao() : await sessaoHttp(request);
+  const sessao = deployPublico() ? false : sessaoPedida;
   const decisao = decidirAcesso({
     method: metodo,
     host: hostDoPedido(request),

@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { PRONTOS } from "@/mcp/prontos";
 import { fetchAutenticado } from "@/mcp/cliente";
+import { listarGuardados } from "@/mcp/navegador";
+import { enderecoLocal } from "@/mcp/publico";
 
 type Item = { id: string; nome: string; dimensao: "2d" | "3d" };
 
@@ -11,6 +13,13 @@ function Biblioteca() {
   const [jogos, setJogos] = useState<Item[]>(PRONTOS.map(({ id, nome, dimensao }) => ({ id, nome, dimensao })));
   const [erro, setErro] = useState("");
   useEffect(() => {
+    if (!enderecoLocal()) {
+      const extras = listarGuardados()
+        .filter((item) => !PRONTOS.some((pronto) => pronto.id === item.id))
+        .map(({ id, nome, dimensao }) => ({ id, nome, dimensao }));
+      setJogos([...PRONTOS.map(({ id, nome, dimensao }) => ({ id, nome, dimensao })), ...extras]);
+      return;
+    }
     let vivo = true;
     fetchAutenticado("/api/projetos")
       .then(async (resposta) => {
@@ -30,7 +39,7 @@ function Biblioteca() {
   return (
     <main className="mcp-doc mcp-biblioteca">
       <p>
-        <Link to="/">Mesa</Link>
+        <Link to="/estudio">Mesa</Link>
       </p>
       <h1>Biblioteca</h1>
       <p>O jogo abre aqui, em tela cheia. O mapa 2D pode ser uma cidade: o teto antigo saiu. Na mesa escolha de lado, 8 direções ou volante.</p>

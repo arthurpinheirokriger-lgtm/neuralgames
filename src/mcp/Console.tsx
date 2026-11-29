@@ -12,6 +12,8 @@ import { MARE, PATIO } from "./prontos";
 import { definirPerfil, perfilAtual } from "./perfil";
 import { melhorarMotor } from "./melhoria";
 import { fetchAutenticado } from "./cliente";
+import { guardarJogo, responderNoNavegador } from "./navegador";
+import { enderecoLocal } from "./publico";
 
 const KEY = "lume.mcp.documento.v1";
 const PERFIL_KEY = "neuralgames.perfil.v1";
@@ -33,6 +35,7 @@ function pretty(value: unknown): string {
 }
 
 export function Console() {
+  const web = !enderecoLocal();
   const [tab, setTab] = useState<Tab>("ver");
   const [lingua, setLingua] = useState<Lingua>("javascript");
   const [terminal, setTerminal] = useState("Terminal da engine. A IA escreve aqui. A prévia não é o produto.");
@@ -95,6 +98,10 @@ export function Console() {
   }
 
   async function rodarCodigo() {
+    if (web) {
+      setTerminal("execução de código desligada");
+      return;
+    }
     setBusy(true);
     try {
       const response = await fetchAutenticado("/api/run", {
@@ -129,6 +136,20 @@ export function Console() {
     const envelope = { jsonrpc: "2.0", id, method, params };
     setBusy(true);
     try {
+      if (web) {
+        const local = responderNoNavegador(envelope);
+        const one = Array.isArray(local) ? local[0] : local;
+        if (one?.error) {
+          pushLog(false, method, one.error.message);
+          return;
+        }
+        const next = jogoFromResult(one?.result);
+        if (next) remember(next);
+        const result = one?.result as { content?: Array<{ text?: string }>; isError?: boolean } | undefined;
+        const text = result?.content?.[0]?.text;
+        pushLog(!result?.isError, `${method} #${id}`, text ?? pretty(one?.result).slice(0, 1200));
+        return;
+      }
       const response = await fetchAutenticado("/api/mcp", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -171,6 +192,10 @@ export function Console() {
   }
 
   async function rodarEquipe() {
+    if (web) {
+      setNote("Neste endereço a equipe não chama um servidor de IA. Conecte as IAs no seu computador.");
+      return;
+    }
     if (!pedido.trim() || !equipe.length) {
       setNote("Escreva o pedido e deixe ao menos um agente ligado.");
       return;
@@ -214,6 +239,16 @@ export function Console() {
   }
 
   async function publicar() {
+    if (web) {
+      try {
+        const salvo = guardarJogo(jogo.titulo || "jogo", jogo);
+        setNote("Guardado na biblioteca. Abrindo o jogo.");
+        window.location.assign(`/jogar/${salvo.id}`);
+      } catch {
+        setNote("Não foi possível guardar neste navegador.");
+      }
+      return;
+    }
     setBusy(true);
     try {
       const resposta = await fetchAutenticado("/api/projetos", {
@@ -248,13 +283,13 @@ export function Console() {
   return (
     <div className="mcp">
       <header className="mcp-top">
-        <div className="mcp-brand">
+        <a className="mcp-brand" href="/">
           <span className="mcp-mark" aria-hidden />
           <div>
             <strong>neuralGAmes</strong>
             <em>Engine</em>
           </div>
-        </div>
+        </a>
         <p className="mcp-lead">Engine de jogos e IA.</p>
         <div className="mcp-pages">
           <button type="button" className={tab === "ia" ? "is-on" : ""} onClick={() => setTab("ia")}>
@@ -342,7 +377,10 @@ export function Console() {
             </button>
           </div>
           <pre className="mcp-terminal">{terminal}</pre>
-          <p className="mcp-note">JavaScript, Python ou C++ com tick movem a cena. Guardar coloca o jogo na biblioteca e abre no motor.</p>
+          <p className="mcp-note">
+            JavaScript, Python ou C++ com tick movem a cena. Guardar coloca o jogo na biblioteca e abre no motor.
+            {web ? " Neste endereço o terminal do servidor fica desligado. A prévia segue no navegador." : ""}
+          </p>
         </section>
         <section className={tab === "ia" ? "mcp-ia is-on" : "mcp-ia"} aria-label="IA">
           <h2>Mesa da IA</h2>
@@ -371,9 +409,15 @@ export function Console() {
                 </button>
               ))}
             </div>
-            <button type="button" className="is-primary" onClick={() => void rodarEquipe()} disabled={busy}>
-              Rodar agentes
-            </button>
+            {web ? (
+              <p className="mcp-note">
+                Neste endereço a equipe não chama um servidor de IA. <a href="/conectar">Conecte ChatGPT, Claude ou Grok</a> no seu computador.
+              </p>
+            ) : (
+              <button type="button" className="is-primary" onClick={() => void rodarEquipe()} disabled={busy}>
+                Rodar agentes
+              </button>
+            )}
             <p className="mcp-note">Cada agente tem o motor inteiro. A função só diz por onde começa.</p>
             {relatos.length > 0 && (
               <ul className="mcp-log">
