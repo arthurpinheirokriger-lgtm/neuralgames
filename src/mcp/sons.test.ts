@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, it } from "node:test";
 import { TEXTOS } from "../web/textos.ts";
 import { emptyJogo, sanitizeJogo } from "./document.ts";
-import { montarOpcoes, registrarCreditoSom } from "./sons-disco.ts";
+import { montarOpcoes, registrarCreditoSom, tratarSonsHttp } from "./sons-disco.ts";
 import { definirDestinoSom, definirEscolhasSom, registrarPecasPack, tocarSom } from "./som.ts";
 import {
   acaoDaTecla,
@@ -371,6 +371,65 @@ describe("crédito do som", () => {
       assert.match(verde, /não obrigatório/);
       assert.match(verde, /id: som\/bookClose/);
     } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("handler HTTP", () => {
+  it("devolve JSON quando o crédito não grava", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-sons-http-"));
+    const projeto = path.join(dir, "projeto");
+    try {
+      const pasta = path.join(projeto, "assets/packs/passos");
+      await mkdir(pasta, { recursive: true });
+      await writeFile(path.join(pasta, "laser1.ogg"), "ogg");
+      const pedidos = path.join(dir, "pedidos.json");
+      await writeFile(
+        pedidos,
+        JSON.stringify({
+          versao: 1,
+          pedidos: [
+            {
+              id: "pedido-passos",
+              status: "instalado",
+              pack: "passos",
+              nome: "Passos",
+              tipo: "sons",
+              cor: "verde",
+              credito: "",
+              destino: projeto,
+              destino_final: pasta,
+            },
+          ],
+        }),
+      );
+      await chmod(projeto, 0o555);
+      const resposta = await tratarSonsHttp(
+        new Request("http://127.0.0.1:8080/api/sons", {
+          method: "POST",
+          headers: {
+            host: "127.0.0.1:8080",
+            origin: "http://127.0.0.1:8080",
+            "content-type": "application/json",
+            "sec-fetch-site": "same-origin",
+          },
+          body: JSON.stringify({ id: "som/laser1" }),
+        }),
+        { pedidos, projeto },
+      );
+      assert.equal(resposta.status, 500);
+      const corpo = (await resposta.json()) as { ok?: boolean; mensagem?: string };
+      assert.equal(corpo.ok, false);
+      assert.match(corpo.mensagem ?? "", /Falha nos sons/);
+      assert.equal(
+        (await readFile(path.join(projeto, "CREDITOS.md"), "utf8").catch(() => "")).includes(
+          "som/laser1",
+        ),
+        false,
+      );
+    } finally {
+      await chmod(projeto, 0o755).catch(() => undefined);
       await rm(dir, { recursive: true, force: true });
     }
   });

@@ -204,7 +204,7 @@ function publica(opcao: OpcaoComOrigem): OpcaoSom {
   };
 }
 
-export async function tratarSonsHttp(
+async function responderSonsHttp(
   request: Request,
   ctx: Pick<ContextoPacks, "pedidos" | "projeto">,
 ): Promise<Response> {
@@ -251,4 +251,16 @@ export async function tratarSonsHttp(
   }
   await registrarCreditoSom({ diretorio: achado.diretorio, opcao: achado });
   return Response.json({ ok: true, mensagem: "crédito anotado", id: achado.id });
+}
+
+export async function tratarSonsHttp(
+  request: Request,
+  ctx: Pick<ContextoPacks, "pedidos" | "projeto">,
+): Promise<Response> {
+  try {
+    return await responderSonsHttp(request, ctx);
+  } catch (erro) {
+    const detalhe = erro instanceof Error ? erro.message : "falha";
+    return Response.json({ ok: false, mensagem: `Falha nos sons: ${detalhe}` }, { status: 500 });
+  }
 }
