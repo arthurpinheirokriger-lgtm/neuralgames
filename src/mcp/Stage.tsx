@@ -9,7 +9,7 @@ import { arquivoAsset, assetVisivel, quadro } from "./assets";
 import { desenho, solido } from "./mapa";
 import { Camada } from "./Camada";
 import { extrasCena } from "./botoes";
-import { pararMusica, tocarMusica, tocarSom, definirVolumes } from "./som";
+import { pararMusica, tocarMusica, tocarSom, definirVolumes, definirEscolhasSom, garantirPecasPack } from "./som";
 import { graos, origemEfeito, spriteEfeito } from "./vfx";
 import { perfilAtual } from "./perfil";
 import { acharPixel, corPixel } from "./pixel";
@@ -75,6 +75,10 @@ export function Stage({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }) 
   const marcoRef = useRef<{ x: number; y: number } | null>(null);
   const tremorRef = useRef(0);
   jogoRef.current = jogo;
+
+  useEffect(() => {
+    garantirPecasPack();
+  }, []);
 
   useEffect(() => {
     faseRef.current = faseInicial(jogo);
@@ -284,6 +288,7 @@ export function Stage({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }) 
         faseRef.current = seguido.faseId;
         actorsRef.current = seguido.actors;
       }
+      definirEscolhasSom(current.som?.eventos);
       if (current.som?.ativo !== false) {
         definirVolumes(current.som?.musicaVolume ?? 0.22, current.som?.efeitoVolume ?? 0.4);
         if (current.som?.musica) tocarMusica(current.som.musica);

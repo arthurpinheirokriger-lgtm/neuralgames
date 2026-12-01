@@ -25,6 +25,7 @@ import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiPacksRemotosRouteImport } from './routes/api/packs-remotos'
 import { Route as ApiProjetosRouteImport } from './routes/api/projetos'
 import { Route as ApiRunRouteImport } from './routes/api/run'
+import { Route as ApiSonsRouteImport } from './routes/api/sons'
 import { Route as EnIndexRouteImport } from './routes/en/index'
 import { Route as EnConnectRouteImport } from './routes/en/connect'
 import { Route as EnNeuralgamesRouteImport } from './routes/en/neuralgames'
@@ -112,6 +113,11 @@ const ApiRunRoute = ApiRunRouteImport.update({
   path: '/api/run',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSonsRoute = ApiSonsRouteImport.update({
+  id: '/api/sons',
+  path: '/api/sons',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnIndexRoute = EnIndexRouteImport.update({
   id: '/en/',
   path: '/en/',
@@ -160,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/api/packs-remotos': typeof ApiPacksRemotosRoute
   '/api/projetos': typeof ApiProjetosRouteWithChildren
   '/api/run': typeof ApiRunRoute
+  '/api/sons': typeof ApiSonsRoute
   '/en/connect': typeof EnConnectRoute
   '/en/neuralgames': typeof EnNeuralgamesRoute
   '/en/waitlist': typeof EnWaitlistRoute
@@ -184,6 +191,7 @@ export interface FileRoutesByTo {
   '/api/packs-remotos': typeof ApiPacksRemotosRoute
   '/api/projetos': typeof ApiProjetosRouteWithChildren
   '/api/run': typeof ApiRunRoute
+  '/api/sons': typeof ApiSonsRoute
   '/en/connect': typeof EnConnectRoute
   '/en/neuralgames': typeof EnNeuralgamesRoute
   '/en/waitlist': typeof EnWaitlistRoute
@@ -209,6 +217,7 @@ export interface FileRoutesById {
   '/api/packs-remotos': typeof ApiPacksRemotosRoute
   '/api/projetos': typeof ApiProjetosRouteWithChildren
   '/api/run': typeof ApiRunRoute
+  '/api/sons': typeof ApiSonsRoute
   '/en/connect': typeof EnConnectRoute
   '/en/neuralgames': typeof EnNeuralgamesRoute
   '/en/waitlist': typeof EnWaitlistRoute
@@ -235,6 +244,7 @@ export interface FileRouteTypes {
     | '/api/packs-remotos'
     | '/api/projetos'
     | '/api/run'
+    | '/api/sons'
     | '/en/connect'
     | '/en/neuralgames'
     | '/en/waitlist'
@@ -259,6 +269,7 @@ export interface FileRouteTypes {
     | '/api/packs-remotos'
     | '/api/projetos'
     | '/api/run'
+    | '/api/sons'
     | '/en/connect'
     | '/en/neuralgames'
     | '/en/waitlist'
@@ -283,6 +294,7 @@ export interface FileRouteTypes {
     | '/api/packs-remotos'
     | '/api/projetos'
     | '/api/run'
+    | '/api/sons'
     | '/en/connect'
     | '/en/neuralgames'
     | '/en/waitlist'
@@ -308,6 +320,7 @@ export interface RootRouteChildren {
   ApiPacksRemotosRoute: typeof ApiPacksRemotosRoute
   ApiProjetosRoute: typeof ApiProjetosRouteWithChildren
   ApiRunRoute: typeof ApiRunRoute
+  ApiSonsRoute: typeof ApiSonsRoute
   EnConnectRoute: typeof EnConnectRoute
   EnNeuralgamesRoute: typeof EnNeuralgamesRoute
   EnWaitlistRoute: typeof EnWaitlistRoute
@@ -429,6 +442,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiRunRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/sons': {
+      id: '/api/sons'
+      path: '/api/sons'
+      fullPath: '/api/sons'
+      preLoaderRoute: typeof ApiSonsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/en/': {
       id: '/en/'
       path: '/en'
@@ -503,6 +523,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPacksRemotosRoute: ApiPacksRemotosRoute,
   ApiProjetosRoute: ApiProjetosRouteWithChildren,
   ApiRunRoute: ApiRunRoute,
+  ApiSonsRoute: ApiSonsRoute,
   EnConnectRoute: EnConnectRoute,
   EnNeuralgamesRoute: EnNeuralgamesRoute,
   EnWaitlistRoute: EnWaitlistRoute,

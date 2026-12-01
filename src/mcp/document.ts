@@ -1,3 +1,5 @@
+import { lerEscolhas } from "./sons.ts";
+
 export type Dimensao = "2d" | "3d";
 
 export type Genero =
@@ -78,7 +80,13 @@ export type Cena = "javascript" | "python" | "cpp";
 
 export type Fisica = { gravidade: number; pulo: number };
 
-export type Som = { ativo: boolean; musica: string; musicaVolume?: number; efeitoVolume?: number };
+export type Som = {
+  ativo: boolean;
+  musica: string;
+  musicaVolume?: number;
+  efeitoVolume?: number;
+  eventos?: Record<string, string>;
+};
 
 export type Fundo = { id: string; cor: string; fator: number; y: number; altura: number };
 
@@ -303,6 +311,7 @@ export function sanitizeJogo(raw: unknown): Jogo | null {
   const luz = asRecord(data.luz);
   const mapa = readMapa(data.mapa);
   const faseAtual = clip(data.faseAtual, 40);
+  const eventosSom = lerEscolhas(asRecord(data.som)?.eventos);
   return {
     ...base,
     titulo: clip(data.titulo, 80),
@@ -336,6 +345,7 @@ export function sanitizeJogo(raw: unknown): Jogo | null {
       musica: clip(asRecord(data.som)?.musica, 80),
       musicaVolume: num(asRecord(data.som)?.musicaVolume, 0.22, 0, 1),
       efeitoVolume: num(asRecord(data.som)?.efeitoVolume, 0.4, 0, 1),
+      ...(eventosSom ? { eventos: eventosSom } : {}),
     },
     efeitos: Array.isArray(data.efeitos) ? data.efeitos.slice(0, 80).map(readEfeito).filter((item) => item !== null) : [],
     pixels: Array.isArray(data.pixels) ? data.pixels.slice(0, 24).map(readPixel).filter((item) => item !== null) : [],
