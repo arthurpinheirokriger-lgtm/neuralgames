@@ -1,12 +1,57 @@
-import { acharRepertorio } from "./repertorio";
+import { fetchAutenticado } from "./cliente.ts";
+import { acharRepertorio } from "./repertorio.ts";
+import { idResolvido } from "./sons.ts";
 
-const ATALHO: Record<string, string> = {
-  pulo: "som/impactSoft_medium_000",
-  passo: "som/footstep_concrete_000",
-  moeda: "som/dropLeather",
-  vitoria: "musica/jingles_HIT00",
-  derrota: "som/impactPunch_heavy_000",
+type PecaTocar = { arquivo: string; classe: "som" | "musica" };
+
+const pecasPack = new Map<string, PecaTocar>();
+let escolhasAtuais: Record<string, string> = {};
+
+export type DestinoSom = {
+  arquivo: (url: string, volume: number) => void;
+  bipe: () => void;
 };
+
+let destino: DestinoSom | null = null;
+
+export function definirEscolhasSom(mapa: Record<string, string> | undefined) {
+  escolhasAtuais = mapa ? { ...mapa } : {};
+}
+
+export function definirDestinoSom(proximo: DestinoSom | null) {
+  destino = proximo;
+}
+
+export function registrarPecasPack(
+  pecas: Array<{ id: string; arquivo: string; classe: "som" | "musica" }>,
+) {
+  pecasPack.clear();
+  for (const peca of pecas) pecasPack.set(peca.id, peca);
+}
+
+let pecasCarregadas: Promise<void> | null = null;
+
+export function garantirPecasPack() {
+  if (typeof window === "undefined" || pecasCarregadas) return;
+  pecasCarregadas = fetchAutenticado("/api/sons")
+    .then(async (resposta) => {
+      if (!resposta.ok) return;
+      const data = (await resposta.json()) as {
+        opcoes?: Array<{ id: string; arquivo: string; classe: "som" | "musica" }>;
+      };
+      if (!Array.isArray(data.opcoes)) return;
+      registrarPecasPack(
+        data.opcoes.filter((opcao) => opcao.classe === "som" || opcao.classe === "musica"),
+      );
+    })
+    .catch(() => undefined);
+}
+
+function pecaTocavel(id: string): PecaTocar | null {
+  const fixa = acharRepertorio(id);
+  if (fixa && fixa.classe !== "efeito") return { arquivo: fixa.arquivo, classe: fixa.classe };
+  return pecasPack.get(id) ?? null;
+}
 
 let volumeMusica = 0.22;
 let volumeEfeito = 0.4;
@@ -35,7 +80,7 @@ function buffer(url: string) {
   if (!ctx) return Promise.resolve(null);
   const existente = buffers.get(url);
   if (existente) return existente;
-  const pedido = fetch(url)
+  const pedido = (url.startsWith("/api/") ? fetchAutenticado(url) : fetch(url))
     .then((resposta) => resposta.arrayBuffer())
     .then((dados) => ctx.decodeAudioData(dados))
     .catch(() => null);
@@ -63,13 +108,7 @@ function tocarUrl(url: string, volume: number, loop = false) {
   });
 }
 
-export function tocarSom(tipo: string) {
-  const id = ATALHO[tipo] ?? tipo;
-  const peca = acharRepertorio(id);
-  if (peca && peca.classe !== "efeito") {
-    tocarUrl(peca.arquivo, peca.classe === "musica" ? volumeMusica : volumeEfeito);
-    return;
-  }
+function bipe() {
   if (typeof window === "undefined") return;
   const ctx = audio();
   if (!ctx) return;
@@ -83,6 +122,26 @@ export function tocarSom(tipo: string) {
   ganho.connect(ctx.destination);
   osc.start();
   osc.stop(ctx.currentTime + 0.14);
+}
+
+function emitir(id: string) {
+  const peca = pecaTocavel(id);
+  if (peca) {
+    const volume = peca.classe === "musica" ? volumeMusica : volumeEfeito;
+    if (destino) destino.arquivo(peca.arquivo, volume);
+    else tocarUrl(peca.arquivo, volume);
+    return;
+  }
+  if (destino) destino.bipe();
+  else bipe();
+}
+
+export function tocarSom(tipo: string) {
+  emitir(idResolvido(tipo, escolhasAtuais));
+}
+
+export function ouvirRepertorio(id: string) {
+  emitir(id);
 }
 
 export function tocarMusica(id: string) {

@@ -12,7 +12,7 @@ import type { Jogo } from "./document";
 import { Camada } from "./Camada";
 import { ControlesPrevia } from "./ControlesPrevia";
 import { extrasCena } from "./botoes";
-import { pararMusica, tocarMusica, tocarSom, definirVolumes } from "./som";
+import { pararMusica, tocarMusica, tocarSom, definirVolumes, definirEscolhasSom, garantirPecasPack } from "./som";
 import { graos, origemEfeito, spriteEfeito } from "./vfx";
 import { passoCena, type Impulso } from "./script";
 import { isSide, seguirFase, spawn, stepActors, faseInicial, type Actor } from "./sim";
@@ -215,6 +215,10 @@ export function Stage3D({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }
   const marcoRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
+    garantirPecasPack();
+  }, []);
+
+  useEffect(() => {
     jogoRef.current = jogo;
     if (modeRef.current === "edit" || jogar) {
       faseRef.current = faseInicial(jogo);
@@ -353,6 +357,7 @@ export function Stage3D({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }
           faseRef.current = seguido.faseId;
           actorsRef.current = seguido.actors;
         }
+        definirEscolhasSom(current.som?.eventos);
         if (current.som?.ativo !== false) {
           definirVolumes(current.som?.musicaVolume ?? 0.22, current.som?.efeitoVolume ?? 0.4);
           if (current.som?.musica) tocarMusica(current.som.musica);

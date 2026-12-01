@@ -1350,7 +1350,7 @@ describe("nomes reservados e rotas públicas", () => {
         env: { ...process.env, VERCEL: "1", NG_RAIZ: process.cwd(), NG_HOOK: hook },
       });
       assert.equal(rodou.status, 0, rodou.stderr);
-      assert.equal(rodou.stdout.trim(), "404 404 404 404");
+      assert.equal(rodou.stdout.trim(), "404 404 404 404 404 404");
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -1375,6 +1375,7 @@ register(pathToFileURL(process.env.NG_HOOK).href);
 const raiz = process.env.NG_RAIZ;
 const packs = await import(pathToFileURL(raiz + "/src/routes/api/packs-remotos.ts").href);
 const assets = await import(pathToFileURL(raiz + "/src/routes/api/assets-pedidos.ts").href);
+const sons = await import(pathToFileURL(raiz + "/src/routes/api/sons.ts").href);
 async function status(mod, metodo) {
   const handler = mod.Route.options.server.handlers[metodo];
   const resposta = await handler({ request: new Request("https://app.vercel.app/api/x") });
@@ -1385,5 +1386,7 @@ console.log([
   await status(packs, "POST"),
   await status(assets, "GET"),
   await status(assets, "POST"),
+  await status(sons, "GET"),
+  await status(sons, "POST"),
 ].join(" "));
 `;

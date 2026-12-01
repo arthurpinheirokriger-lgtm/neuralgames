@@ -46,6 +46,30 @@ export type Textos = {
   escolha: string;
   notaHonesta: string;
   passosIa: string[];
+  sons: {
+    aba: string;
+    titulo: string;
+    intro: string;
+    ouvir: string;
+    escolher: string;
+    fechar: string;
+    confirmar: string;
+    generico: string;
+    sem: string;
+    escolhido: string;
+    atual: string;
+    vazio: string;
+    erro: string;
+    publico: string;
+    padrao: string;
+    teclas: string;
+    idioma: string;
+    credito: string;
+    creditoFalha: string;
+    verde: string;
+    amarela: string;
+    eventos: Record<"pulo" | "passo" | "moeda" | "vitoria" | "derrota", string>;
+  };
 };
 
 export const TEXTOS: Record<Lingua, Textos> = {
@@ -122,6 +146,36 @@ export const TEXTOS: Record<Lingua, Textos> = {
     notaHonesta:
       "No mesmo computador, o endereço local serve clientes como Claude Desktop, Cursor, Claude Code, Codex e Grok CLI. O ChatGPT no modo desenvolvedor, o Claude.ai e o Grok na web não enxergam o localhost. O endereço remoto com OAuth é a fase 5 e ainda não está no ar.",
     passosIa: ["Rode o motor no seu PC.", "Copie o endereço MCP local.", "No app da IA, adicione esse servidor MCP."],
+    sons: {
+      aba: "Sons",
+      titulo: "Sons",
+      intro: "Escolha o som de cada evento. Nada toca sozinho.",
+      ouvir: "Ouvir",
+      escolher: "Escolher",
+      fechar: "Fechar",
+      confirmar: "Usar este som",
+      generico: "Som genérico",
+      sem: "Sem som",
+      escolhido: "Escolhido",
+      atual: "Som atual",
+      vazio: "Nenhum som instalado com licença verde ou amarela.",
+      erro: "Não foi possível ler os sons instalados.",
+      publico: "Neste endereço a instalação fica desligada. Os eventos seguem com o som genérico.",
+      padrao: "Usar o som genérico",
+      teclas: "Setas escolhem, espaço ouve, Enter confirma, Esc fecha.",
+      idioma: "Idioma",
+      credito: "O crédito foi anotado.",
+      creditoFalha: "Não foi possível anotar o crédito. A escolha não mudou.",
+      verde: "CC0",
+      amarela: "Crédito obrigatório",
+      eventos: {
+        pulo: "Pulo",
+        passo: "Passo",
+        moeda: "Moeda",
+        vitoria: "Vitória",
+        derrota: "Derrota",
+      },
+    },
   },
   en: {
     selo: "In progress · waitlist",
@@ -195,6 +249,36 @@ export const TEXTOS: Record<Lingua, Textos> = {
     notaHonesta:
       "On the same computer, the local address serves clients such as Claude Desktop, Cursor, Claude Code, Codex and Grok CLI. ChatGPT in developer mode, Claude.ai and Grok on the web cannot see localhost. The remote address with OAuth is phase 5 and is not live.",
     passosIa: ["Run the engine on your PC.", "Copy the local MCP address.", "In the AI app, add that MCP server."],
+    sons: {
+      aba: "Sounds",
+      titulo: "Sounds",
+      intro: "Pick a sound for each event. Nothing plays on its own.",
+      ouvir: "Listen",
+      escolher: "Choose",
+      fechar: "Close",
+      confirmar: "Use this sound",
+      generico: "Generic sound",
+      sem: "No sound",
+      escolhido: "Chosen",
+      atual: "Current sound",
+      vazio: "No installed sound with a green or yellow license.",
+      erro: "The installed sounds could not be read.",
+      publico: "Installation is off at this address. Events keep the generic sound.",
+      padrao: "Use the generic sound",
+      teclas: "Arrows choose, space listens, Enter confirms, Esc closes.",
+      idioma: "Language",
+      credito: "The credit was recorded.",
+      creditoFalha: "The credit could not be recorded. The choice did not change.",
+      verde: "CC0",
+      amarela: "Credit required",
+      eventos: {
+        pulo: "Jump",
+        passo: "Footstep",
+        moeda: "Coin",
+        vitoria: "Victory",
+        derrota: "Defeat",
+      },
+    },
   },
 };
 

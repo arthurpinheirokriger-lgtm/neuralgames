@@ -15,11 +15,14 @@ import { fetchAutenticado } from "./cliente";
 import { guardarJogo, responderNoNavegador } from "./navegador";
 import { enderecoLocal } from "./publico";
 import { PacksPainel } from "./PacksPainel";
+import { SonsPainel } from "./SonsPainel";
+import { comEscolha } from "./sons";
+import { definirEscolhasSom } from "./som";
 
 const KEY = "lume.mcp.documento.v1";
 const PERFIL_KEY = "neuralgames.perfil.v1";
 
-type Tab = "ver" | "codigo" | "ia" | "packs";
+type Tab = "ver" | "codigo" | "ia" | "packs" | "sons";
 type Lingua = "javascript" | "python" | "cpp";
 
 type LogLine = { id: string; ok: boolean; title: string; body: string };
@@ -94,6 +97,12 @@ export function Console() {
   }, [jogo.dimensao]);
 
   const issues = validateJogo(jogo);
+
+  function escolherSom(evento: string, id: string) {
+    const proximo = comEscolha(jogo, evento, id);
+    definirEscolhasSom(proximo.som.eventos);
+    remember(proximo);
+  }
 
   function remember(next: Jogo) {
     setPast((stack) => [...stack, jogo].slice(-25));
@@ -345,6 +354,14 @@ export function Console() {
             onClick={() => setTab("packs")}
           >
             Packs
+          </button>
+          <button
+            type="button"
+            className={tab === "sons" ? "is-on mcp-alvo" : "mcp-alvo"}
+            aria-pressed={tab === "sons"}
+            onClick={() => setTab("sons")}
+          >
+            Sons
           </button>
         </div>
         <div className="mcp-top-actions">
@@ -638,6 +655,9 @@ export function Console() {
         <section className={tab === "packs" ? "mcp-packs is-on" : "mcp-packs"} aria-label="Packs">
           <PacksPainel />
         </section>
+        <section className={tab === "sons" ? "mcp-sons is-on" : "mcp-sons"} aria-label="Sons">
+          <SonsPainel escolhas={jogo.som.eventos} onEscolha={escolherSom} />
+        </section>
       </div>
 
       <nav className="mcp-dock" aria-label="Lados">
@@ -665,6 +685,14 @@ export function Console() {
           onClick={() => setTab("packs")}
         >
           Packs
+        </button>
+        <button
+          type="button"
+          className={tab === "sons" ? "is-on mcp-alvo" : "mcp-alvo"}
+          aria-pressed={tab === "sons"}
+          onClick={() => setTab("sons")}
+        >
+          Sons
         </button>
       </nav>
     </div>
