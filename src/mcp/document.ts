@@ -1,3 +1,4 @@
+import { lerArquivo, type ArquivoAjustes } from "./ajustes.ts";
 import { lerEscolhas } from "./sons.ts";
 
 export type Dimensao = "2d" | "3d";
@@ -152,6 +153,7 @@ export type Jogo = {
   tela: { largura: number; altura: number; fundo: string };
   luz: Luz;
   fisica: Fisica;
+  ajustes?: ArquivoAjustes;
   cena: Cena;
   codigo: Codigo;
   entidades: Entidade[];
@@ -312,6 +314,7 @@ export function sanitizeJogo(raw: unknown): Jogo | null {
   const mapa = readMapa(data.mapa);
   const faseAtual = clip(data.faseAtual, 40);
   const eventosSom = lerEscolhas(asRecord(data.som)?.eventos);
+  const ajustes = lerArquivo(data.ajustes);
   return {
     ...base,
     titulo: clip(data.titulo, 80),
@@ -332,6 +335,7 @@ export function sanitizeJogo(raw: unknown): Jogo | null {
       gravidade: num(asRecord(data.fisica)?.gravidade, 1480, 200, 4000),
       pulo: num(asRecord(data.fisica)?.pulo, 440, 80, 900),
     },
+    ...(ajustes ? { ajustes } : {}),
     cena: data.cena === "python" || data.cena === "cpp" ? data.cena : "javascript",
     codigo: lerCodigo(data.codigo),
     entidades: entidades as Entidade[],

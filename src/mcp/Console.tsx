@@ -5,7 +5,9 @@ import { EXAMPLES } from "./examples";
 import { handleRpc, jogoFromResult, type RpcResponse } from "./rpc";
 import { TOOLS } from "./schema";
 import { EQUIPE } from "./agentes";
-import { leitura } from "./sim";
+import { isSide, leitura } from "./sim";
+import { AjusteFino } from "./AjusteFinoPainel";
+import { abrirSessao, aplicar, reconciliar, salvarPadrao, type ArcoPrevia } from "./ajustes";
 import { Stage } from "./Stage";
 import { Stage3D } from "./Stage3D";
 import { MARE, PATIO } from "./prontos";
@@ -46,6 +48,8 @@ export function Console() {
     "Terminal da engine. A IA escreve aqui. A prévia não é o produto.",
   );
   const [jogo, setJogo] = useState<Jogo>(MARE);
+  const [sessao, setSessao] = useState(() => abrirSessao(MARE));
+  const [arco, setArco] = useState<ArcoPrevia | null>(null);
   const [vista, setVista] = useState<Dimensao>(jogo.dimensao);
   const [past, setPast] = useState<Jogo[]>([]);
   const [tool, setTool] = useState("jogo.definir");
@@ -75,7 +79,10 @@ export function Console() {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const saved = sanitizeJogo(JSON.parse(raw));
-        if (saved && saved.entidades.length) setJogo(saved);
+        if (saved && saved.entidades.length) {
+          setJogo(saved);
+          setSessao(abrirSessao(saved));
+        }
       }
     } catch {
       /* documento antigo */
@@ -97,6 +104,7 @@ export function Console() {
   }, [jogo.dimensao]);
 
   const issues = validateJogo(jogo);
+  const sentido = aplicar(jogo, sessao.vivo);
 
   function escolherSom(evento: string, id: string) {
     const proximo = comEscolha(jogo, evento, id);
@@ -105,6 +113,7 @@ export function Console() {
   }
 
   function remember(next: Jogo) {
+    setSessao((atual) => reconciliar(atual, jogo, next));
     setPast((stack) => [...stack, jogo].slice(-25));
     setJogo(next);
   }
@@ -113,7 +122,15 @@ export function Console() {
     const prev = past[past.length - 1];
     if (!prev) return;
     setPast((stack) => stack.slice(0, -1));
+    setSessao((atual) => reconciliar(atual, jogo, prev));
     setJogo(prev);
+  }
+
+  function salvarAjuste() {
+    const resultado = salvarPadrao(jogo, sessao);
+    setPast((stack) => [...stack, jogo].slice(-25));
+    setJogo(resultado.jogo);
+    setSessao(resultado.sessao);
   }
 
   async function rodarCodigo() {
@@ -384,9 +401,18 @@ export function Console() {
       </header>
       <div className="mcp-split">
         <section className={tab === "ver" ? "mcp-ver is-on" : "mcp-ver"} aria-label="Ver">
-          <p className="mcp-side">
-            Prévia · {jogo.titulo || jogo.dimensao} · {vista === "3d" ? "3D" : "2D"}
-          </p>
+          <AjusteFino
+            jogo={jogo}
+            sessao={sessao}
+            onSessao={setSessao}
+            onSalvar={salvarAjuste}
+            lado={isSide(jogo)}
+            mostrarArco={isSide(jogo) && vista === "2d"}
+            onArco={setArco}
+          >
+            <p className="mcp-side">
+              Prévia · {jogo.titulo || jogo.dimensao} · {vista === "3d" ? "3D" : "2D"}
+            </p>
           <button
             type="button"
             className={jogo.titulo === "Maré" ? "is-on" : ""}
@@ -432,7 +458,8 @@ export function Console() {
           >
             {vista === "3d" ? "Ver em 2D" : "Ver em 3D"}
           </button>
-          {vista === "3d" ? <Stage3D jogo={jogo} jogar /> : <Stage jogo={jogo} jogar />}
+            {vista === "3d" ? <Stage3D jogo={jogo} jogar sentir={sentido} /> : <Stage jogo={jogo} jogar sentir={sentido} arco={arco} />}
+          </AjusteFino>
         </section>
         <section className={tab === "codigo" ? "mcp-code is-on" : "mcp-code"} aria-label="Código">
           <h2>Código</h2>

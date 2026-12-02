@@ -63,7 +63,7 @@ function bate(actor: Actor, paredes: Ladrilho[]) {
   return paredes.some((wall) => actor.x < wall.x + wall.w && actor.x + actor.w > wall.x && actor.y < wall.y + wall.h && actor.y + actor.h > wall.y);
 }
 
-export function passoBusca(actors: Actor[], mapa: Mapa, dt: number) {
+export function passoBusca(actors: Actor[], mapa: Mapa, dt: number, busca = 48) {
   const player = actors.find((actor) => actor.papel === "jogador" && !actor.hide);
   if (!player) return;
   for (const actor of actors) {
@@ -77,8 +77,8 @@ export function passoBusca(actors: Actor[], mapa: Mapa, dt: number) {
       actor.vy = 0;
       continue;
     }
-    actor.vx = (dx / mag) * 48;
-    actor.vy = (dy / mag) * 48;
+    actor.vx = (dx / mag) * busca;
+    actor.vy = (dy / mag) * busca;
     const antesX = actor.x;
     actor.x += actor.vx * dt;
     if (bate(actor, ladrilhos(mapa, actor.x, actor.y, actor.w, actor.h))) actor.x = antesX;

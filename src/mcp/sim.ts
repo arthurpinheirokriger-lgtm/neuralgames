@@ -1,3 +1,4 @@
+import { MOTOR, SENSACAO_MOTOR, type Sensacao } from "./ajustes";
 import { paint, validateJogo, type Entidade, type Jogo, type Mapa, type PassoTeste, type Regra } from "./document";
 import { ladrilhos, pilha, tocaEspinho, type Ladrilho } from "./mapa";
 import { passoCena, type Impulso } from "./script";
@@ -82,7 +83,7 @@ export function entidadesDaFase(jogo: Jogo): Entidade[] {
   return jogo.entidades.filter((entidade) => ids.has(entidade.id));
 }
 
-export function spawn(jogo: Jogo): Actor[] {
+export function spawn(jogo: Jogo, vidasJogador: number = MOTOR.vidas): Actor[] {
   return entidadesDaFase(jogo).map((entidade) => ({
     id: entidade.id,
     x: entidade.x,
@@ -106,7 +107,7 @@ export function spawn(jogo: Jogo): Actor[] {
     tempo: 0,
     estado: "parado",
     coyote: 0,
-    vida: entidade.papel === "jogador" ? 3 : entidade.papel === "inimigo" ? 2 : 1,
+    vida: entidade.papel === "jogador" ? vidasJogador : entidade.papel === "inimigo" ? 2 : 1,
     pontos: 0,
     golpe: 0,
     piso: pilha(jogo.mapa, entidade.x + entidade.largura / 2, entidade.y + entidade.altura / 2),
@@ -264,9 +265,10 @@ export function stepActors(
   worldH: number,
   dt: number,
   regras: Regra[] = [],
-  fisica: Jogo["fisica"] = { gravidade: 1480, pulo: 440 },
+  fisica: Jogo["fisica"] = { gravidade: MOTOR.gravidade, pulo: MOTOR.pulo },
   mapa: Mapa = { celula: 32, grade: [], andares: [] },
   volante = false,
+  sensacao: Sensacao = SENSACAO_MOTOR,
 ): Passo {
   const player = actors.find((actor) => actor.papel === "jogador" && !actor.hide);
   if (!player) return { ...parado, tocou: [] };
@@ -283,7 +285,7 @@ export function stepActors(
   const axisY = Math.max(-1, Math.min(1, intent.y));
   if (side) {
     const correndo = Math.abs(axisX) > 0.72;
-    player.vx = axisX * (correndo ? 214 : 156);
+    player.vx = axisX * (correndo ? sensacao.correr : sensacao.andar);
     if (player.ground) player.coyote = perfilAtual().coyote;
     else player.coyote -= dt;
     const querPular = intent.jump && !player.latch;
@@ -312,8 +314,8 @@ export function stepActors(
     } else {
       const passo = Math.round(Math.atan2(axisY, axisX) / (Math.PI / 4)) * (Math.PI / 4);
       const forca = Math.min(1, mag);
-      player.vx = Math.cos(passo) * 156 * forca;
-      player.vy = Math.sin(passo) * 156 * forca;
+      player.vx = Math.cos(passo) * sensacao.andar * forca;
+      player.vy = Math.sin(passo) * sensacao.andar * forca;
     }
   }
   const celula = mapa.celula || 32;
@@ -385,7 +387,7 @@ export function stepActors(
     if (actor === player || actor.hide || actor.papel !== "inimigo" || !actor.notas.includes("ronda") || actor.notas.includes("busca")) continue;
     actor.tempo += dt;
     const dir = Math.sin(actor.tempo * 1.5) >= 0 ? 1 : -1;
-    actor.vx = dir * 34;
+    actor.vx = dir * sensacao.ronda;
     const antes = actor.x;
     actor.x += actor.vx * dt;
     const barreiras = [...actors.filter(blocks), ...ladrilhos(mapa, actor.x - 4, actor.y, actor.w + 8, actor.h).map(parede)];
@@ -396,7 +398,7 @@ export function stepActors(
       break;
     }
   }
-  passoBusca(actors, mapa, dt);
+  passoBusca(actors, mapa, dt, sensacao.busca);
   const pisou = new Set<string>();
   if (side && player.vy > 30) {
     for (const actor of actors) {
@@ -442,8 +444,8 @@ export function stepActors(
       }
       if ((evento.tipo === "toca" && evento.papel === "inimigo") || evento.tipo === "cai") {
         if (!side && evento.papel === "inimigo") {
-          if (player.golpe <= 0) {
-            player.vida -= 1;
+          if (player.golpe <= 0 && sensacao.danoToque > 0) {
+            player.vida -= sensacao.danoToque;
             player.golpe = 0.7;
           }
           if (player.vida <= 0) {
@@ -489,11 +491,11 @@ export function stepActors(
   return { fim, caiu, tocou, regra, entidade, avancar };
 }
 
-export function seguirFase(jogo: Jogo, faseId: string, passo: Passo): { faseId: string; fim: Passo["fim"]; actors: Actor[] | null } {
+export function seguirFase(jogo: Jogo, faseId: string, passo: Passo, vidas: number = MOTOR.vidas): { faseId: string; fim: Passo["fim"]; actors: Actor[] | null } {
   if (!passo.avancar) return { faseId, fim: passo.fim, actors: null };
   const next = proximaFase(jogo, faseId);
   if (!next) return { faseId, fim: "win", actors: null };
-  return { faseId: next, fim: "play", actors: spawn(jogoNaFase(jogo, next)) };
+  return { faseId: next, fim: "play", actors: spawn(jogoNaFase(jogo, next), vidas) };
 }
 
 export type Prova = {
