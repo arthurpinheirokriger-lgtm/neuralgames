@@ -14,6 +14,7 @@ import { graos, origemEfeito, spriteEfeito } from "./vfx";
 import { perfilAtual } from "./perfil";
 import { acharPixel, corPixel } from "./pixel";
 import { aplicarItens } from "./itens";
+import { aplicarDoJogo, faseDoArco, pontosDoArco, vidaAoMudar, avancarRelogio, type ArcoPrevia, type Sentir } from "./ajustes";
 
 type Mode = "edit" | "play" | "pause" | "win" | "lose";
 
@@ -53,7 +54,7 @@ function shade(hex: string, amount: number) {
   return `rgb(${r} ${g} ${b})`;
 }
 
-export function Stage({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }) {
+export function Stage({ jogo, jogar = false, sentir, arco = null }: { jogo: Jogo; jogar?: boolean; sentir?: Sentir; arco?: ArcoPrevia | null }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fpsRef = useRef<HTMLSpanElement>(null);
   const [preferencia, setPreferencia] = useState(lerPreferenciaPrevia);
@@ -64,8 +65,17 @@ export function Stage({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }) 
   pixelArtRef.current = preferencia.pixelArt;
   fpsOnRef.current = preferencia.fps;
   const jogoRef = useRef(jogo);
+  const sentidoInicial = sentir ?? aplicarDoJogo(jogo);
+  const sentirRef = useRef(sentidoInicial);
+  sentirRef.current = sentir ?? aplicarDoJogo(jogo);
+  const arcoRef = useRef(arco);
+  arcoRef.current = arco;
+  const reduzidoRef = useRef(false);
   const modeRef = useRef<Mode>("edit");
-  const actorsRef = useRef<Actor[]>(spawn(jogo));
+  const actorsRef = useRef<Actor[]>(spawn(jogo, sentirRef.current.vidas));
+  const vidasVistas = useRef(sentirRef.current.vidas);
+  const relogioRef = useRef(0);
+  const tempoVisto = useRef(sentidoInicial.tempoFase);
   const faseRef = useRef(faseInicial(jogo));
   const [mode, setMode] = useState<Mode>("edit");
   const [hint, setHint] = useState("");
@@ -81,8 +91,12 @@ export function Stage({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }) 
   }, []);
 
   useEffect(() => {
+    const sentido = sentirRef.current ?? aplicarDoJogo(jogo);
     faseRef.current = faseInicial(jogo);
-    actorsRef.current = spawn(jogo);
+    actorsRef.current = spawn(jogo, sentido.vidas);
+    vidasVistas.current = sentido.vidas;
+    relogioRef.current = 0;
+    tempoVisto.current = sentido.tempoFase;
     marcoRef.current = null;
     modeRef.current = jogar ? "play" : "edit";
     setMode(jogar ? "play" : "edit");
@@ -104,6 +118,12 @@ export function Stage({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }) 
     const observador = new ResizeObserver(medir);
     observador.observe(canvas.parentElement ?? canvas);
     medir();
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    reduzidoRef.current = media.matches;
+    const aoReduzir = () => {
+      reduzidoRef.current = media.matches;
+    };
+    media.addEventListener("change", aoReduzir);
     let quadrosFps = 0;
     let desdeFps = performance.now();
     let frame = 0;
@@ -237,7 +257,12 @@ export function Stage({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }) 
     const step = (dt: number) => {
       const current = jogoRef.current;
       const actors = actorsRef.current;
+      const sentido = sentirRef.current ?? aplicarDoJogo(current);
       const player = actors.find((actor) => actor.papel === "jogador" && !actor.hide);
+      if (player && vidasVistas.current !== sentido.vidas) {
+        player.vida = vidaAoMudar(player.vida, vidasVistas.current, sentido.vidas);
+        vidasVistas.current = sentido.vidas;
+      }
       if (!player || modeRef.current !== "play") {
         probe.vx = 0;
         probe.vy = 0;
@@ -277,16 +302,17 @@ export function Stage({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }) 
       ix = Math.max(-1, Math.min(1, ix + impulso.x));
       iy = Math.max(-1, Math.min(1, iy + impulso.y));
       const vaiPular = side && (jump || impulso.pulo) && player.ground && !player.latch;
-      const passo = stepActors(actors, side, { x: ix, y: iy, jump: side && (jump || impulso.pulo), anim: impulso.anim }, current.tela.altura, dt, current.regras, current.fisica, current.mapa, current.genero === "direcao");
+      const passo = stepActors(actors, side, { x: ix, y: iy, jump: side && (jump || impulso.pulo), anim: impulso.anim }, current.tela.altura, dt, current.regras, sentido.fisica, current.mapa, current.genero === "direcao", sentido);
       const usar = keys.has("KeyF") || keys.has("KeyJ");
       const faixas = aplicarItens(actors, current.itens ?? [], usar, dt);
       const agora = performance.now();
       faixasRef.current = faixasRef.current.filter((faixa) => faixa.ate > agora);
       for (const faixa of faixas) faixasRef.current.push({ ...faixa, ate: agora + 320 });
-      const seguido = seguirFase(current, faseRef.current, passo);
+      const seguido = seguirFase(current, faseRef.current, passo, sentido.vidas);
       if (seguido.actors) {
         faseRef.current = seguido.faseId;
         actorsRef.current = seguido.actors;
+        relogioRef.current = 0;
       }
       definirEscolhasSom(current.som?.eventos);
       if (current.som?.ativo !== false) {
@@ -322,6 +348,17 @@ export function Stage({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }) 
         modeRef.current = "lose";
         setMode("lose");
         setHint(passo.regra ? `${passo.regra} · ${current.derrota || passo.entidade}` : passo.caiu ? current.derrota || "Caiu da tela." : current.derrota || "Encostou num inimigo.");
+      }
+      if (modeRef.current === "play") {
+        const relogio = avancarRelogio(relogioRef.current, dt, sentido.tempoFase, tempoVisto.current);
+        relogioRef.current = relogio.corrido;
+        tempoVisto.current = sentido.tempoFase;
+        if (relogio.acabou) {
+          modeRef.current = "lose";
+          setMode("lose");
+          setHint("O tempo da fase acabou.");
+          if (current.som?.ativo !== false) tocarSom("derrota");
+        }
       }
       probe.x = player.x;
       probe.y = player.y;
@@ -533,6 +570,26 @@ export function Stage({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }) 
         }
       }
       ctx.globalAlpha = 1;
+      const pedido = arcoRef.current;
+      const origem = actorsRef.current.find((ator) => ator.papel === "jogador" && !ator.hide);
+      if (pedido && origem && isSide(current) && pedido.pulo > 0) {
+        const pontos = pontosDoArco({ x: origem.x + origem.w / 2, y: origem.y + origem.h }, pedido.pulo, pedido.gravidade, pedido.andar);
+        const fase = faseDoArco(tick / 1000, reduzidoRef.current);
+        ctx.fillStyle = "#e4a15a";
+        pontos.forEach((ponto, indice) => {
+          const progresso = indice / Math.max(1, pontos.length - 1);
+          const perto = !reduzidoRef.current && Math.abs(progresso - fase) < 0.08;
+          ctx.globalAlpha = perto ? 1 : 0.8;
+          ctx.beginPath();
+          ctx.arc(ponto.x, ponto.y, perto ? 3.4 : 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        const topo = pontos.reduce((a, b) => (a.y < b.y ? a : b));
+        ctx.globalAlpha = 1;
+        ctx.font = "600 13px IBM Plex Sans, sans-serif";
+        ctx.fillText(pedido.rotulo, topo.x + 8, topo.y - 10);
+      }
+      ctx.globalAlpha = 1;
       const heroi = actorsRef.current.find((ator) => ator.papel === "jogador");
       if (heroi && modeRef.current === "play") {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -571,6 +628,7 @@ export function Stage({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }) 
     return () => {
       cancelAnimationFrame(frame);
       observador.disconnect();
+      media.removeEventListener("change", aoReduzir);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", clearKeys);
@@ -579,7 +637,11 @@ export function Stage({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }) 
   }, []);
 
   function run(next: boolean) {
-    actorsRef.current = spawn(jogo);
+    const sentido = sentirRef.current ?? aplicarDoJogo(jogo);
+    actorsRef.current = spawn(jogo, sentido.vidas);
+    vidasVistas.current = sentido.vidas;
+    relogioRef.current = 0;
+    tempoVisto.current = sentido.tempoFase;
     const marco = marcoRef.current;
     const heroi = actorsRef.current.find((actor) => actor.papel === "jogador");
     if (marco && heroi) {

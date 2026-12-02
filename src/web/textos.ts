@@ -70,6 +70,46 @@ export type Textos = {
     amarela: string;
     eventos: Record<"pulo" | "passo" | "moeda" | "vitoria" | "derrota", string>;
   };
+  ajuste: {
+    titulo: string;
+    intro: string;
+    grupos: Record<"personagem" | "inimigos" | "fase", string>;
+    campos: Record<"alturaPulo" | "gravidade" | "velocidade" | "velocidadeInimigo" | "danoToque" | "vidas" | "tempoFase", string>;
+    frases: Record<"alturaPulo" | "gravidade" | "velocidade" | "velocidadeInimigo" | "danoToque" | "vidas" | "tempoFase", string>;
+    menos: string;
+    mais: string;
+    salvar: string;
+    voltar: string;
+    desfazer: string;
+    atalho: string;
+    nenhum: string;
+    contagemUm: string;
+    contagem: string;
+    desdeUm: string;
+    desde: string;
+    voltouUm: string;
+    voltou: string;
+    e: string;
+    teclas: string;
+    idioma: string;
+    semLimite: string;
+    normal: string;
+    normalMais: string;
+    normalMenos: string;
+    lenta: string;
+    media: string;
+    rapida: string;
+    coracao: string;
+    coracoes: string;
+    semDano: string;
+    blocos: string;
+    porSegundo: string;
+    segundos: string;
+    inimigoValor: string;
+    arco: string;
+    danoNota: string;
+    notaLado: string;
+  };
 };
 
 export const TEXTOS: Record<Lingua, Textos> = {
@@ -176,6 +216,62 @@ export const TEXTOS: Record<Lingua, Textos> = {
         derrota: "Derrota",
       },
     },
+    ajuste: {
+      titulo: "Ajuste fino",
+      intro: "Mexa e sinta na hora. Sem pedido à IA, sem espera.",
+      grupos: { personagem: "Personagem", inimigos: "Inimigos", fase: "Fase" },
+      campos: {
+        alturaPulo: "Altura do pulo",
+        gravidade: "Gravidade",
+        velocidade: "Velocidade",
+        velocidadeInimigo: "Velocidade",
+        danoToque: "Dano por toque",
+        vidas: "Vidas",
+        tempoFase: "Tempo da fase",
+      },
+      frases: {
+        alturaPulo: "Altura do pulo",
+        gravidade: "Gravidade",
+        velocidade: "Velocidade",
+        velocidadeInimigo: "Velocidade dos inimigos",
+        danoToque: "Dano por toque",
+        vidas: "Vidas",
+        tempoFase: "Tempo da fase",
+      },
+      menos: "Diminuir",
+      mais: "Aumentar",
+      salvar: "Salvar como padrão",
+      voltar: "Voltar ao que a IA fez",
+      desfazer: "Desfazer",
+      atalho: "Ctrl+Z",
+      nenhum: "Nenhum ajuste por salvar",
+      contagemUm: "1 ajuste não salvo",
+      contagem: "{n} ajustes não salvos",
+      desdeUm: "{lista} mudou desde o que a IA fez.",
+      desde: "{lista} mudaram desde o que a IA fez.",
+      voltouUm: "{lista} voltou ao que a IA fez e ainda não foi salvo.",
+      voltou: "{lista} voltaram ao que a IA fez e ainda não foram salvos.",
+      e: "e",
+      teclas: "Tab muda de controle. Setas ajustam. Shift aumenta o passo. R volta ao valor da IA.",
+      idioma: "Idioma",
+      semLimite: "sem limite",
+      normal: "normal",
+      normalMais: "normal +{n}%",
+      normalMenos: "normal −{n}%",
+      lenta: "lenta",
+      media: "média",
+      rapida: "rápida",
+      coracao: "{n} coração",
+      coracoes: "{n} corações",
+      semDano: "sem dano",
+      blocos: "{n} blocos",
+      porSegundo: "{n} blocos/s",
+      segundos: "{n} s",
+      inimigoValor: "{qual} → {n}/s",
+      arco: "altura do pulo: {n} blocos",
+      danoNota: "No jogo visto de lado, encostar no inimigo ainda encerra a fase.",
+      notaLado: "Altura e gravidade valem no jogo de lado.",
+    },
   },
   en: {
     selo: "In progress · waitlist",
@@ -278,6 +374,62 @@ export const TEXTOS: Record<Lingua, Textos> = {
         vitoria: "Victory",
         derrota: "Defeat",
       },
+    },
+    ajuste: {
+      titulo: "Fine tuning",
+      intro: "Move a control and feel it at once. No request to the AI, no waiting.",
+      grupos: { personagem: "Character", inimigos: "Enemies", fase: "Stage" },
+      campos: {
+        alturaPulo: "Jump height",
+        gravidade: "Gravity",
+        velocidade: "Speed",
+        velocidadeInimigo: "Speed",
+        danoToque: "Touch damage",
+        vidas: "Lives",
+        tempoFase: "Stage time",
+      },
+      frases: {
+        alturaPulo: "Jump height",
+        gravidade: "Gravity",
+        velocidade: "Speed",
+        velocidadeInimigo: "Enemy speed",
+        danoToque: "Touch damage",
+        vidas: "Lives",
+        tempoFase: "Stage time",
+      },
+      menos: "Decrease",
+      mais: "Increase",
+      salvar: "Save as default",
+      voltar: "Back to what the AI did",
+      desfazer: "Undo",
+      atalho: "Ctrl+Z",
+      nenhum: "No adjustments to save",
+      contagemUm: "1 unsaved adjustment",
+      contagem: "{n} unsaved adjustments",
+      desdeUm: "{lista} changed from what the AI did.",
+      desde: "{lista} changed from what the AI did.",
+      voltouUm: "{lista} is back to what the AI did and is not saved yet.",
+      voltou: "{lista} are back to what the AI did and are not saved yet.",
+      e: "and",
+      teclas: "Tab moves between controls. Arrows adjust. Shift takes a larger step. R restores the AI value.",
+      idioma: "Language",
+      semLimite: "no limit",
+      normal: "normal",
+      normalMais: "normal +{n}%",
+      normalMenos: "normal −{n}%",
+      lenta: "slow",
+      media: "medium",
+      rapida: "fast",
+      coracao: "{n} heart",
+      coracoes: "{n} hearts",
+      semDano: "no damage",
+      blocos: "{n} blocks",
+      porSegundo: "{n} blocks/s",
+      segundos: "{n} s",
+      inimigoValor: "{qual} → {n}/s",
+      arco: "jump height: {n} blocks",
+      danoNota: "In a side view, touching an enemy still ends the stage.",
+      notaLado: "Height and gravity apply in the side view.",
     },
   },
 };

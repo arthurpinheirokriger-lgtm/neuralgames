@@ -16,6 +16,7 @@ import { pararMusica, tocarMusica, tocarSom, definirVolumes, definirEscolhasSom,
 import { graos, origemEfeito, spriteEfeito } from "./vfx";
 import { passoCena, type Impulso } from "./script";
 import { isSide, seguirFase, spawn, stepActors, faseInicial, type Actor } from "./sim";
+import { aplicarDoJogo, avancarRelogio, vidaAoMudar, type Sentir } from "./ajustes";
 import { aplicarItens } from "./itens";
 import { desenho, solido } from "./mapa";
 import {
@@ -194,7 +195,7 @@ function malha(actor: Actor, sessao: number): THREE.Object3D {
   return mesh;
 }
 
-export function Stage3D({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }) {
+export function Stage3D({ jogo, jogar = false, sentir }: { jogo: Jogo; jogar?: boolean; sentir?: Sentir }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fpsRef = useRef<HTMLSpanElement>(null);
   const [preferencia, setPreferencia] = useState(lerPreferenciaPrevia);
@@ -205,7 +206,13 @@ export function Stage3D({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }
   pixelArtRef.current = preferencia.pixelArt;
   fpsOnRef.current = preferencia.fps;
   const jogoRef = useRef(jogo);
-  const actorsRef = useRef<Actor[]>(spawn(jogo));
+  const sentidoInicial = sentir ?? aplicarDoJogo(jogo);
+  const sentirRef = useRef(sentidoInicial);
+  sentirRef.current = sentir ?? aplicarDoJogo(jogo);
+  const actorsRef = useRef<Actor[]>(spawn(jogo, sentirRef.current.vidas));
+  const vidasVistas = useRef(sentirRef.current.vidas);
+  const relogioRef = useRef(0);
+  const tempoVisto = useRef(sentidoInicial.tempoFase);
   const faseRef = useRef(faseInicial(jogo));
   const modeRef = useRef<Mode>("edit");
   const [mode, setMode] = useState<Mode>("edit");
@@ -222,7 +229,11 @@ export function Stage3D({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }
     jogoRef.current = jogo;
     if (modeRef.current === "edit" || jogar) {
       faseRef.current = faseInicial(jogo);
-      actorsRef.current = spawn(jogo);
+      const sentido = sentirRef.current ?? aplicarDoJogo(jogo);
+      actorsRef.current = spawn(jogo, sentido.vidas);
+      vidasVistas.current = sentido.vidas;
+      relogioRef.current = 0;
+      tempoVisto.current = sentido.tempoFase;
       marcoRef.current = null;
       if (jogar) {
         modeRef.current = "play";
@@ -331,7 +342,12 @@ export function Stage3D({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }
       const current = jogoRef.current;
       const actors = actorsRef.current;
       const lado = isSide(current);
+      const sentido = sentirRef.current ?? aplicarDoJogo(current);
       const player = actors.find((actor) => actor.papel === "jogador" && !actor.hide);
+      if (player && vidasVistas.current !== sentido.vidas) {
+        player.vida = vidaAoMudar(player.vida, vidasVistas.current, sentido.vidas);
+        vidasVistas.current = sentido.vidas;
+      }
       if (player && modeRef.current === "play") {
         let ix = 0;
         let iy = 0;
@@ -346,16 +362,17 @@ export function Stage3D({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }
         ix = Math.max(-1, Math.min(1, ix + impulso.x));
         iy = Math.max(-1, Math.min(1, iy + impulso.y));
         const vaiPular = lado && (jump || impulso.pulo) && player.ground && !player.latch;
-        const passo = stepActors(actors, lado, { x: ix, y: iy, jump: lado && (jump || impulso.pulo), anim: impulso.anim }, current.tela.altura, dt, current.regras, current.fisica, current.mapa, current.genero === "direcao");
+        const passo = stepActors(actors, lado, { x: ix, y: iy, jump: lado && (jump || impulso.pulo), anim: impulso.anim }, current.tela.altura, dt, current.regras, sentido.fisica, current.mapa, current.genero === "direcao", sentido);
         aplicarItens(actors, current.itens ?? [], keys.has("KeyF") || keys.has("KeyJ"), dt);
         for (const marco of current.marcos ?? []) {
           const dentro = player.x < marco.x + marco.largura && player.x + player.w > marco.x && player.y < marco.y + marco.altura && player.y + player.h > marco.y;
           if (dentro) marcoRef.current = { x: marco.x, y: marco.y };
         }
-        const seguido = seguirFase(current, faseRef.current, passo);
+        const seguido = seguirFase(current, faseRef.current, passo, sentido.vidas);
         if (seguido.actors) {
           faseRef.current = seguido.faseId;
           actorsRef.current = seguido.actors;
+          relogioRef.current = 0;
         }
         definirEscolhasSom(current.som?.eventos);
         if (current.som?.ativo !== false) {
@@ -383,6 +400,17 @@ export function Stage3D({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }
           modeRef.current = "lose";
           setMode("lose");
           setHint(passo.regra ? `${passo.regra} · ${current.derrota || passo.entidade}` : current.derrota || "Derrota.");
+        }
+        if (modeRef.current === "play") {
+          const relogio = avancarRelogio(relogioRef.current, dt, sentido.tempoFase, tempoVisto.current);
+          relogioRef.current = relogio.corrido;
+          tempoVisto.current = sentido.tempoFase;
+          if (relogio.acabou) {
+            modeRef.current = "lose";
+            setMode("lose");
+            setHint("O tempo da fase acabou.");
+            if (current.som?.ativo !== false) tocarSom("derrota");
+          }
         }
       }
       const marca = current.entidades.map((entidade) => `${entidade.id}:${entidade.asset}:${entidade.rig}:${entidade.largura}:${entidade.altura}`).join("|");
@@ -623,7 +651,11 @@ export function Stage3D({ jogo, jogar = false }: { jogo: Jogo; jogar?: boolean }
   }, [preferencia.qualidade]);
 
   function run(next: boolean) {
-    actorsRef.current = spawn(jogo);
+    const sentido = sentirRef.current ?? aplicarDoJogo(jogo);
+    actorsRef.current = spawn(jogo, sentido.vidas);
+    vidasVistas.current = sentido.vidas;
+    relogioRef.current = 0;
+    tempoVisto.current = sentido.tempoFase;
     const marco = marcoRef.current;
     const heroi = actorsRef.current.find((actor) => actor.papel === "jogador");
     if (marco && heroi) {

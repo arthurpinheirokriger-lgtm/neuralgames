@@ -28,6 +28,7 @@ import { TIPOS_EFEITO } from "./vfx";
 import { rodarJavaScript } from "./script";
 import { aplicarMapa } from "./mapa";
 import { listarPlugins } from "./plugin";
+import { gravarFisicaDaIa } from "./ajustes";
 import { melhorarJogo, melhorarMotor } from "./melhoria";
 
 export type ApplyResult = { ok: boolean; text: string; jogo: Jogo };
@@ -119,7 +120,8 @@ export function applyTool(jogo: Jogo, rawName: string, rawArgs: unknown): ApplyR
     const motor = melhorarMotor();
     const doc = melhorarJogo(jogo);
     const notas = doc.notas.length ? doc.notas.join(", ") : "documento já no ponto";
-    return { ok: true, text: `${motor.texto} | documento: ${notas}`, jogo: doc.jogo };
+    const fisicaMudou = doc.jogo.fisica.pulo !== jogo.fisica.pulo || doc.jogo.fisica.gravidade !== jogo.fisica.gravidade;
+    return { ok: true, text: `${motor.texto} | documento: ${notas}`, jogo: fisicaMudou ? gravarFisicaDaIa(doc.jogo) : doc.jogo };
   }
 
   if (name === "jogo.limpar") return { ok: true, text: "documento vazio", jogo: emptyJogo() };
@@ -240,7 +242,8 @@ export function applyTool(jogo: Jogo, rawName: string, rawArgs: unknown): ApplyR
       next.cena = cena;
     }
     if (!next.titulo) return { ok: false, text: "titulo é obrigatório", jogo };
-    return { ok: true, text: `jogo ${next.titulo}`, jogo: next };
+    const definido = "gravidade" in args || "pulo" in args ? gravarFisicaDaIa(next) : next;
+    return { ok: true, text: `jogo ${definido.titulo}`, jogo: definido };
   }
 
   if (name === "entidade.criar") {
