@@ -312,6 +312,7 @@ export function Stage({ jogo, jogar = false, sentir, arco = null }: { jogo: Jogo
       if (seguido.actors) {
         faseRef.current = seguido.faseId;
         actorsRef.current = seguido.actors;
+        relogioRef.current = 0;
       }
       definirEscolhasSom(current.som?.eventos);
       if (current.som?.ativo !== false) {

@@ -163,13 +163,8 @@ export function AjusteFino({
     <div className="mcp-previa-corpo">
       <div className="mcp-previa-coluna">
         {children}
-        <div
-          className="mcp-ajuste-faixa"
-          role="status"
-          aria-live="polite"
-          onKeyDown={(event) => aoTeclado(event)}
-        >
-          <div>
+        <div className="mcp-ajuste-faixa" onKeyDown={(event) => aoTeclado(event)}>
+          <div role="status" aria-live="polite">
             <strong>{resumo.titulo}</strong>
             {resumo.detalhe ? <p>{resumo.detalhe}</p> : null}
           </div>
@@ -219,6 +214,7 @@ export function AjusteFino({
             {grupo.id === "personagem" && !lado ? <p className="mcp-note">{t.notaLado}</p> : null}
             {grupo.campos.map((campo) => {
               const nome = t.campos[campo];
+              const nomeAcessivel = t.frases[campo];
               const texto = formatarValor(campo, sessao.vivo[campo], t, lingua);
               const faixa = limitesDo(campo, sessao.vivo, celula);
               const id = `ajuste-${campo}`;
@@ -252,6 +248,7 @@ export function AjusteFino({
                       max={faixa.max}
                       step={faixa.passo}
                       value={Math.min(faixa.max, Math.max(faixa.min, sessao.vivo[campo]))}
+                      aria-label={nomeAcessivel}
                       aria-valuetext={texto}
                       aria-describedby={campo === "danoToque" ? "ajuste-dano-nota" : undefined}
                       onPointerDown={lembrar}
@@ -268,7 +265,7 @@ export function AjusteFino({
                       type="button"
                       className="mcp-ajuste-passo"
                       tabIndex={-1}
-                      aria-label={`${t.menos} ${nome}`}
+                      aria-label={`${t.menos} ${nomeAcessivel}`}
                       onClick={() => mudar(campo, -1)}
                     >
                       −
@@ -277,7 +274,7 @@ export function AjusteFino({
                       type="button"
                       className="mcp-ajuste-passo"
                       tabIndex={-1}
-                      aria-label={`${t.mais} ${nome}`}
+                      aria-label={`${t.mais} ${nomeAcessivel}`}
                       onClick={() => mudar(campo, 1)}
                     >
                       +

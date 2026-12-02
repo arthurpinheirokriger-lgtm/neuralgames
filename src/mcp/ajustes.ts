@@ -153,6 +153,7 @@ function registro(valor: unknown): Record<string, unknown> | null {
 }
 
 function numero(valor: unknown): number | null {
+  if (valor === "") return 0;
   const n = typeof valor === "number" ? valor : typeof valor === "string" ? Number(valor) : NaN;
   return Number.isFinite(n) ? n : null;
 }

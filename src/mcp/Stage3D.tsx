@@ -372,6 +372,7 @@ export function Stage3D({ jogo, jogar = false, sentir }: { jogo: Jogo; jogar?: b
         if (seguido.actors) {
           faseRef.current = seguido.faseId;
           actorsRef.current = seguido.actors;
+          relogioRef.current = 0;
         }
         definirEscolhasSom(current.som?.eventos);
         if (current.som?.ativo !== false) {

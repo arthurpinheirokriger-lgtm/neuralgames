@@ -56,6 +56,11 @@ describe("arquivo de ajustes", () => {
     assert.equal(lido?.ajustes?.ia.vidas, sessao.arquivo.ia.vidas);
     assert.equal(sanitizeJogo({ ...salvo.jogo, ajustes: { version: 2 } })?.ajustes, undefined);
     assert.equal(lerArquivo({ version: 1, ia: { vidas: 0 } }), undefined);
+    const base = valoresDe(emptyJogo());
+    const comVazio = { ...base, danoToque: "", tempoFase: "" };
+    const lidoVazio = lerArquivo({ version: 1, ia: comVazio, padrao: comVazio });
+    assert.equal(lidoVazio?.padrao.danoToque, 0);
+    assert.equal(lidoVazio?.ia.tempoFase, 0);
   });
 
   it("a IA grava pulo e gravidade no arquivo e preserva o padrão que a pessoa já salvou", () => {
@@ -101,6 +106,19 @@ describe("aplicar na prévia", () => {
     assert.equal(avancarRelogio(0, 10, 30, 0).acabou, false);
     assert.equal(avancarRelogio(29, 2, 30, 30).acabou, true);
     assert.equal(avancarRelogio(20, 1, 15, 30).corrido, 1);
+    const quase = avancarRelogio(28, 1, 30, 30);
+    assert.equal(quase.acabou, false);
+    assert.equal(avancarRelogio(quase.corrido, 2, 30, 30).acabou, true);
+    const novaFase = avancarRelogio(0, 2, 30, 30);
+    assert.equal(novaFase.corrido, 2);
+    assert.equal(novaFase.acabou, false);
+    for (const arquivo of ["Stage.tsx", "Stage3D.tsx"]) {
+      const fonte = readFileSync(new URL(`./${arquivo}`, import.meta.url), "utf8");
+      assert.match(
+        fonte,
+        /if \(seguido\.actors\) \{\n\s+faseRef\.current = seguido\.faseId;\n\s+actorsRef\.current = seguido\.actors;\n\s+relogioRef\.current = 0;/,
+      );
+    }
     const motor = readFileSync(new URL("./sim.ts", import.meta.url), "utf8");
     assert.equal(motor.includes("sensacao.andar"), true);
     assert.equal(motor.includes("sensacao.correr"), true);
@@ -209,6 +227,8 @@ describe("painel", () => {
     assert.equal(faixa.detalhe, "Altura do pulo mudou desde o que a IA fez.");
     assert.equal(textoFaixa(suja, en).detalhe, "Jump height changed from what the AI did.");
     assert.equal(Object.keys(pt.campos).join(), Object.keys(en.campos).join());
+    assert.notEqual(pt.frases.velocidade, pt.frases.velocidadeInimigo);
+    assert.notEqual(en.frases.velocidade, en.frases.velocidadeInimigo);
   });
 
   it("o arco fica estático com movimento reduzido e a altura bate com o pulo", () => {
