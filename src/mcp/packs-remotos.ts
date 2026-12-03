@@ -13,6 +13,7 @@ import path from "node:path";
 import { crc32, inflateRawSync } from "node:zlib";
 import { estaDentro, formatarBytes } from "./asset-packs.ts";
 import { gravarCreditos, gravarSemSeguirLink, mkdirSeguro } from "./creditos.ts";
+import { dataDeIso, registrosDePack, type RegistroOrigem } from "./origem.ts";
 import { pedidoVeioDaMesa } from "./porta.server.ts";
 import { deployPublico } from "./publico.ts";
 
@@ -1090,7 +1091,7 @@ export async function instalarPedidoRemoto(
   ctx: ContextoPacks,
   id: string,
   agora?: () => string,
-): Promise<{ ok: boolean; texto: string }> {
+): Promise<{ ok: boolean; texto: string; origens?: RegistroOrigem[] }> {
   const pedidos = await lerPedidos(ctx.pedidos);
   const pedido = pedidos.find((item) => item.id === id);
   if (!pedido) return { ok: false, texto: "Pedido não encontrado. Nada foi instalado." };
@@ -1211,6 +1212,14 @@ export async function instalarPedidoRemoto(
         : "Instalação interrompida.";
     return { ok: false, texto: `${detalhe} Nada foi instalado.` };
   }
+  const licencaCredito = pedido.cor === "verde" ? "CC0" : "CC-BY 4.0";
+  const origens = registrosDePack({
+    nome: pedido.nome,
+    licenca: licencaCredito,
+    categoria: pedido.tipo,
+    caminhos: extraido.arquivos.map((arquivo) => `assets/packs/${pedido.pack}/${arquivo.caminho}`),
+    data: dataDeIso(agora ? agora() : ""),
+  });
   pedido.status = "instalado";
   pedido.instaladoEm = agora ? agora() : new Date().toISOString();
   pedido.motivo = "";
@@ -1218,11 +1227,12 @@ export async function instalarPedidoRemoto(
     if (ctx.falharRegistro) throw Object.assign(new Error("ENOSPC"), { code: "ENOSPC" });
     await gravarPedidos(ctx.pedidos, pedidos);
   } catch {
-    return { ok: false, texto: textoRegistroPendente(final) };
+    return { ok: false, texto: textoRegistroPendente(final), origens };
   }
   return {
     ok: true,
     texto: `Instalado em ${final}. Créditos em ${pedido.creditos_arquivo}.`,
+    origens,
   };
 }
 
@@ -1247,7 +1257,7 @@ export async function decidirPackRemoto(
   id: string,
   decisao: "aprovar" | "negar",
   agora?: () => string,
-): Promise<{ ok: boolean; mensagem: string; pedido?: PedidoPack }> {
+): Promise<{ ok: boolean; mensagem: string; pedido?: PedidoPack; origens?: RegistroOrigem[] }> {
   const pedidos = await lerPedidos(ctx.pedidos);
   const pedido = pedidos.find((item) => item.id === id);
   if (!pedido) return { ok: false, mensagem: "Pedido não encontrado." };
@@ -1280,7 +1290,7 @@ export async function decidirPackRemoto(
       return { ok: false, mensagem: inst.texto, pedido: atual };
     }
     const atual = (await lerPedidos(ctx.pedidos)).find((item) => item.id === id);
-    return { ok: true, mensagem: inst.texto, pedido: atual };
+    return { ok: true, mensagem: inst.texto, pedido: atual, origens: inst.origens };
   } finally {
     travasPedido.delete(pedido.id);
     travasDestino.delete(pedido.destino_final);
@@ -1388,7 +1398,12 @@ async function responderPacksHttp(
   }
   const resultado = await decidirPackRemoto(ctx, id, decisao);
   return Response.json(
-    { ok: resultado.ok, mensagem: resultado.mensagem, pedido: resultado.pedido ?? null },
+    {
+      ok: resultado.ok,
+      mensagem: resultado.mensagem,
+      pedido: resultado.pedido ?? null,
+      origens: resultado.origens ?? [],
+    },
     { status: resultado.ok ? 200 : 409 },
   );
 }

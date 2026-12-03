@@ -8,6 +8,7 @@ import { guardar } from "@/mcp/porta.server";
 import { ehFerramentaAsset, executarFerramentaAssets } from "@/mcp/asset-packs";
 import { ehFerramentaPack, executarFerramentaPacks } from "@/mcp/packs-remotos";
 import { ausenteNoPublico } from "@/mcp/publico";
+import { aplicarRegistros } from "@/mcp/origem";
 import { resolveTool } from "@/mcp/schema";
 
 function json(body: unknown, status = 200) {
@@ -56,7 +57,8 @@ async function despachar(body: unknown): Promise<RpcResponse | RpcResponse[]> {
     }
     if (ehFerramentaAsset(nome) || ehFerramentaAsset(canonico)) {
       const saida = await executarFerramentaAssets(canonico, args);
-      return resposta(id, saida.texto, jogo, !saida.ok);
+      const comOrigem = jogo && saida.origens?.length ? aplicarRegistros(jogo, saida.origens, "pack") : jogo;
+      return resposta(id, saida.texto, comOrigem, !saida.ok);
     }
     const projeto = await despacharProjeto(nome, args, jogo, id);
     if (projeto) return projeto;

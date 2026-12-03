@@ -17,14 +17,16 @@ import { fetchAutenticado } from "./cliente";
 import { guardarJogo, responderNoNavegador } from "./navegador";
 import { enderecoLocal } from "./publico";
 import { PacksPainel } from "./PacksPainel";
+import { OrigemPainel } from "./OrigemPainel";
 import { SonsPainel } from "./SonsPainel";
+import { aplicarRegistros, dataLocal, registrarImportado } from "./origem";
 import { comEscolha } from "./sons";
 import { definirEscolhasSom } from "./som";
 
 const KEY = "lume.mcp.documento.v1";
 const PERFIL_KEY = "neuralgames.perfil.v1";
 
-type Tab = "ver" | "codigo" | "ia" | "packs" | "sons";
+type Tab = "ver" | "codigo" | "ia" | "packs" | "origem" | "sons";
 type Lingua = "javascript" | "python" | "cpp";
 
 type LogLine = { id: string; ok: boolean; title: string; body: string };
@@ -374,6 +376,14 @@ export function Console() {
           </button>
           <button
             type="button"
+            className={tab === "origem" ? "is-on" : ""}
+            aria-pressed={tab === "origem"}
+            onClick={() => setTab("origem")}
+          >
+            Origem
+          </button>
+          <button
+            type="button"
             className={tab === "sons" ? "is-on mcp-alvo" : "mcp-alvo"}
             aria-pressed={tab === "sons"}
             onClick={() => setTab("sons")}
@@ -680,7 +690,18 @@ export function Console() {
           {note && <p className="mcp-note">{note}</p>}
         </section>
         <section className={tab === "packs" ? "mcp-packs is-on" : "mcp-packs"} aria-label="Packs">
-          <PacksPainel />
+          <PacksPainel
+            onOrigens={(registros) => {
+              const proximo = aplicarRegistros(jogo, registros, "pack");
+              if (proximo !== jogo) remember(proximo);
+            }}
+          />
+        </section>
+        <section className={tab === "origem" ? "mcp-origem is-on" : "mcp-origem"} aria-label="Origem">
+          <OrigemPainel
+            jogo={jogo}
+            onImportar={(arquivos) => remember(registrarImportado(jogo, arquivos, dataLocal()))}
+          />
         </section>
         <section className={tab === "sons" ? "mcp-sons is-on" : "mcp-sons"} aria-label="Sons">
           <SonsPainel escolhas={jogo.som.eventos} onEscolha={escolherSom} />
@@ -712,6 +733,14 @@ export function Console() {
           onClick={() => setTab("packs")}
         >
           Packs
+        </button>
+        <button
+          type="button"
+          className={tab === "origem" ? "is-on" : ""}
+          aria-pressed={tab === "origem"}
+          onClick={() => setTab("origem")}
+        >
+          Origem
         </button>
         <button
           type="button"

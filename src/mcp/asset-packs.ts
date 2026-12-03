@@ -21,6 +21,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { gravarCreditos, gravarSemSeguirLink, mkdirSeguro } from "./creditos.ts";
+import { dataDeIso, registrosDePack, type RegistroOrigem } from "./origem.ts";
 import { pedidoVeioDaMesa } from "./porta.server.ts";
 
 const EXTENSOES = new Set([
@@ -1141,6 +1142,27 @@ async function arquivoSeguro(
   return real;
 }
 
+async function nomesCopiaveis(raizReal: string, origemReal: string): Promise<string[]> {
+  const nomes: string[] = [];
+  let dir: Awaited<ReturnType<typeof opendir>>;
+  try {
+    dir = await opendir(origemReal);
+  } catch {
+    return nomes;
+  }
+  try {
+    for await (const ent of dir) {
+      const seguro = await arquivoSeguro(raizReal, origemReal, ent.name);
+      if (seguro) nomes.push(ent.name);
+    }
+  } catch {
+    return nomes;
+  } finally {
+    await dir.close().catch(() => undefined);
+  }
+  return nomes;
+}
+
 export async function instalarPedido(opcoes: {
   catalogo: string;
   pedidos: string;
@@ -1149,7 +1171,7 @@ export async function instalarPedido(opcoes: {
   projeto?: string;
   agora?: () => string;
   falharRegistro?: boolean;
-}): Promise<{ ok: boolean; texto: string }> {
+}): Promise<{ ok: boolean; texto: string; origens?: RegistroOrigem[] }> {
   const pedidos = await lerPedidos(opcoes.pedidos);
   const pedido = pedidos.find((p) => p.id === opcoes.id);
   if (!pedido) return { ok: false, texto: "Pedido não encontrado. Nada foi copiado." };
@@ -1228,6 +1250,7 @@ export async function instalarPedido(opcoes: {
     return { ok: false, texto: "Destino final fora do projeto. Nada foi copiado." };
   }
   const aoLado = pedido.modo === "link";
+  const anotados: string[] = [];
   let ocupado = false;
   try {
     await lstat(folha);
@@ -1291,6 +1314,7 @@ export async function instalarPedido(opcoes: {
             return { ok: false, texto: "Arquivo fora da raiz do catálogo. Nada foi mantido." };
           }
           await copyFile(seguro, path.join(folha, ent.name));
+          anotados.push(ent.name);
         }
       } finally {
         await dir.close().catch(() => undefined);
@@ -1313,6 +1337,15 @@ export async function instalarPedido(opcoes: {
     const detalhe = erro instanceof Error ? erro.message : "falha";
     return { ok: false, texto: `Instalação interrompida. ${detalhe}` };
   }
+  const nomes = pedido.modo === "link" ? await nomesCopiaveis(raizReal, origemReal) : anotados;
+  const base = ["assets", ...partes].join("/");
+  const origens = registrosDePack({
+    nome: pack.nome,
+    licenca: pack.licenca,
+    categoria: pack.categoria,
+    caminhos: nomes.map((nome) => `${base}/${nome}`),
+    data: dataDeIso(opcoes.agora ? opcoes.agora() : ""),
+  });
   pedido.status = "instalado";
   pedido.instaladoEm = opcoes.agora ? opcoes.agora() : new Date().toISOString();
   pedido.destino_final = folha;
@@ -1320,7 +1353,7 @@ export async function instalarPedido(opcoes: {
     if (opcoes.falharRegistro) throw Object.assign(new Error("ENOSPC"), { code: "ENOSPC" });
     await gravarPedidos(opcoes.pedidos, pedidos);
   } catch {
-    return { ok: false, texto: textoRegistroPendente(folha) };
+    return { ok: false, texto: textoRegistroPendente(folha), origens };
   }
   const cred = pack.credito_obrigatorio
     ? " CREDITOS.md gravado no projeto, sem alterar o SSD."
@@ -1328,6 +1361,7 @@ export async function instalarPedido(opcoes: {
   return {
     ok: true,
     texto: `Instalado em ${folha} (${pack.arquivos} arquivos, modo ${pedido.modo}).${cred}`,
+    origens,
   };
 }
 
@@ -1339,7 +1373,7 @@ export async function executarFerramentaAssets(
   nome: string,
   args: Record<string, unknown>,
   ctx: ContextoAssets = contextoDoAmbiente(),
-): Promise<{ ok: boolean; texto: string }> {
+): Promise<{ ok: boolean; texto: string; origens?: RegistroOrigem[] }> {
   if (deployPublico()) {
     if (nome === "assets_list_packs" || nome === "assets_search")
       return { ok: true, texto: "Nenhum pack no catálogo." };
@@ -1386,7 +1420,7 @@ export async function executarFerramentaAssets(
         raizEsperada: ctx.raiz,
         projeto: ctx.projeto,
       });
-      return { ok: r.ok, texto: r.texto };
+      return { ok: r.ok, texto: r.texto, origens: r.origens };
     }
     return { ok: false, texto: `Ferramenta desconhecida: ${nome}` };
   } catch (erro) {
