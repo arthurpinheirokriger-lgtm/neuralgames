@@ -23,7 +23,13 @@ export const ICONE_ORIGEM: Record<ClasseOrigem, string> = {
   desconhecida: "?",
 };
 
-export const LIMITE_REGISTROS = 400;
+/**
+ * Teto só dos arquivos de pack. Um zip remoto cabe inteiro
+ * (`LIMITE_ARQUIVOS_PADRAO` em packs-remotos.ts é 2000).
+ * IA e importado não entram nessa conta: um pack cheio não apaga o registro da IA.
+ * O que passar fica de fora, na ordem em que chegou, e `packsOmitidos` avisa na ficha.
+ */
+export const LIMITE_PACK = 2000;
 
 export type RegistroOrigem = {
   caminho: string;
@@ -39,6 +45,7 @@ export type RegistroOrigem = {
 export type ArquivoOrigem = {
   version: 1;
   registros: RegistroOrigem[];
+  packsOmitidos?: number;
 };
 
 export type LinhaOrigem = {
@@ -90,6 +97,8 @@ export type CopiaOrigem = {
   fichaTipo: string;
   fichaDesconhecidaUm: string;
   fichaDesconhecida: string;
+  fichaPacksOmitidosUm: string;
+  fichaPacksOmitidos: string;
   fichaCreditos: string;
   fichaVazia: string;
   copiar: string;
@@ -133,10 +142,24 @@ export function preencher(modelo: string, vars: Record<string, string | number>)
   return modelo.replace(/\{(\w+)\}/g, (_, chave: string) => String(vars[chave] ?? ""));
 }
 
+function semControle(valor: string): string {
+  let saida = "";
+  for (const char of valor) {
+    if (char.charCodeAt(0) > 31) saida += char;
+  }
+  return saida;
+}
+
+function temControle(valor: string): boolean {
+  for (const char of valor) {
+    if (char.charCodeAt(0) <= 31) return true;
+  }
+  return false;
+}
+
 export function caminhoLimpo(valor: string): string | null {
   const normal = valor.replace(/\\/g, "/").replace(/^\/+/, "").trim();
-  if (!normal || normal.length > 180) return null;
-  if (/[\u0000-\u001f]/.test(normal)) return null;
+  if (!normal || normal.length > 180 || temControle(normal)) return null;
   const partes = normal.split("/");
   if (partes.some((parte) => !parte || parte === "." || parte === "..")) return null;
   return partes.join("/");
@@ -171,7 +194,7 @@ function registro(valor: unknown): Record<string, unknown> | null {
 
 function texto(valor: unknown, max: number): string {
   if (typeof valor !== "string") return "";
-  return valor.replace(/[\u0000-\u001f]/g, "").trim().slice(0, max);
+  return semControle(valor).trim().slice(0, max);
 }
 
 function lerRegistro(raw: unknown): RegistroOrigem | null {
@@ -202,41 +225,88 @@ function lerRegistro(raw: unknown): RegistroOrigem | null {
   return item;
 }
 
+function inteiro(valor: unknown): number {
+  return typeof valor === "number" && Number.isInteger(valor) && valor > 0 && valor < 1_000_000 ? valor : 0;
+}
+
+/** IA e importado entram sempre. Só o pack tem teto, e o excedente fica contado. */
+export function limitarRegistros(lista: RegistroOrigem[]): { registros: RegistroOrigem[]; cortados: number } {
+  const packs: RegistroOrigem[] = [];
+  const outros: RegistroOrigem[] = [];
+  for (const item of lista) {
+    if (item.origem === "pack") packs.push(item);
+    else outros.push(item);
+  }
+  const cortados = Math.max(0, packs.length - LIMITE_PACK);
+  const registros = [...outros, ...packs.slice(0, LIMITE_PACK)];
+  registros.sort((a, b) => a.caminho.localeCompare(b.caminho, "pt"));
+  return { registros, cortados };
+}
+
 export function lerOrigem(raw: unknown): ArquivoOrigem | undefined {
   const data = registro(raw);
   if (!data || data.version !== 1 || !Array.isArray(data.registros)) return undefined;
   const vistos = new Set<string>();
-  const registros: RegistroOrigem[] = [];
+  const lidos: RegistroOrigem[] = [];
   for (const item of data.registros) {
-    if (registros.length >= LIMITE_REGISTROS) break;
     const registroItem = lerRegistro(item);
     if (!registroItem || vistos.has(registroItem.caminho)) continue;
     vistos.add(registroItem.caminho);
-    registros.push(registroItem);
+    lidos.push(registroItem);
   }
-  if (!registros.length) return undefined;
-  registros.sort((a, b) => a.caminho.localeCompare(b.caminho, "pt"));
-  return { version: 1, registros };
+  if (!lidos.length && !inteiro(data.packsOmitidos)) return undefined;
+  const limitado = limitarRegistros(lidos);
+  const packsOmitidos = inteiro(data.packsOmitidos) + limitado.cortados;
+  if (!limitado.registros.length) return undefined;
+  return {
+    version: 1,
+    registros: limitado.registros,
+    ...(packsOmitidos ? { packsOmitidos } : {}),
+  };
 }
 
 function incluir(jogo: Jogo, novos: RegistroOrigem[]): Jogo {
   const atuais = jogo.origem?.registros ?? [];
+  const omitidosAntes = jogo.origem?.packsOmitidos ?? 0;
   const vistos = new Set(atuais.map((item) => item.caminho));
   const registros = [...atuais];
+  let acrescentou = false;
   for (const item of novos) {
-    if (vistos.has(item.caminho) || registros.length >= LIMITE_REGISTROS) continue;
+    if (vistos.has(item.caminho)) continue;
     vistos.add(item.caminho);
     registros.push(item);
+    acrescentou = true;
   }
-  if (registros.length === atuais.length) return jogo;
-  registros.sort((a, b) => a.caminho.localeCompare(b.caminho, "pt"));
-  return { ...jogo, origem: { version: 1, registros } };
+  const limitado = limitarRegistros(registros);
+  const packsOmitidos = omitidosAntes + limitado.cortados;
+  if (!acrescentou && packsOmitidos === omitidosAntes) return jogo;
+  return {
+    ...jogo,
+    origem: {
+      version: 1,
+      registros: limitado.registros,
+      ...(packsOmitidos ? { packsOmitidos } : {}),
+    },
+  };
+}
+
+function lerLista(raw: unknown): RegistroOrigem[] {
+  if (!Array.isArray(raw)) return [];
+  const vistos = new Set<string>();
+  const lidos: RegistroOrigem[] = [];
+  for (const item of raw) {
+    const registroItem = lerRegistro(item);
+    if (!registroItem || vistos.has(registroItem.caminho)) continue;
+    vistos.add(registroItem.caminho);
+    lidos.push(registroItem);
+  }
+  return lidos;
 }
 
 export function aplicarRegistros(jogo: Jogo, raw: unknown, somente?: OrigemRegistrada): Jogo {
-  const lidos = lerOrigem({ version: 1, registros: raw });
-  if (!lidos) return jogo;
-  const registros = somente ? lidos.registros.filter((item) => item.origem === somente) : lidos.registros;
+  const lidos = lerLista(raw);
+  const registros = somente ? lidos.filter((item) => item.origem === somente) : lidos;
+  if (!registros.length) return jogo;
   return incluir(jogo, registros);
 }
 
@@ -434,15 +504,23 @@ function linhaDaFicha(tipo: TipoArquivo, linhas: LinhaOrigem[], copia: CopiaOrig
 export function gerarFicha(
   linhas: LinhaOrigem[],
   copia: CopiaOrigem,
-  opcoes: { titulo: string; data: string; lingua: "pt" | "en" },
+  opcoes: { titulo: string; data: string; lingua: "pt" | "en"; packsOmitidos?: number },
 ): string {
   const titulo = opcoes.titulo.trim() || copia.fichaSemTitulo;
   const cabeca = preencher(copia.fichaCabeca, { titulo, data: formatarData(dataDeIso(opcoes.data), opcoes.lingua) });
-  if (!linhas.length) return [cabeca, "", copia.fichaVazia].join("\n");
+  const omitidos = opcoes.packsOmitidos ?? 0;
+  const avisoPack =
+    omitidos === 1 ? copia.fichaPacksOmitidosUm : omitidos > 1 ? preencher(copia.fichaPacksOmitidos, { n: omitidos }) : "";
+  if (!linhas.length) {
+    const vazio = [cabeca, "", copia.fichaVazia];
+    if (avisoPack) vazio.push("", avisoPack);
+    return vazio.join("\n");
+  }
   const blocos = TIPOS_ARQUIVO.map((tipo) => linhaDaFicha(tipo, linhas, copia)).filter(Boolean);
   const desc = linhas.filter((linha) => linha.origem === "desconhecida").length;
   if (desc === 1) blocos.push(copia.fichaDesconhecidaUm);
   else if (desc > 1) blocos.push(preencher(copia.fichaDesconhecida, { n: desc }));
+  if (avisoPack) blocos.push(avisoPack);
   const corpo = [cabeca, "", ...blocos.map((bloco) => `• ${bloco}`)];
   if (linhas.some((linha) => linha.origem === "pack")) corpo.push("", copia.fichaCreditos);
   return corpo.join("\n");

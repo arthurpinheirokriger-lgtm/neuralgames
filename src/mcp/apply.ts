@@ -34,10 +34,10 @@ import { arquivoNovoDeCodigo, registrarIa, type TipoArquivo } from "./origem";
 
 export type ApplyResult = { ok: boolean; text: string; jogo: Jogo };
 
-export type AutorIa = { ia: string; modelo?: string; data?: string };
+export type AutorIa = { ia?: string; modelo?: string; data?: string };
 
-function autorDaFerramenta(nome: string, autor?: AutorIa): AutorIa {
-  if (autor?.ia) return autor;
+function autorDaFerramenta(nome: string, autor?: AutorIa): { ia: string; modelo?: string; data?: string } {
+  if (autor?.ia) return { ia: autor.ia, modelo: autor.modelo, data: autor.data };
   if (nome === "pixel.criar") return { ia: "imagem", data: autor?.data };
   if (nome === "fala.criar") return { ia: "chat", data: autor?.data };
   return { ia: "conectada", modelo: autor?.modelo, data: autor?.data };
@@ -523,13 +523,13 @@ export function applyTool(jogo: Jogo, rawName: string, rawArgs: unknown, autor?:
     const grade = limparGrade(bruto);
     if (!nome || !grade.length) return { ok: false, text: "pixel precisa de nome e grade. Use letras kwr g b y o p n c e s m e ponto para vazio.", jogo };
     const id = text(args.id, 40) || `pixel/${uid(nome)}`;
-    const jaExistia = (jogo.pixels ?? []).some((item) => item.id === id);
+    const lista = jogo.pixels ?? [];
+    const jaExistia = lista.some((item) => item.id === id);
     const pixel = { id, nome, grade };
-    const pixels = jaExistia
-      ? (jogo.pixels ?? []).map((item) => (item.id === id ? pixel : item))
-      : [...(jogo.pixels ?? []), pixel].slice(0, 24);
+    const pixels = jaExistia ? lista.map((item) => (item.id === id ? pixel : item)) : [...lista, pixel].slice(0, 24);
+    const entrou = pixels.some((item) => item.id === id);
     const base = { ...jogo, pixels };
-    const next = jaExistia ? base : gravarArquivoIa(base, `sprites/${id}.png`, "arte", "pixel.criar", autor);
+    const next = entrou && !jaExistia ? gravarArquivoIa(base, `sprites/${id}.png`, "arte", "pixel.criar", autor) : base;
     return { ok: true, text: `pixel ${id} ${grade[0].length}x${grade.length}. Use o asset "${id}" numa entidade. | ${leitura(next)}`, jogo: next };
   }
 
@@ -700,8 +700,9 @@ export function applyTool(jogo: Jogo, rawName: string, rawArgs: unknown, autor?:
     const jaExistia = jogo.falas.some((item) => item.id === id);
     const fala = { id, quem, texto, quando: text(args.quando, 80) || `toca ${quem}` };
     const falas = jaExistia ? jogo.falas.map((item) => (item.id === id ? fala : item)) : [...jogo.falas, fala].slice(0, 24);
+    const entrou = falas.some((item) => item.id === id);
     const base = { ...jogo, falas };
-    const next = jaExistia ? base : gravarArquivoIa(base, `textos/${id}.json`, "texto", "fala.criar", autor);
+    const next = entrou && !jaExistia ? gravarArquivoIa(base, `textos/${id}.json`, "texto", "fala.criar", autor) : base;
     return { ok: true, text: `fala ${id} | ${leitura(next)}`, jogo: next };
   }
 

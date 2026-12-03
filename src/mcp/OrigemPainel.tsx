@@ -48,7 +48,13 @@ export function OrigemPainel({
   const porTipo = filtrarLinhas(todas, "todos", tipo);
   const nums = contagens(porTipo);
   const visiveis = filtrarLinhas(porTipo, filtro, "todos");
-  const ficha = gerarFicha(todas, t, { titulo: jogo.titulo, data: dataLocal(), lingua });
+  const ficha = gerarFicha(todas, t, {
+    titulo: jogo.titulo,
+    data: dataLocal(),
+    lingua,
+    packsOmitidos: jogo.origem?.packsOmitidos ?? 0,
+  });
+  const selecionadaVisivel = visiveis.some((linha) => linha.caminho === selecionado);
   const desc = contagens(todas).desconhecida;
 
   useEffect(() => {
@@ -178,9 +184,9 @@ export function OrigemPainel({
                 visiveis.map((linha, indice) => (
                   <tr
                     key={linha.caminho}
-                    tabIndex={selecionado === linha.caminho || (!selecionado && indice === 0) ? 0 : -1}
-                    aria-selected={selecionado === linha.caminho}
-                    className={selecionado === linha.caminho ? "is-on" : ""}
+                    tabIndex={(selecionadaVisivel ? linha.caminho === selecionado : indice === 0) ? 0 : -1}
+                    aria-current={linha.caminho === selecionado ? "true" : undefined}
+                    className={linha.caminho === selecionado ? "is-on" : ""}
                     onClick={() => setSelecionado(linha.caminho)}
                     onKeyDown={(event) => tecla(event, indice)}
                   >
@@ -218,11 +224,9 @@ export function OrigemPainel({
             {t.salvar}
           </button>
         </div>
-        {aviso ? (
-          <p role="status" aria-live="polite">
-            {aviso}
-          </p>
-        ) : null}
+        <p className="mcp-origem-status" role="status" aria-live="polite">
+          {aviso}
+        </p>
         <div className="mcp-origem-aviso" role="note">
           <p>
             <strong>{t.avisoTitulo}</strong>

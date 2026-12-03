@@ -789,6 +789,12 @@ a.mcp-brand {
   font-size: 0.85rem;
 }
 
+.mcp-origem-status:empty {
+  height: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
 .mcp-origem-importar {
   display: inline-flex;
   align-items: center;
