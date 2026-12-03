@@ -8,6 +8,7 @@ import { TOOLS } from "./schema";
 import { leitura } from "./sim";
 
 const LIMITE = 8;
+const MODELO_GROK = "grok-4.5";
 
 export type Relato = { id: AgenteId; nome: string; ok: boolean; texto: string; chamadas: string[] };
 
@@ -42,7 +43,7 @@ async function perguntar(id: AgenteId, pedido: string, jogo: Jogo, chave: string
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${chave}` },
     signal: AbortSignal.timeout(45000),
     body: JSON.stringify({
-      model: "grok-4.5",
+      model: MODELO_GROK,
       temperature: 0.2,
       max_tokens: 900,
       messages: [
@@ -98,7 +99,7 @@ async function aplicar(jogo: Jogo, nome: string, args: Record<string, unknown>):
     const saida = await executar(lingua, gravado);
     return { ok: saida.ok, text: saida.text, jogo };
   }
-  return applyTool(jogo, nome, args);
+  return applyTool(jogo, nome, args, { ia: "Grok", modelo: MODELO_GROK });
 }
 
 export async function rodarAgentes(pedido: string, pedidosIds: string[], jogo: Jogo): Promise<{ ok: boolean; texto: string; jogo: Jogo; agentes: Relato[] }> {

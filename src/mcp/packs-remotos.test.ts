@@ -399,6 +399,24 @@ describe("packs remotos", () => {
         LOCAL,
       );
       assert.equal(aprovado.status, 200);
+      const corpo = (await aprovado.json()) as {
+        origens?: Array<{ caminho: string; licenca: string; pack: string; tipo: string; origem: string }>;
+      };
+      assert.equal(
+        corpo.origens?.some(
+          (item) =>
+            item.caminho === "assets/packs/heroi/heroi.png" &&
+            item.licenca === "CC-BY 4.0" &&
+            item.pack === "Herói" &&
+            item.origem === "pack" &&
+            item.tipo === "arte",
+        ),
+        true,
+      );
+      assert.equal(
+        corpo.origens?.some((item) => item.caminho === "assets/packs/heroi/notas/leia.txt" && item.tipo === "texto"),
+        true,
+      );
       const pasta = path.join(projeto, "assets/packs/heroi");
       assert.equal(await readFile(path.join(pasta, "heroi.png"), "utf8"), "png-heroi");
       assert.equal(await readFile(path.join(pasta, "notas/leia.txt"), "utf8"), "texto");

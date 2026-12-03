@@ -243,6 +243,11 @@ describe("indexação e instalação", () => {
       assert.match(credits, /Ada Lovelace/);
       assert.match(credits, /CC-BY 4\.0/);
       assert.match(credits, /id: 3d\/highpoly_objaverse_cc-by\/espada_azul/);
+      assert.equal(inst.origens?.length, 1);
+      assert.equal(inst.origens?.[0]?.origem, "pack");
+      assert.equal(inst.origens?.[0]?.pack, "Espada Azul");
+      assert.equal(inst.origens?.[0]?.licenca, "CC-BY-4.0");
+      assert.match(inst.origens?.[0]?.caminho ?? "", /assets\/3D\/HighPoly_Objaverse_CC-BY\/espada_azul\/espada_azul\.glb$/);
       assert.equal((await readdir(dest)).includes("CREDITS.md"), false);
       assert.equal((await readdir(origem)).includes("CREDITS.md"), false);
       assert.equal((await readdir(origem)).includes("CREDITOS.md"), false);
@@ -304,6 +309,8 @@ describe("indexação e instalação", () => {
       assert.equal((await readdir(pasta)).includes("CREDITS.md"), false);
       assert.equal((await readdir(pasta)).includes("CREDITOS.md"), false);
       assert.equal((await readdir(pasta)).includes("atalho.png"), false);
+      assert.equal(copia.origens?.some((item) => item.caminho.endsWith("atalho.png")), false);
+      assert.equal(copia.origens?.some((item) => item.caminho.endsWith("bloco.obj") && item.licenca === "CC0" && item.origem === "pack"), true);
 
       const linkProjeto = path.join(dir, "projeto-link");
       await mkdir(linkProjeto);
@@ -330,6 +337,11 @@ describe("indexação e instalação", () => {
         await realpath(alvo),
         await realpath(path.join(raiz, "Audio/Musicas/Incompetech_KevinMacLeod")),
       );
+      assert.equal(
+        ligado.origens?.some((item) => item.caminho.endsWith("amanhecer.mp3") && item.tipo === "musica" && item.licenca === "CC-BY-4.0"),
+        true,
+      );
+      assert.equal(ligado.origens?.some((item) => item.caminho.includes("CREDITOS")), false);
       const aviso = await readFile(`${alvo}.CREDITOS.md`, "utf8");
       assert.match(aviso, /Kevin MacLeod \(incompetech\.com\)/);
       assert.equal(

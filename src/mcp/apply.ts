@@ -30,8 +30,22 @@ import { aplicarMapa } from "./mapa";
 import { listarPlugins } from "./plugin";
 import { gravarFisicaDaIa } from "./ajustes";
 import { melhorarJogo, melhorarMotor } from "./melhoria";
+import { arquivoNovoDeCodigo, registrarIa, type TipoArquivo } from "./origem";
 
 export type ApplyResult = { ok: boolean; text: string; jogo: Jogo };
+
+export type AutorIa = { ia: string; modelo?: string; data?: string };
+
+function autorDaFerramenta(nome: string, autor?: AutorIa): AutorIa {
+  if (autor?.ia) return autor;
+  if (nome === "pixel.criar") return { ia: "imagem", data: autor?.data };
+  if (nome === "fala.criar") return { ia: "chat", data: autor?.data };
+  return { ia: "conectada", modelo: autor?.modelo, data: autor?.data };
+}
+
+function gravarArquivoIa(jogo: Jogo, caminho: string, tipo: TipoArquivo, ferramenta: string, autor?: AutorIa): Jogo {
+  return registrarIa(jogo, [{ caminho, tipo }], autorDaFerramenta(ferramenta, autor));
+}
 
 function fonte(value: unknown): string {
   if (typeof value !== "string") return "";
@@ -88,7 +102,7 @@ function posesDeOssos(raw: unknown): PoseOsso[] {
   return poses;
 }
 
-export function applyTool(jogo: Jogo, rawName: string, rawArgs: unknown): ApplyResult {
+export function applyTool(jogo: Jogo, rawName: string, rawArgs: unknown, autor?: AutorIa): ApplyResult {
   const name = resolveTool(rawName);
   const args = record(rawArgs);
 
@@ -103,7 +117,7 @@ export function applyTool(jogo: Jogo, rawName: string, rawArgs: unknown): ApplyR
       if (!callName || resolveTool(callName) === "lote") {
         return { ok: false, text: `${lines.length} ok · lote aninhado ou sem nome`, jogo: current };
       }
-      const step = applyTool(current, callName, call.arguments ?? {});
+      const step = applyTool(current, callName, call.arguments ?? {}, autor);
       lines.push(step.text);
       current = step.jogo;
       if (!step.ok) return { ok: false, text: lines.join(" · "), jogo: current };
@@ -156,10 +170,16 @@ export function applyTool(jogo: Jogo, rawName: string, rawArgs: unknown): ApplyR
     if (!lingua) return { ok: false, text: "linguagem deve ser javascript, python ou cpp", jogo };
     const corpo = fonte(args.texto);
     if (!corpo.trim()) return { ok: false, text: "texto vazio", jogo };
-    const next = { ...jogo, codigo: { ...jogo.codigo, [lingua]: corpo } };
+    const anterior = jogo.codigo[lingua] ?? "";
+    const modelo = emptyJogo().codigo[lingua];
+    let next = { ...jogo, codigo: { ...jogo.codigo, [lingua]: corpo } };
     if (lingua === "javascript" && /function\s+tick\s*\(/.test(corpo)) next.cena = "javascript";
     if (lingua === "python" && /def\s+tick\s*\(/.test(corpo)) next.cena = "python";
     if (lingua === "cpp" && /tick\s*\(/.test(corpo)) next.cena = "cpp";
+    const ext = lingua === "python" ? "py" : lingua === "cpp" ? "cpp" : "js";
+    if (arquivoNovoDeCodigo(anterior, corpo, modelo)) {
+      next = gravarArquivoIa(next, `codigo/${lingua}.${ext}`, "codigo", "codigo.escrever", autor);
+    }
     const aviso =
       next.cena === lingua ? `${lingua} gravado na cena` : `${lingua} gravado no terminal. a cena está em ${next.cena}`;
     return { ok: true, text: `${aviso} | ${leitura(next)}`, jogo: next };
@@ -503,11 +523,13 @@ export function applyTool(jogo: Jogo, rawName: string, rawArgs: unknown): ApplyR
     const grade = limparGrade(bruto);
     if (!nome || !grade.length) return { ok: false, text: "pixel precisa de nome e grade. Use letras kwr g b y o p n c e s m e ponto para vazio.", jogo };
     const id = text(args.id, 40) || `pixel/${uid(nome)}`;
+    const jaExistia = (jogo.pixels ?? []).some((item) => item.id === id);
     const pixel = { id, nome, grade };
-    const pixels = (jogo.pixels ?? []).some((item) => item.id === id)
+    const pixels = jaExistia
       ? (jogo.pixels ?? []).map((item) => (item.id === id ? pixel : item))
       : [...(jogo.pixels ?? []), pixel].slice(0, 24);
-    const next = { ...jogo, pixels };
+    const base = { ...jogo, pixels };
+    const next = jaExistia ? base : gravarArquivoIa(base, `sprites/${id}.png`, "arte", "pixel.criar", autor);
     return { ok: true, text: `pixel ${id} ${grade[0].length}x${grade.length}. Use o asset "${id}" numa entidade. | ${leitura(next)}`, jogo: next };
   }
 
@@ -675,9 +697,11 @@ export function applyTool(jogo: Jogo, rawName: string, rawArgs: unknown): ApplyR
     const texto = text(args.texto, 240);
     if (!quem || !texto) return { ok: false, text: "quem e texto são obrigatórios", jogo };
     const id = text(args.id, 40) || uid(quem);
+    const jaExistia = jogo.falas.some((item) => item.id === id);
     const fala = { id, quem, texto, quando: text(args.quando, 80) || `toca ${quem}` };
-    const falas = jogo.falas.some((item) => item.id === id) ? jogo.falas.map((item) => (item.id === id ? fala : item)) : [...jogo.falas, fala].slice(0, 24);
-    const next = { ...jogo, falas };
+    const falas = jaExistia ? jogo.falas.map((item) => (item.id === id ? fala : item)) : [...jogo.falas, fala].slice(0, 24);
+    const base = { ...jogo, falas };
+    const next = jaExistia ? base : gravarArquivoIa(base, `textos/${id}.json`, "texto", "fala.criar", autor);
     return { ok: true, text: `fala ${id} | ${leitura(next)}`, jogo: next };
   }
 

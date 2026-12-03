@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchAutenticado } from "./cliente";
 import { enderecoLocal } from "./publico";
 import { rotuloLicenca, TEXTOS_PACKS, type LinguaPacks } from "./packs-textos";
+import type { RegistroOrigem } from "./origem";
 
 type Cor = "verde" | "amarela" | "vermelha";
 
@@ -48,7 +49,7 @@ function Licenca({ cor, lingua }: { cor: Cor; lingua: LinguaPacks }) {
   );
 }
 
-export function PacksPainel() {
+export function PacksPainel({ onOrigens }: { onOrigens?: (registros: RegistroOrigem[]) => void } = {}) {
   const web = !enderecoLocal();
   const [lingua, setLingua] = useState<LinguaPacks>("pt");
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
@@ -106,8 +107,9 @@ export function PacksPainel() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ id, decisao }),
       });
-      const data = (await resposta.json()) as { mensagem?: string };
+      const data = (await resposta.json()) as { mensagem?: string; origens?: RegistroOrigem[] };
       setAviso(data.mensagem || "");
+      if (resposta.ok && decisao === "aprovar" && Array.isArray(data.origens)) onOrigens?.(data.origens);
       await carregar();
     } catch {
       setAviso("");
