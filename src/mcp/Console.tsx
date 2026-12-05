@@ -1,5 +1,5 @@
 import { Copy, Send, Server, Trash2, Undo2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { sanitizeJogo, validateJogo, type Dimensao, type Jogo } from "./document";
 import { EXAMPLES } from "./examples";
 import { handleRpc, jogoFromResult, type RpcResponse } from "./rpc";
@@ -18,7 +18,10 @@ import { guardarJogo, responderNoNavegador } from "./navegador";
 import { enderecoLocal } from "./publico";
 import { PacksPainel } from "./PacksPainel";
 import { OrigemPainel } from "./OrigemPainel";
+import { ConferenciaPainel } from "./ConferenciaPainel";
+import { linguaDoArquivo } from "./conferencia";
 import { SonsPainel } from "./SonsPainel";
+import { TEXTOS } from "../web/textos";
 import { aplicarRegistros, dataLocal, registrarImportado } from "./origem";
 import { comEscolha } from "./sons";
 import { definirEscolhasSom } from "./som";
@@ -26,7 +29,7 @@ import { definirEscolhasSom } from "./som";
 const KEY = "lume.mcp.documento.v1";
 const PERFIL_KEY = "neuralgames.perfil.v1";
 
-type Tab = "ver" | "codigo" | "ia" | "packs" | "origem" | "sons";
+type Tab = "ver" | "codigo" | "ia" | "packs" | "origem" | "conferencia" | "sons";
 type Lingua = "javascript" | "python" | "cpp";
 
 type LogLine = { id: string; ok: boolean; title: string; body: string };
@@ -66,6 +69,8 @@ export function Console() {
   >([]);
   const [note, setNote] = useState("");
   const [seq, setSeq] = useState(1);
+  const fonteRef = useRef<HTMLTextAreaElement>(null);
+  const [focoCodigo, setFocoCodigo] = useState<{ linha: number; seq: number } | null>(null);
 
   useEffect(() => {
     try {
@@ -104,6 +109,26 @@ export function Console() {
   useEffect(() => {
     setVista(jogo.dimensao);
   }, [jogo.dimensao]);
+
+  useEffect(() => {
+    if (!focoCodigo || tab !== "codigo") return;
+    const el = fonteRef.current;
+    if (!el) return;
+    const texto = el.value;
+    let inicio = 0;
+    let atual = 1;
+    while (atual < focoCodigo.linha) {
+      const quebra = texto.indexOf("\n", inicio);
+      if (quebra < 0) return;
+      inicio = quebra + 1;
+      atual += 1;
+    }
+    const fimQuebra = texto.indexOf("\n", inicio);
+    el.focus();
+    el.setSelectionRange(inicio, fimQuebra < 0 ? texto.length : fimQuebra);
+    const altura = Number.parseFloat(getComputedStyle(el).lineHeight);
+    if (Number.isFinite(altura)) el.scrollTop = Math.max(0, (focoCodigo.linha - 3) * altura);
+  }, [focoCodigo, tab]);
 
   const issues = validateJogo(jogo);
   const sentido = aplicar(jogo, sessao.vivo);
@@ -384,6 +409,14 @@ export function Console() {
           </button>
           <button
             type="button"
+            className={tab === "conferencia" ? "is-on" : ""}
+            aria-pressed={tab === "conferencia"}
+            onClick={() => setTab("conferencia")}
+          >
+            {TEXTOS.pt.conferencia.aba}
+          </button>
+          <button
+            type="button"
             className={tab === "sons" ? "is-on mcp-alvo" : "mcp-alvo"}
             aria-pressed={tab === "sons"}
             onClick={() => setTab("sons")}
@@ -492,6 +525,7 @@ export function Console() {
             ))}
           </div>
           <textarea
+            ref={fonteRef}
             className="mcp-fonte"
             value={jogo.codigo?.[lingua] ?? ""}
             onChange={(event) =>
@@ -703,6 +737,20 @@ export function Console() {
             onImportar={(arquivos) => remember(registrarImportado(jogo, arquivos, dataLocal()))}
           />
         </section>
+        <section
+          className={tab === "conferencia" ? "mcp-conferencia is-on" : "mcp-conferencia"}
+          aria-label={TEXTOS.pt.conferencia.aba}
+        >
+          <ConferenciaPainel
+            codigo={jogo.codigo}
+            onMostrarCodigo={(arquivo, linha) => {
+              const proxima = linguaDoArquivo(arquivo);
+              if (proxima) setLingua(proxima);
+              setFocoCodigo({ linha, seq: Date.now() });
+              setTab("codigo");
+            }}
+          />
+        </section>
         <section className={tab === "sons" ? "mcp-sons is-on" : "mcp-sons"} aria-label="Sons">
           <SonsPainel escolhas={jogo.som.eventos} onEscolha={escolherSom} />
         </section>
@@ -741,6 +789,14 @@ export function Console() {
           onClick={() => setTab("origem")}
         >
           Origem
+        </button>
+        <button
+          type="button"
+          className={tab === "conferencia" ? "is-on" : ""}
+          aria-pressed={tab === "conferencia"}
+          onClick={() => setTab("conferencia")}
+        >
+          {TEXTOS.pt.conferencia.aba}
         </button>
         <button
           type="button"
