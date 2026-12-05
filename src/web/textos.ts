@@ -1,3 +1,4 @@
+import type { CopiaConferencia } from "../mcp/conferencia.ts";
 import type { CopiaOrigem } from "../mcp/origem.ts";
 
 export type Lingua = "pt" | "en";
@@ -113,6 +114,7 @@ export type Textos = {
     notaLado: string;
   };
   origem: CopiaOrigem;
+  conferencia: CopiaConferencia;
 };
 
 export const TEXTOS: Record<Lingua, Textos> = {
@@ -364,6 +366,41 @@ export const TEXTOS: Record<Lingua, Textos> = {
       avisoDesconhecidaZero: "Arquivo sem registro entra na ficha como desconhecido — nunca como «feito por você».",
       idioma: "Idioma",
     },
+    conferencia: {
+      aba: "Publicar",
+      titulo: "Antes de publicar",
+      intro:
+        "O app lê só o código deste jogo, no documento que já está aberto. Nada é enviado. Não estimamos valores em dinheiro: o preço depende de cada IA.",
+      idioma: "Idioma",
+      teclas: "Setas percorrem as conferências. Enter abre a selecionada.",
+      pista: "Ícone e texto em cada estado. Não depende só da cor.",
+      lista: "Conferências",
+      estados: { bloqueia: "bloqueia", aviso: "aviso", limpo: "limpo" },
+      chave: "Chave de IA no código",
+      chamada: "IA paga chamada durante o jogo",
+      chaveUm: "1 encontrada",
+      chaveVarios: "{n} encontradas",
+      chamadaUm: "1 lugar",
+      chamadaVarios: "{n} lugares",
+      chaveTitulo: "Uma chave de IA ficou no código",
+      chaveTexto:
+        "Quem receber o jogo pode copiar essa chave e usar a sua conta. A publicação fica bloqueada até a chave sair.",
+      chamadaTitulo: "Este jogo chama uma IA paga enquanto as pessoas jogam",
+      chamadaTexto:
+        "Isso pode gerar conta de IA enquanto as pessoas jogam. O app não estima valores em dinheiro.",
+      limpoTitulo: "Nada encontrado",
+      limpoTexto: "Nenhuma chave de IA no código e nenhuma chamada de IA paga durante o jogo.",
+      chaveLimpo: "Nenhuma chave de IA no código.",
+      chamadaLimpo: "Nenhuma chamada de IA paga durante o jogo.",
+      linha: "linha {n}",
+      mascaraNota: "O começo é o tipo da chave. No resto, só os 2 últimos caracteres.",
+      mostrar: "Mostrar no código",
+      statusBloqueiaUm: "Publicação bloqueada: 1 chave de IA no código.",
+      statusBloqueia: "Publicação bloqueada: {n} chaves de IA no código.",
+      statusAvisoUm: "1 chamada de IA paga durante o jogo. Isso pode gerar conta de IA enquanto as pessoas jogam.",
+      statusAviso: "{n} chamadas de IA paga durante o jogo. Isso pode gerar conta de IA enquanto as pessoas jogam.",
+      statusLimpo: "Conferência limpa. Nenhuma chave de IA no código e nenhuma chamada de IA paga.",
+    },
   },
   en: {
     selo: "In progress · waitlist",
@@ -611,6 +648,40 @@ export const TEXTOS: Record<Lingua, Textos> = {
       avisoDesconhecida: "The {n} “unknown” files stay unknown on the sheet — never “made by you”.",
       avisoDesconhecidaZero: "A file with no record stays unknown on the sheet — never “made by you”.",
       idioma: "Language",
+    },
+    conferencia: {
+      aba: "Publish",
+      titulo: "Before you publish",
+      intro:
+        "The app reads only this game's code, in the document that is already open. Nothing is sent. We do not estimate amounts of money: the price depends on each AI.",
+      idioma: "Language",
+      teclas: "Arrow keys move through the checks. Enter opens the selected one.",
+      pista: "Each state has an icon and text. It does not depend on color alone.",
+      lista: "Checks",
+      estados: { bloqueia: "blocks", aviso: "warning", limpo: "clear" },
+      chave: "AI key in the code",
+      chamada: "Paid AI called during play",
+      chaveUm: "1 found",
+      chaveVarios: "{n} found",
+      chamadaUm: "1 place",
+      chamadaVarios: "{n} places",
+      chaveTitulo: "An AI key was left in the code",
+      chaveTexto:
+        "Whoever receives the game can copy that key and use your account. Publishing stays blocked until the key is gone.",
+      chamadaTitulo: "This game calls a paid AI while people play",
+      chamadaTexto: "This can create an AI charge while people play. The app does not estimate amounts of money.",
+      limpoTitulo: "Nothing found",
+      limpoTexto: "No AI key in the code and no paid AI call during play.",
+      chaveLimpo: "No AI key in the code.",
+      chamadaLimpo: "No paid AI call during play.",
+      linha: "line {n}",
+      mascaraNota: "The start is the key type. The rest shows only the last 2 characters.",
+      mostrar: "Show in code",
+      statusBloqueiaUm: "Publishing blocked: 1 AI key in the code.",
+      statusBloqueia: "Publishing blocked: {n} AI keys in the code.",
+      statusAvisoUm: "1 paid AI call during play. This can create an AI charge while people play.",
+      statusAviso: "{n} paid AI calls during play. This can create an AI charge while people play.",
+      statusLimpo: "Check is clear. No AI key in the code and no paid AI call.",
     },
   },
 };
