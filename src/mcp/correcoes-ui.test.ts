@@ -39,10 +39,23 @@ describe("correções de uso", () => {
     );
   });
 
-  it("a prévia encolhida não cobre o Ajuste fino", () => {
+  it("a prévia encolhida não cobre o Ajuste fino nem as outras abas", () => {
     assert.match(css, /\.mcp-ver:not\(\.is-on\) \.mcp-previa-corpo\s*\{[^}]*flex-direction:\s*column/);
     assert.match(css, /\.mcp-ver:not\(\.is-on\) \.mcp-stage\s*\{[^}]*overflow:\s*hidden/);
     assert.match(css, /\.mcp-ver:not\(\.is-on\) \.mcp-ajuste\s*\{[^}]*width:\s*auto/);
+  });
+
+  it("títulos de Origem, Packs, Sons e do play_test contrastam no painel escuro", () => {
+    const fg = "#e6edf3";
+    for (const fundo of ["#0e1114", "#171c21", "#141821"]) {
+      assert.ok(contraste(fg, fundo) >= 4.5, `${fg} em ${fundo}`);
+      assert.ok(contraste("#161821", fundo) < 4.5);
+    }
+    assert.match(
+      css,
+      /\.mcp-origem h2,\s*\.mcp-origem h3,\s*\.mcp-packs h2,\s*\.mcp-packs h3,\s*\.mcp-sons h2,\s*\.mcp-sons h3,\s*\.mcp-playtest h2,\s*\.mcp-playtest h3\s*\{[^}]*color:\s*var\(--color-fg\)/,
+    );
+    assert.match(css, /\.mcp-conferencia h2,\s*\.mcp-conferencia h3\s*\{[^}]*color:\s*var\(--color-fg\)/);
   });
 
   it("Pausa, De novo e Pular têm fundo escuro com contraste de pelo menos 4,5", () => {

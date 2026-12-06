@@ -1452,3 +1452,15 @@ a.mcp-brand {
     min-height: 48px;
   }
 }
+
+/* Títulos no painel escuro. No tema claro o h2 herdava #161821 e sumia no fundo. */
+.mcp-origem h2,
+.mcp-origem h3,
+.mcp-packs h2,
+.mcp-packs h3,
+.mcp-sons h2,
+.mcp-sons h3,
+.mcp-playtest h2,
+.mcp-playtest h3 {
+  color: var(--color-fg);
+}
