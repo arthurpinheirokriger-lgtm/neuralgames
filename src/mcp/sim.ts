@@ -1,5 +1,5 @@
 import { MOTOR, SENSACAO_MOTOR, type Sensacao } from "./ajustes";
-import { paint, validateJogo, type Entidade, type Jogo, type Mapa, type PassoTeste, type Regra } from "./document";
+import { alvosDaCena, condicaoDispara, efeitoEntendido, paint, validateJogo, type Entidade, type Jogo, type Mapa, type PassoTeste, type Regra } from "./document";
 import { ladrilhos, pilha, tocaEspinho, type Ladrilho } from "./mapa";
 import { passoCena, type Impulso } from "./script";
 import { perfilAtual } from "./perfil";
@@ -190,12 +190,12 @@ function casaQuando(quando: string, tipo: "toca" | "cai", id: string, papel: str
 }
 
 function efeito(entao: string): "vitoria" | "derrota" | "proxima" | "esconde" | "nada" {
-  const texto = semAcento(entao);
-  if (texto.includes("derrot") || texto.includes("perd") || /\bmorre/.test(texto)) return "derrota";
-  if (texto.includes("proxim") || texto.includes("avanc")) return "proxima";
-  if (texto.includes("escond") || texto.includes("some")) return "esconde";
-  if (texto.includes("vitor") || texto.includes("venc") || texto.includes("ganh") || texto.includes("termin")) return "vitoria";
-  return "nada";
+  return efeitoEntendido(entao) ?? "nada";
+}
+
+function regrasAtivas(regras: Regra[], actors: Actor[]): Regra[] {
+  const alvos = alvosDaCena(actors.filter((actor) => !actor.hide));
+  return regras.filter((regra) => condicaoDispara(regra.quando, regra.entao, alvos));
 }
 
 const parado: Passo = { fim: "play", caiu: false, tocou: [], regra: "", entidade: "", avancar: false };
@@ -430,7 +430,8 @@ export function stepActors(
   let regra = "";
   let entidade = "";
   let avancar = false;
-  if (!regras.length) {
+  const ativas = regrasAtivas(regras, actors);
+  if (!ativas.length) {
     for (const evento of eventos) {
       if (evento.tipo === "toca" && evento.papel === "item") {
         const item = actors.find((actor) => actor.id === evento.id);
@@ -462,7 +463,7 @@ export function stepActors(
     }
   } else {
     for (const evento of eventos) {
-      for (const item of regras) {
+      for (const item of ativas) {
         if (!casaQuando(item.quando, evento.tipo, evento.id, evento.papel)) continue;
         const feito = efeito(item.entao);
         if (feito === "esconde") {
@@ -608,8 +609,10 @@ export function provar(jogo: Jogo, segundos = 6, fase = "", roteiro: PassoTeste[
   const origemY = playerInicial.y;
   const dt = 1 / 60;
   const duracaoRoteiro = roteiro.reduce((soma, passo) => soma + passo.segundos, 0);
-  const segundosUteis = duracaoRoteiro > 0 ? duracaoRoteiro : segundos;
-  const passos = Math.round(Math.min(12, Math.max(0.2, segundosUteis)) * 60);
+  const pedido = Number.isFinite(segundos) ? segundos : 6;
+  const segundosUteis = duracaoRoteiro > 0 ? duracaoRoteiro : pedido;
+  const MAX_QUADROS = 12 * 60;
+  const passos = Math.min(MAX_QUADROS, Math.round(Math.min(12, Math.max(0.2, segundosUteis)) * 60));
   const tocou = new Set<string>();
   const teclas = new Set<string>();
   let resultado: Prova["resultado"] = "sem_fim";
@@ -621,7 +624,11 @@ export function provar(jogo: Jogo, segundos = 6, fase = "", roteiro: PassoTeste[
   let pulos = 0;
   let desvios = 0;
   const trilha: PontoProva[] = [];
-  for (let i = 0; i < passos; i++) {
+  const recente: { x: number; y: number }[] = [];
+  const JANELA_PARADO = 180;
+  let melhorDist = Number.POSITIVE_INFINITY;
+  let semMelhora = 0;
+  for (let i = 0; i < passos && i < MAX_QUADROS; i++) {
     const player = actors.find((actor) => actor.papel === "jogador" && !actor.hide);
     if (!player) {
       resultado = "sem_jogador";
@@ -682,6 +689,9 @@ export function provar(jogo: Jogo, segundos = 6, fase = "", roteiro: PassoTeste[
       corrente = jogoNaFase(jogo, faseId);
       actors = seguido.actors;
       preso = 0;
+      recente.length = 0;
+      melhorDist = Number.POSITIVE_INFINITY;
+      semMelhora = 0;
       continue;
     }
     if (Math.abs(player.x - antes) < 0.2 && Math.abs(ix) > 0) preso += 1;
@@ -693,6 +703,39 @@ export function provar(jogo: Jogo, segundos = 6, fase = "", roteiro: PassoTeste[
     if (seguido.fim === "lose") {
       resultado = "derrota";
       break;
+    }
+    if (roteiro.length === 0 && !side && jogo.genero === "aventura") {
+      const inimigoVivo = actors.some((actor) => actor.papel === "inimigo" && !actor.hide);
+      const metaViva = actors.find((actor) => actor.papel === "meta" && !actor.hide);
+      if (inimigoVivo && metaViva) {
+        const distMeta = Math.hypot(
+          metaViva.x + metaViva.w / 2 - (player.x + player.w / 2),
+          metaViva.y + metaViva.h / 2 - (player.y + player.h / 2),
+        );
+        if (distMeta + 6 < melhorDist) {
+          melhorDist = distMeta;
+          semMelhora = 0;
+        } else semMelhora += 1;
+        recente.push({ x: player.x, y: player.y });
+        if (recente.length > JANELA_PARADO) recente.shift();
+        const origemJanela = recente[0];
+        if (semMelhora >= JANELA_PARADO && recente.length >= JANELA_PARADO && origemJanela && distMeta > 24) {
+          let minX = origemJanela.x;
+          let maxX = origemJanela.x;
+          let minY = origemJanela.y;
+          let maxY = origemJanela.y;
+          for (const ponto of recente) {
+            if (ponto.x < minX) minX = ponto.x;
+            if (ponto.x > maxX) maxX = ponto.x;
+            if (ponto.y < minY) minY = ponto.y;
+            if (ponto.y > maxY) maxY = ponto.y;
+          }
+          if (maxX - minX < 120 && maxY - minY < 80) {
+            resultado = "travado";
+            break;
+          }
+        }
+      }
     }
     andou = Math.hypot(player.x - origem, player.y - origemY);
   }
@@ -722,7 +765,7 @@ export function provar(jogo: Jogo, segundos = 6, fase = "", roteiro: PassoTeste[
     trilha,
     falha,
     meta,
-    texto: `prova ${resultado} frame=${frame} regra=${regra} entidade=${entidade} fase=${faseId || "-"} anim=${anim} · andou ${andouPx}px · tocou ${toque} · jogou pulos=${pulos} desvios=${desvios}`,
+    texto: `prova ${resultado} frame=${frame} regra=${regra} entidade=${entidade} fase=${faseId || "-"} anim=${anim} · andou ${andouPx}px · tocou ${toque} · jogou pulos=${pulos} desvios=${desvios}${(resultado === "travado" || resultado === "sem_fim") && falha ? ` onde=${falha.x},${falha.y}` : ""}`,
   };
 }
 

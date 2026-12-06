@@ -94,4 +94,16 @@ describe("estúdio no navegador", () => {
     assert.match(agentes?.texto ?? "", /servidor de IA/);
     assert.equal(textoFerramentaPublica("jogo.definir"), null);
   });
+
+  it("busca de pack sem resultado não diz que o catálogo está vazio", () => {
+    const pt = textoFerramentaPublica("assets_search", { busca: "zzzz-nenhum" });
+    assert.equal(pt?.erro, false);
+    assert.equal(pt?.texto, "Nenhum pack corresponde à busca.");
+    const en = textoFerramentaPublica("assets_search", { busca: "zzzz-nenhum", lingua: "en" });
+    assert.equal(en?.texto, "No pack matches the search.");
+    const lista = textoFerramentaPublica("packs_list", { busca: "zzzz-nenhum", lingua: "en" });
+    assert.equal(lista?.texto, "No pack matches the search.");
+    assert.equal(textoFerramentaPublica("assets_list_packs")?.texto, "Nenhum pack no catálogo.");
+    assert.equal(textoFerramentaPublica("assets_list_packs", { lingua: "en" })?.texto, "No packs in the catalog.");
+  });
 });

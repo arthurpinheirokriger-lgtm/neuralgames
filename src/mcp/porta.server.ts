@@ -101,6 +101,17 @@ function corsDe(origin: string | null, acesso: Acesso): Headers {
   return headers;
 }
 
+const TOKEN = {
+  pt: { ausente: "token ausente", invalido: "token inválido" },
+  en: { ausente: "missing token", invalido: "invalid token" },
+} as const;
+
+export function linguaDoPedido(acceptLanguage: string | null | undefined): "pt" | "en" {
+  const primeiro = (acceptLanguage ?? "").split(",")[0]?.trim().toLowerCase().split(";")[0] ?? "";
+  if (primeiro.startsWith("en")) return "en";
+  return "pt";
+}
+
 export function decidirAcesso(input: {
   method: string;
   host: string | null;
@@ -111,6 +122,7 @@ export function decidirAcesso(input: {
   acesso: Acesso;
   exigeJson: boolean;
   preflight: boolean;
+  lingua?: "pt" | "en";
 }): Decisao {
   const cors = corsDe(input.origin, input.acesso);
   const host = nomeHost(input.host);
@@ -123,9 +135,11 @@ export function decidirAcesso(input: {
   if (input.exigeJson && !ehJson(input.contentType)) {
     return { ok: false, status: 415, mensagem: "content-type deve ser application/json", cors };
   }
-  if (!input.preflight) {
-    const ok = input.sessao || tokenConfere(bearer(input.authorization), input.acesso.token);
-    if (!ok) return { ok: false, status: 401, mensagem: "token ausente", cors };
+  if (!input.preflight && !input.sessao) {
+    const copia = TOKEN[input.lingua ?? "pt"];
+    const recebido = bearer(input.authorization);
+    if (!recebido) return { ok: false, status: 401, mensagem: copia.ausente, cors };
+    if (!tokenConfere(recebido, input.acesso.token)) return { ok: false, status: 401, mensagem: copia.invalido, cors };
   }
   return { ok: true, cors };
 }
@@ -183,6 +197,7 @@ export async function guardar(
     acesso: opcoes.acesso ?? acessoDoAmbiente(),
     exigeJson,
     preflight,
+    lingua: linguaDoPedido(request.headers.get("accept-language")),
   });
   if (!decisao.ok) return recusa(decisao.status, decisao.mensagem, decisao.cors);
   return aplicarCors(await next(), decisao.cors);

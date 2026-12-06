@@ -1034,6 +1034,67 @@ describe("indexação e instalação", () => {
   });
 });
 
+describe("busca de packs", () => {
+  it("busca sem resultado não diz que o catálogo está vazio", async () => {
+    const anterior = {
+      VERCEL: process.env.VERCEL,
+      VERCEL_ENV: process.env.VERCEL_ENV,
+      VERCEL_URL: process.env.VERCEL_URL,
+    };
+    delete process.env.VERCEL;
+    delete process.env.VERCEL_ENV;
+    delete process.env.VERCEL_URL;
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-busca-"));
+    try {
+      const catalogo = path.join(dir, "catalogo.json");
+      const pack: Pack = {
+        id: "heroi",
+        nome: "Herói",
+        categoria: "2d",
+        tags: ["pessoa"],
+        efeito: "",
+        fonte: "teste",
+        licenca: "CC0",
+        credito_obrigatorio: false,
+        revisar_ip: false,
+        arquivos: 1,
+        tamanho: 10,
+        extensoes: ["png"],
+        caminho: "2d/heroi",
+        aviso: "",
+        creditos: [],
+      };
+      await writeFile(
+        catalogo,
+        JSON.stringify({ versao: 1, raiz: dir, geradoEm: "2026-01-01T00:00:00.000Z", packs: [pack] }),
+      );
+      const ctx: ContextoAssets = {
+        catalogo,
+        pedidos: path.join(dir, "pedidos.json"),
+        limiteBytes: 1024,
+        projeto: dir,
+        raiz: dir,
+      };
+      const pt = await executarFerramentaAssets("assets_search", { busca: "zzzz-nenhum" }, ctx);
+      assert.equal(pt.ok, true);
+      assert.equal(pt.texto, "Nenhum pack corresponde à busca.");
+      assert.equal(pt.texto.includes("catálogo"), false);
+      const en = await executarFerramentaAssets("assets_search", { busca: "zzzz-nenhum", lingua: "en" }, ctx);
+      assert.equal(en.texto, "No pack matches the search.");
+      const achou = await executarFerramentaAssets("assets_search", { busca: "heroi" }, ctx);
+      assert.match(achou.texto, /heroi/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+      if (anterior.VERCEL === undefined) delete process.env.VERCEL;
+      else process.env.VERCEL = anterior.VERCEL;
+      if (anterior.VERCEL_ENV === undefined) delete process.env.VERCEL_ENV;
+      else process.env.VERCEL_ENV = anterior.VERCEL_ENV;
+      if (anterior.VERCEL_URL === undefined) delete process.env.VERCEL_URL;
+      else process.env.VERCEL_URL = anterior.VERCEL_URL;
+    }
+  });
+});
+
 describe("ferramentas no protocolo", () => {
   it("as quatro ferramentas entram na lista e ficam no servidor", async () => {
     const apply = await readFile(new URL("./apply.ts", import.meta.url), "utf8");

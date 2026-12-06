@@ -125,7 +125,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: "regra.criar",
-    description: "Grava uma regra que a cena e a prova executam. quando: toca meta, toca inimigo, toca item, toca <id> ou cai. entao: vitoria, derrota, proxima ou esconde.",
+    description: "Grava uma regra que a cena e a prova executam. quando: toca meta, toca inimigo, toca item, toca <id> ou cai. entao: vitoria, derrota, proxima ou esconde. Condição ou efeito fora disso é recusado e a regra não é gravada.",
     inputSchema: {
       type: "object",
       required: ["quando", "entao"],
@@ -216,7 +216,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "motor.provar",
     description:
-      "Roda sem desenhar. A linha diz o resultado, o frame, a regra e a entidade. fase escolhe qual fase provar. Não altera o documento.",
+      "Roda sem desenhar. A linha diz o resultado, o frame, a regra, a entidade e, se travar, onde. fase escolhe qual fase provar. Não altera o documento. segundos inválido (zero, negativo, não numérico ou acima de 12) é recusado.",
     inputSchema: {
       type: "object",
       properties: {
@@ -229,7 +229,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "play_test",
     description:
-      "Prova o jogo sem desenhar, como motor.provar, e devolve o resultado, o quadro, a trilha e onde falhou. Não altera o documento. proposta, se vier, é uma lista de chamadas (entidade.atualizar, entidade.criar, peca.mudar) devolvida nesta resposta, sem gravar e sem ficar guardada. A prévia mostra a tabela; a pessoa testa numa cópia e só depois põe no jogo. A IA não grava e não aprova. segundos até 12, padrão 6. causa, se vier, é a frase da IA — o app não inventa causa.",
+      "Prova o jogo sem desenhar, como motor.provar, e devolve o resultado, o quadro, a trilha e onde falhou. Não altera o documento. proposta, se vier, é uma lista de chamadas (entidade.atualizar, entidade.criar, peca.mudar) devolvida nesta resposta, sem gravar e sem ficar guardada. A prévia mostra a tabela; a pessoa testa numa cópia e só depois põe no jogo. A IA não grava e não aprova. segundos até 12, padrão 6. Zero, negativo, não numérico ou acima de 12 é recusado. A prova sempre termina: vitória, derrota, travado ou sem_fim, com o lugar quando não há fim. causa, se vier, é a frase da IA — o app não inventa causa.",
     inputSchema: {
       type: "object",
       properties: {
@@ -534,7 +534,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "jogo.validar",
     description:
-      "Confere se o documento está íntegro: título, uma entidade jogador, ids únicos, fases citando entidades que existem. Não inicia o jogo.",
+      "Confere se o documento está íntegro: título, uma entidade jogador, ids únicos, fases citando entidades que existem, regras com condição entendida e uma vitória possível. Não inicia o jogo.",
     inputSchema: { type: "object", properties: {} },
     modelo: {},
   },

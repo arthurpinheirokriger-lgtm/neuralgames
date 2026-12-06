@@ -62,14 +62,38 @@ export function recusarAgentesPublicos(): Response | null {
   return Response.json({ ok: false, erro: "Neste endereço a equipe não chama um servidor de IA." }, { status: 403 });
 }
 
+export type LinguaMensagem = "pt" | "en";
+
+export function linguaPedida(valor: unknown): LinguaMensagem {
+  const texto = typeof valor === "string" ? valor.trim().toLowerCase() : "";
+  if (texto === "en" || texto.startsWith("en-")) return "en";
+  return "pt";
+}
+
+export function mensagemBuscaVazia(lingua: LinguaMensagem = "pt"): string {
+  return lingua === "en" ? "No pack matches the search." : "Nenhum pack corresponde à busca.";
+}
+
+export function mensagemCatalogoVazio(lingua: LinguaMensagem = "pt"): string {
+  return lingua === "en" ? "No packs in the catalog." : "Nenhum pack no catálogo.";
+}
+
 /** Resposta das ferramentas que não podem tocar no SSD nem num servidor de IA. */
-export function textoFerramentaPublica(nome: string): { texto: string; erro: boolean } | null {
+export function textoFerramentaPublica(
+  nome: string,
+  args?: Record<string, unknown>,
+): { texto: string; erro: boolean } | null {
+  const lingua = linguaPedida(args?.lingua);
   if (nome === "agentes.rodar" || nome === "agents.run") return { texto: TEXTO_SEM_IA, erro: true };
-  if (nome === "assets_list_packs" || nome === "assets_search") return { texto: "Nenhum pack no catálogo.", erro: false };
+  if (nome === "assets_search") return { texto: mensagemBuscaVazia(lingua), erro: false };
+  if (nome === "assets_list_packs") return { texto: mensagemCatalogoVazio(lingua), erro: false };
   if (nome === "assets_request_install" || nome === "assets_install") {
     return { texto: "Instalação de assets desligada neste endereço. Nada foi copiado.", erro: true };
   }
-  if (nome === "packs_list") return { texto: "Nenhum pack no catálogo.", erro: false };
+  if (nome === "packs_list") {
+    const busca = typeof args?.busca === "string" ? args.busca.trim() : "";
+    return { texto: busca ? mensagemBuscaVazia(lingua) : mensagemCatalogoVazio(lingua), erro: false };
+  }
   if (nome === "install_pack") {
     return { texto: "Instalação de assets desligada neste endereço. Nada foi baixado.", erro: true };
   }

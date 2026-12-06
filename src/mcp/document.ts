@@ -640,6 +640,68 @@ function readFase(raw: unknown): Fase | null {
 
 export type Issue = { nivel: "erro" | "aviso"; texto: string };
 
+function semAcentoRegra(value: string): string {
+  return value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+}
+
+function textoCai(texto: string): boolean {
+  return /\bcai/.test(texto) || texto.includes("fora da tela") || texto.includes("buraco");
+}
+
+function textoToca(texto: string): boolean {
+  return texto.includes("toca") || texto.includes("encost") || texto.includes("pega") || texto.includes("chega") || texto.includes("colid");
+}
+
+const ALVOS_REGRA = ["meta", "inimigo", "item", "jogador", "espinho", "npc", "obstaculo", "porta", "chave"];
+const RUIDO_REGRA = new Set([
+  "o", "a", "os", "as", "um", "uma", "de", "do", "da", "dos", "das", "que", "e", "ou", "se", "em", "no", "na",
+  "nos", "nas", "para", "com", "quando", "cada", "mesmo", "nome", "peca", "alvo", "toca", "tocar", "encosta",
+  "encostar", "pega", "pegar", "chega", "chegar", "colide", "colidir",
+]);
+
+/** A frase cabe no que a cena sabe executar: cai, ou toca mais um alvo. */
+export function quandoEntendido(quando: string): boolean {
+  const texto = semAcentoRegra(quando);
+  if (textoCai(texto)) return true;
+  if (!textoToca(texto)) return false;
+  if (ALVOS_REGRA.some((alvo) => texto.includes(alvo))) return true;
+  return texto.split(/[^a-z0-9_-]+/).some((palavra) => palavra.length >= 2 && !RUIDO_REGRA.has(palavra));
+}
+
+/** null quando o efeito não muda o fim da fase. */
+export function efeitoEntendido(entao: string): "vitoria" | "derrota" | "proxima" | "esconde" | null {
+  const texto = semAcentoRegra(entao);
+  if (!texto) return null;
+  if (texto.includes("derrot") || texto.includes("perd") || /\bmorre/.test(texto)) return "derrota";
+  if (texto.includes("proxim") || texto.includes("avanc")) return "proxima";
+  if (texto.includes("escond") || texto.includes("some")) return "esconde";
+  if (texto.includes("vitor") || texto.includes("venc") || texto.includes("ganh") || texto.includes("termin")) return "vitoria";
+  return null;
+}
+
+/** A regra só conta se o efeito existe e o quando alcança um alvo desta cena, ou uma queda. */
+export function condicaoDispara(quando: string, entao: string, alvos: string[]): boolean {
+  if (!quandoEntendido(quando) || !efeitoEntendido(entao)) return false;
+  const texto = semAcentoRegra(quando);
+  if (textoCai(texto)) return true;
+  if (!textoToca(texto)) return false;
+  return alvos.some((alvo) => {
+    const nome = semAcentoRegra(alvo);
+    if (nome === "jogador" || nome.length < 2) return false;
+    return texto.includes(nome);
+  });
+}
+
+/** Alvos que uma regra pode citar. O papel e o id «jogador» não contam: a frase quase sempre os nomeia. */
+export function alvosDaCena(entidades: { id: string; papel: string }[]): string[] {
+  const alvos = ["espinho"];
+  for (const entidade of entidades) {
+    if (entidade.papel === "jogador") continue;
+    alvos.push(entidade.id, entidade.papel);
+  }
+  return alvos;
+}
+
 export function validateJogo(jogo: Jogo): Issue[] {
   const issues: Issue[] = [];
   if (!jogo.titulo) issues.push({ nivel: "erro", texto: "Sem título." });
@@ -667,6 +729,37 @@ export function validateJogo(jogo: Jogo): Issue[] {
     issues.push({ nivel: "erro", texto: "A fase atual não existe." });
   }
   if (!jogo.vitoria) issues.push({ nivel: "aviso", texto: "Vitória não descrita." });
+  const alvos = alvosDaCena(jogo.entidades);
+  for (const regra of jogo.regras) {
+    if (!quandoEntendido(regra.quando)) {
+      issues.push({
+        nivel: "erro",
+        texto: `Regra ${regra.id}: condição não entendida («${regra.quando}»). Use toca meta, toca inimigo, toca item, toca <id> ou cai.`,
+      });
+      continue;
+    }
+    if (!efeitoEntendido(regra.entao)) {
+      issues.push({
+        nivel: "erro",
+        texto: `Regra ${regra.id}: efeito não entendido («${regra.entao}»). Use vitoria, derrota, proxima ou esconde.`,
+      });
+      continue;
+    }
+    if (!condicaoDispara(regra.quando, regra.entao, alvos)) {
+      issues.push({ nivel: "aviso", texto: `Regra ${regra.id} não dispara: o alvo não está na cena.` });
+    }
+  }
+  const disparaveis = jogo.regras.filter((regra) => condicaoDispara(regra.quando, regra.entao, alvos));
+  const podeVencer = disparaveis.some((regra) => {
+    const feito = efeitoEntendido(regra.entao);
+    return feito === "vitoria" || feito === "proxima";
+  });
+  if (disparaveis.length > 0 && !podeVencer) {
+    issues.push({
+      nivel: "erro",
+      texto: "Nenhuma vitória possível: as regras substituem o toque na meta e nenhuma leva à vitória.",
+    });
+  }
   if (!jogo.camera) issues.push({ nivel: "aviso", texto: "Câmera no automático. camera.definir fecha o enquadramento." });
   if (!jogo.som.musica) issues.push({ nivel: "aviso", texto: "Sem música." });
   if (!jogo.testes.length) issues.push({ nivel: "aviso", texto: "Sem teste de jogo." });

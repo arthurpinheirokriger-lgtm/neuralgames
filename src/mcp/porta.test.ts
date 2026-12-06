@@ -42,12 +42,31 @@ describe("porta do mcp", () => {
     assert.equal(corpo.erro, "token ausente");
   });
 
-  it("token errado devolve 401", async () => {
+  it("token errado devolve 401 e não diz que o token está ausente", async () => {
     const resposta = await guardar(base({ headers: { authorization: "Bearer outro" } }), () => Response.json({ ok: true }), {
       acesso: ACESSO,
       sessao: async () => false,
     });
     assert.equal(resposta.status, 401);
+    const corpo = (await resposta.json()) as { erro?: string };
+    assert.equal(corpo.erro, "token inválido");
+    const ingles = await guardar(
+      base({ headers: { authorization: "Bearer outro", "accept-language": "en-US,en;q=0.9" } }),
+      () => Response.json({ ok: true }),
+      { acesso: ACESSO, sessao: async () => false },
+    );
+    const corpoEn = (await ingles.json()) as { erro?: string };
+    assert.equal(corpoEn.erro, "invalid token");
+    const headers = new Headers();
+    headers.set("content-type", "application/json");
+    headers.set("origin", "http://127.0.0.1:8080");
+    headers.set("accept-language", "en");
+    const ausente = await guardar(pedido({ headers, host: "127.0.0.1:8080", body: "{}" }), () => Response.json({ ok: true }), {
+      acesso: ACESSO,
+      sessao: async () => false,
+    });
+    const corpoAusente = (await ausente.json()) as { erro?: string };
+    assert.equal(corpoAusente.erro, "missing token");
   });
 
   it("sessão válida entra sem bearer", async () => {

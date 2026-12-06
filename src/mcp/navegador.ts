@@ -68,7 +68,7 @@ export function responderNoNavegador(body: unknown, memoria: Memoria | null = me
     const lista = listarGuardados(memoria);
     return resposta(id, lista.length ? lista.map((item) => `${item.id} ${item.nome}`).join(" · ") : "nenhum projeto", jogo);
   }
-  const especial = textoFerramentaPublica(nome);
+  const especial = textoFerramentaPublica(nome, args);
   if (especial) return resposta(id, especial.texto, jogo, especial.erro);
   return handleRpc(body);
 }

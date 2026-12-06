@@ -1375,6 +1375,28 @@ describe("nomes reservados e rotas públicas", () => {
   });
 });
 
+describe("busca no manifesto", () => {
+  it("busca sem resultado não diz que o catálogo está vazio", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-remoto-busca-"));
+    try {
+      const projeto = path.join(dir, "projeto");
+      await mkdir(projeto);
+      const zip = montarZip([{ nome: "a.png", dados: Buffer.from("a") }]);
+      const ctx = await contexto(dir, [packInstalavel("heroi", zip, { nome: "Herói" })], projeto);
+      const pt = await executarFerramentaPacks("packs_list", { busca: "zzzz-nenhum" }, ctx, LOCAL);
+      assert.equal(pt.ok, true);
+      assert.equal(pt.texto, "Nenhum pack corresponde à busca.");
+      assert.equal(pt.texto.includes("catálogo"), false);
+      const en = await executarFerramentaPacks("packs_list", { busca: "zzzz-nenhum", lingua: "en" }, ctx, LOCAL);
+      assert.equal(en.texto, "No pack matches the search.");
+      const lista = await executarFerramentaPacks("packs_list", {}, ctx, LOCAL);
+      assert.match(lista.texto, /heroi/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 const HOOK_ALIAS = `import { pathToFileURL } from "node:url";
 const raiz = pathToFileURL(process.env.NG_RAIZ + "/src/").href;
 export async function resolve(specifier, context, nextResolve) {
