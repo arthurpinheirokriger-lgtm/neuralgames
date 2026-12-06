@@ -26,7 +26,13 @@ export function Camada({ jogo, fala, onFala }: { jogo: Jogo; fala: string; onFal
             {painel.texto}
           </button>
         ) : (
-          <p key={painel.id} style={{ left: `${painel.x}%`, top: `${painel.y}%` }}>
+          <p
+            key={painel.id}
+            style={{
+              left: `${painel.x}%`,
+              top: `max(${painel.y}%, calc(0.5rem + var(--mcp-hud, 0px) + 0.35rem))`,
+            }}
+          >
             {painel.texto}
           </p>
         ),

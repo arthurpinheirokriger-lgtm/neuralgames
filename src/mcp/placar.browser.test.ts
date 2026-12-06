@@ -5,8 +5,12 @@ import { describe, it, before, after } from "node:test";
 import { chromium, type Browser, type Page } from "playwright";
 
 const ORIGEM = "http://127.0.0.1:8080";
-const LARGURAS = [1280, 375, 320] as const;
-const ALTURA = 800;
+const TELAS = [
+  { largura: 1280, altura: 800 },
+  { largura: 375, altura: 800 },
+  { largura: 320, altura: 640 },
+] as const;
+const ALTURAS_BAIXAS = [163.5, 256, 305.1] as const;
 
 function cruza(
   a: { x: number; y: number; width: number; height: number },
@@ -55,6 +59,83 @@ describe("placar no jogo", () => {
     filho?.kill();
   });
 
+  type Caixa = { x: number; y: number; width: number; height: number };
+  type Cena = {
+    texto: string;
+    scrollWidth: number;
+    clientWidth: number;
+    scrollHeight: number;
+    clientHeight: number;
+    placar: Caixa | null;
+    titulo: Caixa | null;
+    paineis: Caixa[];
+    faixas: Caixa[];
+    denovo: (Caixa & { nowrap: string }) | null;
+    pausa: (Caixa & { nowrap: string }) | null;
+  };
+
+  async function lerCena(pagina: Page): Promise<Cena> {
+    await pagina.locator(".mcp-placar").filter({ hasText: "moedas" }).waitFor({ timeout: 8000 });
+    return pagina.evaluate(() => {
+      const ler = (el: Element | null) => {
+        if (!el) return null;
+        const caixa = el.getBoundingClientRect();
+        if (caixa.width < 1 || caixa.height < 1) return null;
+        return { x: caixa.x, y: caixa.y, width: caixa.width, height: caixa.height };
+      };
+      const placar = document.querySelector(".mcp-placar");
+      const botao = (rotulo: string) =>
+        [...document.querySelectorAll(".mcp-stage-ui button")].find((item) => item.textContent?.trim() === rotulo) ?? null;
+      const denovo = botao("De novo");
+      const pausa = botao("Pausa");
+      const comLinha = (el: Element | null) => {
+        const caixa = ler(el);
+        return caixa && el ? { ...caixa, nowrap: getComputedStyle(el).whiteSpace } : null;
+      };
+      return {
+        texto: placar?.textContent ?? "",
+        scrollWidth: placar instanceof HTMLElement ? placar.scrollWidth : 0,
+        clientWidth: placar instanceof HTMLElement ? placar.clientWidth : 0,
+        scrollHeight: placar instanceof HTMLElement ? placar.scrollHeight : 0,
+        clientHeight: placar instanceof HTMLElement ? placar.clientHeight : 0,
+        placar: ler(placar),
+        titulo: ler(document.querySelector(".mcp-stage-ui .mcp-hud")),
+        paineis: [...document.querySelectorAll(".mcp-camada p")].flatMap((el) => {
+          const caixa = ler(el);
+          return caixa ? [caixa] : [];
+        }),
+        faixas: [...document.querySelectorAll(".mcp-previa-controles")].flatMap((el) => {
+          const caixa = ler(el);
+          return caixa ? [caixa] : [];
+        }),
+        denovo: comLinha(denovo),
+        pausa: comLinha(pausa),
+      };
+    });
+  }
+
+  function afirmarCena(cena: Cena, onde: string) {
+    assert.match(cena.texto, /moedas/, `${onde}: moedas sumiu (${cena.texto})`);
+    assert.equal(cena.texto.includes("…") || cena.texto.includes("..."), false, `${onde}: placar com reticências`);
+    assert.ok(cena.scrollWidth <= cena.clientWidth + 1, `${onde}: placar cortado na largura`);
+    assert.ok(cena.scrollHeight <= cena.clientHeight + 1, `${onde}: placar cortado na altura`);
+    assert.ok(cena.placar, `${onde}: placar sem caixa`);
+    assert.ok(cena.paineis.length > 0, `${onde}: painel da fase ausente`);
+    for (const painel of cena.paineis) {
+      assert.equal(cruza(cena.placar, painel), false, `${onde}: placar sobre o painel`);
+      if (cena.titulo) assert.equal(cruza(cena.titulo, painel), false, `${onde}: título sobre o painel`);
+    }
+    assert.equal(cena.denovo?.nowrap, "nowrap", `${onde}: De novo pode quebrar`);
+    assert.equal(cena.pausa?.nowrap, "nowrap", `${onde}: Pausa pode quebrar`);
+    assert.ok(cena.denovo && cena.denovo.height <= 50, `${onde}: De novo quebrou (${cena.denovo?.height})`);
+    assert.ok(cena.pausa && cena.pausa.height <= 50, `${onde}: Pausa quebrou (${cena.pausa?.height})`);
+    for (const faixa of cena.faixas) {
+      assert.equal(cruza(cena.placar, faixa), false, `${onde}: placar sobre a faixa`);
+      if (cena.denovo) assert.equal(cruza(cena.denovo, faixa), false, `${onde}: De novo sobre a faixa`);
+      if (cena.pausa) assert.equal(cruza(cena.pausa, faixa), false, `${onde}: Pausa sobre a faixa`);
+    }
+  }
+
   async function pausaEDeNovo(pagina: Page) {
     const pausa = pagina.locator(".mcp-stage-ui button", { hasText: "Pausa" }).first();
     await pausa.waitFor({ timeout: 8000 });
@@ -76,51 +157,46 @@ describe("placar no jogo", () => {
     await pagina.locator(".mcp-stage-ui button", { hasText: "Pausa" }).first().waitFor({ timeout: 4000 });
   }
 
-  for (const largura of LARGURAS) {
-    it(`não cobre o texto da sala nem a faixa de controles em ${largura}×${ALTURA}`, async () => {
-      const pagina: Page = await browser.newPage({ viewport: { width: largura, height: ALTURA } });
+  for (const tela of TELAS) {
+    it(`placar inteiro e botões numa linha em ${tela.largura}×${tela.altura}`, async () => {
+      const pagina: Page = await browser.newPage({ viewport: { width: tela.largura, height: tela.altura } });
       try {
         await pagina.goto(`${ORIGEM}/jogar/mare`, { waitUntil: "networkidle" });
-        await pagina.locator(".mcp-placar").filter({ hasText: "moedas" }).waitFor({ timeout: 8000 });
-        const caixas = await pagina.evaluate(() => {
-          const ler = (el: Element | null) => {
-            if (!el) return null;
-            const caixa = el.getBoundingClientRect();
-            if (caixa.width < 1 || caixa.height < 1) return null;
-            return { x: caixa.x, y: caixa.y, width: caixa.width, height: caixa.height };
-          };
-          const placar = ler(document.querySelector(".mcp-placar"));
-          const paineis = [...document.querySelectorAll(".mcp-camada p")].flatMap((el) => {
-            const caixa = ler(el);
-            return caixa ? [caixa] : [];
-          });
-          const faixas = [...document.querySelectorAll(".mcp-previa-controles")].flatMap((el) => {
-            const caixa = ler(el);
-            return caixa ? [caixa] : [];
-          });
-          return { placar, paineis, faixas };
-        });
-        assert.ok(caixas.placar, "o placar não apareceu");
-        assert.ok(caixas.paineis.length > 0, "o texto da sala não apareceu");
-        for (const painel of caixas.paineis) {
-          assert.equal(cruza(caixas.placar, painel), false, `placar sobre o painel em ${largura}px`);
-        }
-        for (const faixa of caixas.faixas) {
-          assert.equal(cruza(caixas.placar, faixa), false, `placar sobre a faixa de controles em ${largura}px`);
-        }
-        if (largura === 1280 || largura === 375) await pausaEDeNovo(pagina);
+        afirmarCena(await lerCena(pagina), `${tela.largura}×${tela.altura}`);
+        await pausaEDeNovo(pagina);
       } finally {
         await pagina.close();
       }
     });
   }
 
-  it("Pausa e De novo respondem no pátio e na prévia", async () => {
-    const pagina = await browser.newPage({ viewport: { width: 1280, height: ALTURA } });
+  it("a prévia de 351 px e os palcos baixos não cortam o placar", async () => {
+    const pagina = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+    try {
+      await pagina.goto(`${ORIGEM}/estudio`, { waitUntil: "networkidle" });
+      await pagina.getByRole("button", { name: "Sons", exact: true }).first().click();
+      const estreita = await lerCena(pagina);
+      const largura = await pagina.locator(".mcp-ver .mcp-stage").evaluate((el) => el.getBoundingClientRect().width);
+      assert.ok(largura > 330 && largura < 380, `prévia com ${largura}px`);
+      afirmarCena(estreita, "prévia 351");
+      await pagina.getByRole("button", { name: "Prévia", exact: true }).first().click();
+      for (const altura of ALTURAS_BAIXAS) {
+        await pagina.locator(".mcp-stage").evaluate((el, valor) => {
+          if (el instanceof HTMLElement) el.style.height = `${valor}px`;
+        }, altura);
+        await pagina.evaluate(() => new Promise((resolver) => requestAnimationFrame(() => requestAnimationFrame(() => resolver(null)))));
+        afirmarCena(await lerCena(pagina), `palco ${altura}`);
+      }
+      await pausaEDeNovo(pagina);
+    } finally {
+      await pagina.close();
+    }
+  });
+
+  it("Pausa e De novo respondem no pátio", async () => {
+    const pagina = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     try {
       await pagina.goto(`${ORIGEM}/jogar/patio`, { waitUntil: "networkidle" });
-      await pausaEDeNovo(pagina);
-      await pagina.goto(`${ORIGEM}/estudio`, { waitUntil: "networkidle" });
       await pausaEDeNovo(pagina);
     } finally {
       await pagina.close();

@@ -1,5 +1,5 @@
 import { Play, Square } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Jogo } from "./document";
 import { ControlesPrevia } from "./ControlesPrevia";
 import { atualizarFps, bufferDaPrevia, gravarPreferenciaPrevia, lerPreferenciaPrevia, pixelRatioEfetivo, suavizarCanvas } from "./previa";
@@ -154,6 +154,7 @@ export function Stage({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fpsRef = useRef<HTMLSpanElement>(null);
   const placarRef = useRef<HTMLParagraphElement>(null);
+  const stageUiRef = useRef<HTMLDivElement>(null);
   const [preferencia, setPreferencia] = useState(lerPreferenciaPrevia);
   const qualidadeRef = useRef(preferencia.qualidade);
   const pixelArtRef = useRef(preferencia.pixelArt);
@@ -764,6 +765,17 @@ export function Stage({
     setHint("");
   }
 
+  useLayoutEffect(() => {
+    const ui = stageUiRef.current;
+    const stage = ui?.parentElement;
+    if (!ui || !stage) return;
+    const aplicar = () => stage.style.setProperty("--mcp-hud", `${ui.offsetHeight}px`);
+    aplicar();
+    const observador = new ResizeObserver(aplicar);
+    observador.observe(ui);
+    return () => observador.disconnect();
+  }, []);
+
   const side = isSide(jogo);
   const running = mode === "play";
 
@@ -788,11 +800,12 @@ export function Stage({
           setFala("");
         }}
       />
-      <div className="mcp-stage-ui">
+      <div className="mcp-stage-ui" ref={stageUiRef}>
         <div className="mcp-stage-meta">
           <p className="mcp-hud">{jogo.titulo || "Sem projeto"}</p>
-          <p className="mcp-placar" ref={placarRef} />
+          <p className="mcp-placar" ref={placarRef} aria-live="polite" />
         </div>
+        <div className="mcp-stage-acoes">
         {jogar ? (
           <>
             <button
@@ -823,6 +836,7 @@ export function Stage({
             {running ? "Parar" : "Rodar"}
           </button>
         )}
+        </div>
       </div>
       <p className="mcp-hud mcp-hud-foot">{mode === "win" || mode === "lose" ? hint : mode === "pause" ? "Pausado" : running ? `${jogo.itens?.some((item) => item.evento === "usa") ? "F usa o item · " : ""}${jogo.genero === "direcao" ? "W acelera · A e D viram" : side ? "Manete à esquerda · Pular à direita" : "8 direções na manete"}` : "Prévia"}</p>
       {running && <Stick />}

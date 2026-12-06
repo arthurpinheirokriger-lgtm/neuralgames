@@ -1,5 +1,5 @@
 import { Play, Square } from "lucide-react";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -198,6 +198,7 @@ function malha(actor: Actor, sessao: number): THREE.Object3D {
 export function Stage3D({ jogo, jogar = false, sentir }: { jogo: Jogo; jogar?: boolean; sentir?: Sentir }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fpsRef = useRef<HTMLSpanElement>(null);
+  const stageUiRef = useRef<HTMLDivElement>(null);
   const [preferencia, setPreferencia] = useState(lerPreferenciaPrevia);
   const qualidadeRef = useRef(preferencia.qualidade);
   const pixelArtRef = useRef(preferencia.pixelArt);
@@ -676,6 +677,17 @@ export function Stage3D({ jogo, jogar = false, sentir }: { jogo: Jogo; jogar?: b
   }
 
   const running = mode === "play";
+  useLayoutEffect(() => {
+    const ui = stageUiRef.current;
+    const stage = ui?.parentElement;
+    if (!ui || !stage) return;
+    const aplicar = () => stage.style.setProperty("--mcp-hud", `${ui.offsetHeight}px`);
+    aplicar();
+    const observador = new ResizeObserver(aplicar);
+    observador.observe(ui);
+    return () => observador.disconnect();
+  }, []);
+
   const side = isSide(jogo);
   return (
     <div className="mcp-stage">
@@ -697,8 +709,9 @@ export function Stage3D({ jogo, jogar = false, sentir }: { jogo: Jogo; jogar?: b
           setFala("");
         }}
       />
-      <div className="mcp-stage-ui">
+      <div className="mcp-stage-ui" ref={stageUiRef}>
         <p className="mcp-hud">{jogo.titulo || "Sem projeto"} · 3D</p>
+        <div className="mcp-stage-acoes">
         {jogar ? (
           <>
             <button
@@ -729,6 +742,7 @@ export function Stage3D({ jogo, jogar = false, sentir }: { jogo: Jogo; jogar?: b
             {running ? "Parar" : "Rodar"}
           </button>
         )}
+        </div>
       </div>
       <p className="mcp-hud mcp-hud-foot">{mode === "win" || mode === "lose" ? hint : mode === "pause" ? "Pausado" : running ? (side ? "Manete à esquerda · Pular à direita" : "Manete à esquerda para andar") : "Prévia 3D"}</p>
       {running && <Stick />}

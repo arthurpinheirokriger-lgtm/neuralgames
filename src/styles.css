@@ -147,7 +147,7 @@ button, [role="button"] {
 .mcp-previa-controles {
   position: absolute;
   z-index: 5;
-  top: calc(0.5rem + 44px + 0.35rem);
+  top: calc(0.5rem + var(--mcp-hud, 3rem) + 0.35rem);
   right: 0.6rem;
   left: auto;
   display: flex;
@@ -1079,11 +1079,27 @@ a.mcp-brand {
   border: 1px solid #8b9aab;
 }
 
+.mcp-stage-ui {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  row-gap: 0.35rem;
+}
+
 .mcp-stage-ui button {
   box-sizing: border-box;
+  flex-shrink: 0;
   min-height: 44px;
   min-width: 44px;
   padding: 0.35rem 0.75rem;
+  white-space: nowrap;
+}
+
+.mcp-stage-acoes {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin-left: auto;
 }
 
 .mcp-previa-controles button {
@@ -1471,18 +1487,17 @@ a.mcp-brand {
 
 .mcp-stage-meta {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: 0.35rem;
-  min-width: 0;
-  max-width: 58%;
+  min-width: min(100%, max-content);
+  max-width: 100%;
 }
 
 .mcp-placar {
   margin: 0;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: 0 0 auto;
+  overflow: visible;
   white-space: nowrap;
   background: #0e1114;
   color: #e6edf3;
