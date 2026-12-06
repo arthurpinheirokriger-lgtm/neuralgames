@@ -19,6 +19,7 @@ import {
 } from "./document";
 import { resolveTool } from "./schema";
 import { leitura, provar, testar } from "./sim";
+import { montarProposta, vistaDaProva, type Proposta, type ProvaVista } from "./playtest";
 import { carimbar, fichaProducao } from "./producao";
 import { listarAssets, resolverAsset } from "./assets";
 import { acharRepertorio, buscarRepertorio } from "./repertorio";
@@ -32,7 +33,7 @@ import { gravarFisicaDaIa } from "./ajustes";
 import { melhorarJogo, melhorarMotor } from "./melhoria";
 import { arquivoNovoDeCodigo, registrarIa, type TipoArquivo } from "./origem";
 
-export type ApplyResult = { ok: boolean; text: string; jogo: Jogo };
+export type ApplyResult = { ok: boolean; text: string; jogo: Jogo; prova?: ProvaVista; proposta?: Proposta };
 
 export type AutorIa = { ia?: string; modelo?: string; data?: string };
 
@@ -47,9 +48,19 @@ function gravarArquivoIa(jogo: Jogo, caminho: string, tipo: TipoArquivo, ferrame
   return registrarIa(jogo, [{ caminho, tipo }], autorDaFerramenta(ferramenta, autor));
 }
 
+function semControle(value: string, manterQuebra: boolean): string {
+  let limpo = "";
+  for (const char of value) {
+    const code = char.charCodeAt(0);
+    if (code >= 32) limpo += char;
+    else if (manterQuebra && (code === 9 || code === 10 || code === 13)) limpo += char;
+  }
+  return limpo;
+}
+
 function fonte(value: unknown): string {
   if (typeof value !== "string") return "";
-  return value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").slice(0, 12000);
+  return semControle(value, true).slice(0, 12000);
 }
 
 function linguagem(value: unknown): "javascript" | "python" | "cpp" | null {
@@ -66,7 +77,7 @@ function record(value: unknown): Record<string, unknown> {
 
 function text(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
-  return value.replace(/[\u0000-\u001f]/g, "").trim().slice(0, max);
+  return semControle(value, false).trim().slice(0, max);
 }
 
 function num(value: unknown): number | undefined {
@@ -144,12 +155,22 @@ export function applyTool(jogo: Jogo, rawName: string, rawArgs: unknown, autor?:
     return { ok: true, text: leitura(jogo), jogo };
   }
 
-  if (name === "motor.provar") {
+  if (name === "motor.provar" || name === "play_test") {
     const segundos = num(args.segundos);
     const fase = text(args.fase, 40);
     if (fase && !jogo.fases.some((item) => item.id === fase)) return { ok: false, text: "fase não encontrada", jogo };
-    const prova = provar(jogo, segundos ?? 6, fase);
-    return { ok: true, text: prova.texto, jogo };
+    const prova = vistaDaProva(provar(jogo, segundos ?? 6, fase));
+    if (name === "motor.provar") return { ok: true, text: prova.texto, jogo, prova };
+    const montada = montarProposta(jogo, args, applyTool);
+    if (!montada.ok) return { ok: true, text: `${prova.texto} · ${montada.erro} Nada foi gravado.`, jogo, prova };
+    if (!montada.proposta) return { ok: true, text: prova.texto, jogo, prova };
+    return {
+      ok: true,
+      text: `${prova.texto} · proposta pendente: ${montada.proposta.mudancas.length} mudanças. Nada foi gravado.`,
+      jogo,
+      prova,
+      proposta: montada.proposta,
+    };
   }
 
   if (name === "jogo.validar") {

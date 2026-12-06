@@ -1,0 +1,261 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { TEXTOS } from "../web/textos.ts";
+import { applyTool } from "./apply.ts";
+import { emptyJogo, type Jogo } from "./document.ts";
+import {
+  acaoQuadro,
+  aplicarProposta,
+  comecarTeste,
+  deixarConsertar,
+  enquadrar,
+  estadoInicial,
+  montarProposta,
+  provaDoTexto,
+  receberCopia,
+  receberProva,
+  recusarProposta,
+  segundosTexto,
+  testarCopia,
+  vistaPainel,
+} from "./playtest.ts";
+import { handleRpc } from "./rpc.ts";
+import { resolveTool, TOOLS } from "./schema.ts";
+import { provar } from "./sim.ts";
+
+function sala(larguraChao = 140, metaY = 122): Jogo {
+  let jogo = applyTool(emptyJogo(), "jogo.definir", {
+    titulo: "Travessia",
+    genero: "plataforma",
+    dimensao: "2d",
+    largura: 480,
+    altura: 270,
+  }).jogo;
+  jogo = applyTool(jogo, "entidade.criar", {
+    id: "heroi",
+    nome: "Herói",
+    papel: "jogador",
+    x: 24,
+    y: 120,
+    largura: 16,
+    altura: 24,
+    cor: "osso",
+  }).jogo;
+  jogo = applyTool(jogo, "entidade.criar", {
+    id: "chao",
+    nome: "Chão",
+    papel: "cenario",
+    x: 0,
+    y: 150,
+    largura: larguraChao,
+    altura: 20,
+    solido: true,
+    cor: "musgo",
+  }).jogo;
+  jogo = applyTool(jogo, "entidade.criar", {
+    id: "meta",
+    nome: "Meta",
+    papel: "meta",
+    x: 400,
+    y: metaY,
+    largura: 18,
+    altura: 24,
+    solido: false,
+    cor: "ambar",
+  }).jogo;
+  return jogo;
+}
+
+const propostaChao = {
+  segundos: 6,
+  causa: "o chão acaba antes do vão",
+  proposta: [{ name: "entidade.atualizar", arguments: { id: "chao", largura: 480 } }],
+  aplicar: true,
+  aprovar: true,
+};
+
+describe("play_test", () => {
+  it("a linha de motor.provar continua igual e a trilha marca a queda", () => {
+    const jogo = sala();
+    const bruto = provar(jogo, 6);
+    const ferramenta = applyTool(jogo, "motor.provar", { segundos: 6 });
+    assert.equal(ferramenta.ok, true);
+    assert.equal(ferramenta.text, bruto.texto);
+    assert.equal(ferramenta.jogo, jogo);
+    assert.match(
+      ferramenta.text,
+      /^prova (derrota|travado|sem_fim) frame=\d+ regra=\S+ entidade=\S+ fase=\S+ anim=\S+ · andou \d+px · tocou \S+ · jogou pulos=\d+ desvios=\d+$/,
+    );
+    assert.equal(ferramenta.prova?.texto, bruto.texto);
+    assert.ok(bruto.trilha.length > 2);
+    assert.equal(bruto.trilha[0]?.frame, 1);
+    assert.equal(bruto.trilha[bruto.trilha.length - 1]?.frame, bruto.frame);
+    assert.ok(bruto.falha);
+    assert.equal(bruto.falha?.frame, bruto.frame);
+    assert.equal(JSON.stringify(jogo), JSON.stringify(ferramenta.jogo));
+  });
+
+  it("play_test devolve a prova e a proposta sem gravar, mesmo com aprovar", () => {
+    const jogo = sala();
+    const foto = JSON.stringify(jogo);
+    const saida = applyTool(jogo, "play_test", propostaChao);
+    assert.equal(saida.ok, true);
+    assert.match(saida.text, /^prova /);
+    assert.match(saida.text, /Nada foi gravado/);
+    assert.equal(saida.jogo, jogo);
+    assert.equal(JSON.stringify(saida.jogo), foto);
+    assert.equal(saida.proposta?.causa, "o chão acaba antes do vão");
+    assert.equal(saida.proposta?.mudancas.length, 1);
+    assert.equal(saida.proposta?.mudancas[0]?.id, "chao");
+    assert.equal(saida.proposta?.mudancas[0]?.campo, "largura");
+    assert.equal(saida.proposta?.mudancas[0]?.antes, "140");
+    assert.equal(saida.proposta?.mudancas[0]?.depois, "480");
+    assert.equal(saida.proposta?.contornos.length, 1);
+    assert.equal(saida.proposta?.contornos[0]?.novo, false);
+    assert.equal(saida.proposta?.contornos[0]?.largura, 480);
+    assert.equal(jogo.entidades.find((item) => item.id === "chao")?.largura, 140);
+  });
+
+  it("uma peça nova entra só no tracejado, e ferramenta fora da lista não grava", () => {
+    const jogo = sala();
+    const nova = applyTool(jogo, "play_test", {
+      proposta: [
+        {
+          name: "entidade.criar",
+          arguments: { id: "chao-novo", nome: "Chão novo", papel: "cenario", x: 160, y: 150, largura: 200, altura: 20, solido: true },
+        },
+      ],
+    });
+    assert.equal(nova.ok, true);
+    assert.equal(nova.proposta?.contornos.some((item) => item.id === "chao-novo" && item.novo), true);
+    assert.equal(jogo.entidades.some((item) => item.id === "chao-novo"), false);
+    const ruim = applyTool(jogo, "play_test", {
+      proposta: [{ name: "jogo.limpar", arguments: {} }],
+    });
+    assert.match(ruim.text, /proposta recusada/);
+    assert.equal(ruim.proposta, undefined);
+    assert.equal(ruim.jogo.titulo, "Travessia");
+  });
+
+  it("testar a cópia não mexe no jogo; pôr no jogo muda e dá para desfazer a referência", () => {
+    const jogo = sala(480, 122);
+    const montada = montarProposta(
+      sala(),
+      { proposta: [{ name: "peca.mudar", arguments: { id: "meta", campo: "x", valor: 80 } }] },
+      applyTool,
+    );
+    assert.equal(montada.ok, true);
+    assert.ok(montada.ok && montada.proposta);
+    const foto = JSON.stringify(jogo);
+    const copia = testarCopia(jogo, montada.proposta, 6, "", applyTool);
+    assert.equal(copia.ok, true);
+    assert.equal(JSON.stringify(jogo), foto);
+    assert.ok(copia.prova);
+    const gravado = aplicarProposta(jogo, montada.proposta, applyTool);
+    assert.equal(gravado.ok, true);
+    assert.equal(JSON.stringify(jogo), foto);
+    assert.equal(gravado.jogo.entidades.find((item) => item.id === "meta")?.x, 80);
+  });
+
+  it("o MCP lista play_test e a chamada traz a prova sem trocar o documento", () => {
+    assert.equal(resolveTool("playtest"), "play_test");
+    assert.equal(TOOLS.some((item) => item.name === "play_test"), true);
+    const jogo = sala();
+    const lista = handleRpc({ jsonrpc: "2.0", id: 1, method: "tools/list" });
+    const ferramentas = (lista as { result?: { tools?: { name: string }[] } }).result?.tools ?? [];
+    assert.equal(ferramentas.some((item) => item.name === "play_test"), true);
+    const resposta = handleRpc({
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: { name: "play_test", arguments: propostaChao, jogo },
+    });
+    const result = (resposta as { result?: { content?: { text?: string }[]; structuredContent?: { jogo?: Jogo; prova?: { resultado?: string; trilha?: unknown[] }; proposta?: { mudancas?: unknown[] } }; isError?: boolean } }).result;
+    assert.equal(result?.isError, false);
+    assert.match(result?.content?.[0]?.text ?? "", /Nada foi gravado/);
+    assert.equal(typeof result?.structuredContent?.prova?.resultado, "string");
+    assert.ok((result?.structuredContent?.prova?.trilha?.length ?? 0) > 0);
+    assert.equal(result?.structuredContent?.proposta?.mudancas?.length, 1);
+    assert.equal(result?.structuredContent?.jogo?.entidades?.find((item) => item.id === "chao")?.largura, 140);
+  });
+
+  it("fase ausente não grava e o texto antigo ainda vira prova", () => {
+    const jogo = sala();
+    const saida = applyTool(jogo, "play_test", { fase: "nao-existe" });
+    assert.equal(saida.ok, false);
+    assert.equal(saida.text, "fase não encontrada");
+    assert.equal(saida.jogo, jogo);
+    const lida = provaDoTexto(
+      "prova derrota frame=65 regra=padrao entidade=jogador fase=fase-1 anim=cai · andou 275px · tocou nada · jogou pulos=1 desvios=0",
+    );
+    assert.equal(lida?.resultado, "derrota");
+    assert.equal(lida?.frame, 65);
+    assert.equal(lida?.segundos, 65 / 60);
+    assert.equal(lida?.anim, "cai");
+    assert.deepEqual(lida?.tocou, []);
+    assert.equal(segundosTexto(65 / 60, "pt"), "1,08");
+    assert.equal(segundosTexto(65 / 60, "en"), "1.08");
+  });
+});
+
+describe("estado da prévia", () => {
+  it("passa de vazio a falha, proposta, cópia e recusa sem gravar", () => {
+    const jogo = sala();
+    const rodada = applyTool(jogo, "play_test", propostaChao);
+    let estado = comecarTeste(estadoInicial(), 6);
+    assert.equal(estado.fase, "rodando");
+    estado = receberProva(estado, { ok: true, text: rodada.text, prova: rodada.prova, proposta: rodada.proposta });
+    assert.equal(estado.fase, "resultado");
+    assert.equal(estado.proposta?.contornos[0]?.largura, 480);
+    const aberto = deixarConsertar(estado);
+    assert.equal(aberto.copiar, null);
+    assert.equal(aberto.estado.fase, "proposta");
+    const vista = vistaPainel(aberto.estado, TEXTOS.pt.play, "pt", jogo);
+    assert.equal(vista.anuncio.includes("Nada foi gravado"), true);
+    assert.equal(vista.tom, "aviso");
+    const copia = testarCopia(jogo, aberto.estado.proposta!, 6, "", applyTool);
+    assert.ok(copia.prova);
+    estado = receberCopia(aberto.estado, copia.prova!);
+    assert.equal(estado.fase, "copia");
+    assert.equal(jogo.entidades.find((item) => item.id === "chao")?.largura, 140);
+    const aviso = vistaPainel(estado, TEXTOS.en.play, "en", jogo);
+    assert.match(aviso.anuncio, /copy|game did not change|has not changed/i);
+    estado = recusarProposta(estado);
+    assert.equal(estado.fase, "resultado");
+    assert.equal(estado.proposta, null);
+    assert.equal(estado.copia, null);
+  });
+
+  it("sem proposta, deixar consertar só devolve a linha", () => {
+    const jogo = sala();
+    const rodada = applyTool(jogo, "play_test", { segundos: 6 });
+    const estado = receberProva(comecarTeste(estadoInicial(), 6), {
+      ok: true,
+      text: rodada.text,
+      prova: rodada.prova,
+      proposta: null,
+    });
+    const passo = deixarConsertar(estado);
+    assert.equal(passo.estado.fase, "resultado");
+    assert.equal(passo.copiar, rodada.text);
+    const erro = receberProva(estado, { ok: false, text: "fase não encontrada" });
+    assert.equal(erro.fase, "erro");
+    assert.equal(vistaPainel(erro, TEXTOS.pt.play, "pt", jogo).anuncio.includes("fase não encontrada"), true);
+    const vazio = vistaPainel(estadoInicial(), TEXTOS.pt.play, "pt", jogo);
+    assert.equal(vazio.anuncio, TEXTOS.pt.play.liveVazio);
+  });
+
+  it("o trilho anda um quadro, um segundo, e F vai até a falha", () => {
+    assert.deepEqual(acaoQuadro(10, 120, "ArrowRight", false, 65), { tipo: "quadro", quadro: 11 });
+    assert.deepEqual(acaoQuadro(10, 120, "ArrowLeft", true, 65), { tipo: "quadro", quadro: 0 });
+    assert.deepEqual(acaoQuadro(10, 120, "ArrowRight", true, 65), { tipo: "quadro", quadro: 70 });
+    assert.deepEqual(acaoQuadro(10, 120, "Home", false, 65), { tipo: "quadro", quadro: 0 });
+    assert.deepEqual(acaoQuadro(10, 120, "End", false, 65), { tipo: "quadro", quadro: 120 });
+    assert.deepEqual(acaoQuadro(10, 120, "f", false, 65), { tipo: "quadro", quadro: 65 });
+    assert.deepEqual(acaoQuadro(10, 120, " ", false, 65), { tipo: "alternar" });
+    assert.deepEqual(acaoQuadro(10, 120, "KeyD", false, 65), { tipo: "ignorar" });
+    const caixa = enquadrar(480, 270, 960, 540);
+    assert.equal(caixa.zoom, 2);
+    assert.deepEqual(caixa.ponto(100, 50), { x: 200, y: 100 });
+  });
+});
