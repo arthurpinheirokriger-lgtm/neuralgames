@@ -118,6 +118,8 @@ describe("play_test", () => {
     assert.equal(saida.proposta?.contornos[0]?.novo, false);
     assert.equal(saida.proposta?.contornos[0]?.largura, 480);
     assert.equal(jogo.entidades.find((item) => item.id === "chao")?.largura, 140);
+    assert.match(saida.text, /1 mudança\./);
+    assert.equal(saida.text.includes("1 mudanças"), false);
   });
 
   it("uma peça nova entra só no tracejado, e ferramenta fora da lista não grava", () => {
@@ -369,5 +371,41 @@ describe("tabela do conserto", () => {
     const instrucoes = (inicio as { result?: { instructions?: string } }).result?.instructions ?? "";
     assert.equal(instrucoes.includes("fica pendente"), false);
     assert.equal(instrucoes.includes("nem fica guardada"), true);
+  });
+
+  it("entidade.criar sem id carimba o id gerado e passa por testar e pôr no jogo", () => {
+    const jogo = sala();
+    const foto = JSON.stringify(jogo);
+    const saida = applyTool(jogo, "play_test", {
+      proposta: [{ name: "entidade.criar", arguments: { nome: "Ponte" } }],
+    });
+    assert.equal(saida.ok, true);
+    assert.ok(saida.proposta);
+    const id = saida.proposta.calls[0]?.arguments.id;
+    assert.equal(typeof id, "string");
+    assert.equal(String(id).startsWith("ponte-"), true);
+    assert.equal(saida.proposta.mudancas.every((item) => item.id === id), true);
+    assert.equal(JSON.stringify(jogo), foto);
+    const copia = testarCopia(jogo, saida.proposta, 6, "", applyTool);
+    assert.equal(copia.ok, true, copia.text);
+    assert.ok(copia.prova);
+    assert.equal(JSON.stringify(jogo), foto);
+    const gravado = aplicarProposta(jogo, saida.proposta, applyTool);
+    assert.equal(gravado.ok, true, gravado.text);
+    assert.equal(JSON.stringify(jogo), foto);
+    assert.equal(gravado.jogo.entidades.some((item) => item.id === id && item.nome === "Ponte"), true);
+    const proposta = saida.proposta;
+    const anuncio = (n: number, lingua: "pt" | "en") =>
+      vistaPainel(
+        { ...estadoInicial(), fase: "proposta", prova: saida.prova ?? null, proposta: { ...proposta, mudancas: proposta.mudancas.slice(0, n) } },
+        TEXTOS[lingua].play,
+        lingua,
+        jogo,
+      ).anuncio;
+    assert.match(anuncio(1, "pt"), /1 mudança\./);
+    assert.equal(anuncio(1, "pt").includes("1 mudanças"), false);
+    assert.match(anuncio(2, "pt"), /2 mudanças/);
+    assert.match(anuncio(1, "en"), /1 change\./);
+    assert.equal(anuncio(1, "en").includes("1 changes"), false);
   });
 });

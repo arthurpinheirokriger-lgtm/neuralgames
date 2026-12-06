@@ -148,6 +148,7 @@ export type CopiaPlay = {
   liveFalhou: string;
   livePassou: string;
   liveProposta: string;
+  livePropostaUm: string;
   liveRodando: string;
   liveErro: string;
   liveCopiaPassou: string;
@@ -467,7 +468,7 @@ export function montarProposta(
     const origem = cursor.entidades.find((entidade) => entidade.id === id);
     const destino = passo.jogo.entidades.find((entidade) => entidade.id === id);
     if (destino) mudancas.push(...linhasDa(origem, destino, nome));
-    gravadas.push({ name: nome, arguments: { ...call.arguments } });
+    gravadas.push({ name: nome, arguments: { ...call.arguments, ...(id ? { id } : {}) } });
     cursor = passo.jogo;
   }
   if (!mudancas.length) return { ok: false, erro: "proposta não muda nada." };
@@ -601,7 +602,7 @@ export function vistaPainel(estado: EstadoPlay, copia: CopiaPlay, lingua: "pt" |
       tom: "aviso",
       titulo,
       corpo,
-      anuncio: preencher(copia.liveProposta, { n }),
+      anuncio: n === 1 ? copia.livePropostaUm : preencher(copia.liveProposta, { n }),
       causa: estado.proposta?.causa ?? "",
       mostrada,
     };
