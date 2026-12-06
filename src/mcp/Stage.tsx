@@ -15,7 +15,7 @@ import { perfilAtual } from "./perfil";
 import { acharPixel, corPixel } from "./pixel";
 import { aplicarItens } from "./itens";
 import { aplicarDoJogo, faseDoArco, pontosDoArco, vidaAoMudar, avancarRelogio, type ArcoPrevia, type Sentir } from "./ajustes";
-import { PLACAR, rotuloPlacar } from "./placar";
+import { rotuloPlacar } from "./placar";
 import { enquadrar, type Sobreposicao } from "./playtest";
 
 type Mode = "edit" | "play" | "pause" | "win" | "lose";
@@ -153,6 +153,7 @@ export function Stage({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fpsRef = useRef<HTMLSpanElement>(null);
+  const placarRef = useRef<HTMLParagraphElement>(null);
   const [preferencia, setPreferencia] = useState(lerPreferenciaPrevia);
   const qualidadeRef = useRef(preferencia.qualidade);
   const pixelArtRef = useRef(preferencia.pixelArt);
@@ -690,15 +691,15 @@ export function Stage({
       desenharTeste(ctx, testeRef.current, actorsRef.current);
       ctx.globalAlpha = 1;
       const heroi = actorsRef.current.find((ator) => ator.papel === "jogador");
-      if (heroi && modeRef.current === "play") {
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.imageSmoothingEnabled = true;
-        ctx.fillStyle = "#1a1208";
-        ctx.fillRect(PLACAR.x, PLACAR.y, PLACAR.largura, PLACAR.altura);
-        ctx.fillStyle = "#e6edf3";
-        ctx.font = "600 13px IBM Plex Sans, sans-serif";
-        const moedas = actorsRef.current.filter((ator) => ator.papel === "item" && ator.hide).length;
-        ctx.fillText(rotuloPlacar(heroi.vida, moedas), PLACAR.x + 8, PLACAR.y + 19);
+      const placar = placarRef.current;
+      if (placar) {
+        if (heroi && modeRef.current === "play") {
+          const moedas = actorsRef.current.filter((ator) => ator.papel === "item" && ator.hide).length;
+          const texto = rotuloPlacar(heroi.vida, moedas);
+          if (placar.textContent !== texto) placar.textContent = texto;
+        } else if (placar.textContent) {
+          placar.textContent = "";
+        }
       }
       if (!current.entidades.length) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -788,7 +789,10 @@ export function Stage({
         }}
       />
       <div className="mcp-stage-ui">
-        <p className="mcp-hud">{jogo.titulo || "Sem projeto"}</p>
+        <div className="mcp-stage-meta">
+          <p className="mcp-hud">{jogo.titulo || "Sem projeto"}</p>
+          <p className="mcp-placar" ref={placarRef} />
+        </div>
         {jogar ? (
           <>
             <button

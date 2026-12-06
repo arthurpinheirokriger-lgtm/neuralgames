@@ -147,7 +147,7 @@ button, [role="button"] {
 .mcp-previa-controles {
   position: absolute;
   z-index: 5;
-  top: 3.15rem;
+  top: calc(0.5rem + 44px + 0.35rem);
   right: 0.6rem;
   left: auto;
   display: flex;
@@ -1461,6 +1461,39 @@ a.mcp-brand {
 .mcp-sons h2,
 .mcp-sons h3,
 .mcp-playtest h2,
-.mcp-playtest h3 {
+.mcp-playtest h3,
+.mcp-ajuste-topo,
+.mcp-ajuste-topo h2,
+.mcp-code h2,
+.mcp-ia h2 {
   color: var(--color-fg);
+}
+
+.mcp-stage-meta {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-width: 0;
+  max-width: 58%;
+}
+
+.mcp-placar {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: #0e1114;
+  color: #e6edf3;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.mcp-placar:empty {
+  display: none;
 }

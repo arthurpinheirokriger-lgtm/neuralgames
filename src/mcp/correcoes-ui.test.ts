@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { FAIXA_TITULO, PLACAR, faixasSeparadas } from "./placar.ts";
 
 function canal(valor: number) {
   const s = valor / 255;
@@ -53,7 +52,7 @@ describe("correções de uso", () => {
     }
     assert.match(
       css,
-      /\.mcp-origem h2,\s*\.mcp-origem h3,\s*\.mcp-packs h2,\s*\.mcp-packs h3,\s*\.mcp-sons h2,\s*\.mcp-sons h3,\s*\.mcp-playtest h2,\s*\.mcp-playtest h3\s*\{[^}]*color:\s*var\(--color-fg\)/,
+      /\.mcp-origem h2,\s*\.mcp-origem h3,\s*\.mcp-packs h2,\s*\.mcp-packs h3,\s*\.mcp-sons h2,\s*\.mcp-sons h3,\s*\.mcp-playtest h2,\s*\.mcp-playtest h3,[\s\S]*?color:\s*var\(--color-fg\)/,
     );
     assert.match(css, /\.mcp-conferencia h2,\s*\.mcp-conferencia h3\s*\{[^}]*color:\s*var\(--color-fg\)/);
   });
@@ -65,11 +64,18 @@ describe("correções de uso", () => {
     assert.ok(contraste("#e6edf3", "#7ec8e3") < 4.5);
   });
 
-  it("o rótulo do jogo e o placar de moedas não ocupam o mesmo canto", () => {
-    assert.equal(faixasSeparadas(FAIXA_TITULO, PLACAR), true);
-    assert.ok(PLACAR.y >= FAIXA_TITULO.y + FAIXA_TITULO.altura);
-    assert.match(stage, /fillRect\(PLACAR\.x, PLACAR\.y, PLACAR\.largura, PLACAR\.altura\)/);
-    assert.doesNotMatch(stage, /fillRect\(8,\s*8,\s*132,\s*28\)/);
+  it("o placar de moedas sai do canvas e fica na barra da prévia", () => {
+    assert.match(stage, /className="mcp-placar"/);
+    assert.match(stage, /rotuloPlacar\(/);
+    assert.doesNotMatch(stage, /fillRect\(PLACAR/);
+    assert.doesNotMatch(stage, /fillText\(rotuloPlacar/);
+  });
+
+  it("Ajuste fino, Código e Mesa usam a tinta clara no título", () => {
+    assert.match(
+      css,
+      /\.mcp-ajuste-topo,\s*\.mcp-ajuste-topo h2,\s*\.mcp-code h2,\s*\.mcp-ia h2\s*\{[^}]*color:\s*var\(--color-fg\)/,
+    );
   });
 
   it("Pixel art, FPS e o link Mesa têm pelo menos 44 px de altura", () => {
