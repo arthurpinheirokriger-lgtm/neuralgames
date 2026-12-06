@@ -1,8 +1,10 @@
 import {
+  efeitoEntendido,
   emptyJogo,
   GENEROS,
   paint,
   PAPEIS,
+  quandoEntendido,
   uid,
   validateJogo,
   type Clipe,
@@ -89,6 +91,23 @@ function clamp(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, n));
 }
 
+const TETO_PROVA = 12;
+
+function segundosDaProva(args: Record<string, unknown>): { ok: true; segundos: number } | { ok: false; text: string } {
+  if (!Object.prototype.hasOwnProperty.call(args, "segundos") || args.segundos === undefined) return { ok: true, segundos: 6 };
+  const segundos = num(args.segundos);
+  if (segundos === undefined || segundos <= 0 || segundos > TETO_PROVA) {
+    return { ok: false, text: "segundos inválido. Use um número maior que 0 e até 12." };
+  }
+  return { ok: true, segundos };
+}
+
+function numeroCampo(campo: string, value: unknown, min: number, max: number): { ok: true; valor: number } | { ok: false; text: string } {
+  const n = num(value);
+  if (n === undefined) return { ok: false, text: `valor inválido para ${campo}. Nada foi mudado.` };
+  return { ok: true, valor: clamp(n, min, max) };
+}
+
 function poseDe(raw: unknown): PoseOsso | null {
   const data = record(raw);
   const osso = text(data.osso, 16).toLowerCase();
@@ -156,10 +175,11 @@ export function applyTool(jogo: Jogo, rawName: string, rawArgs: unknown, autor?:
   }
 
   if (name === "motor.provar" || name === "play_test") {
-    const segundos = num(args.segundos);
+    const pedido = segundosDaProva(args);
+    if (!pedido.ok) return { ok: false, text: pedido.text, jogo };
     const fase = text(args.fase, 40);
     if (fase && !jogo.fases.some((item) => item.id === fase)) return { ok: false, text: "fase não encontrada", jogo };
-    const prova = vistaDaProva(provar(jogo, segundos ?? 6, fase));
+    const prova = vistaDaProva(provar(jogo, pedido.segundos, fase));
     if (name === "motor.provar") return { ok: true, text: prova.texto, jogo, prova };
     const montada = montarProposta(jogo, args, applyTool);
     if (!montada.ok) return { ok: true, text: `${prova.texto} · ${montada.erro} Nada foi gravado.`, jogo, prova };
@@ -347,19 +367,46 @@ export function applyTool(jogo: Jogo, rawName: string, rawArgs: unknown, autor?:
       if (forma !== "retangulo" && forma !== "circulo" && forma !== "capsula") return { ok: false, text: "forma inválida", jogo };
       next.forma = forma;
     }
-    if ("x" in args) next.x = clamp(num(args.x) ?? current.x, -200000, 200000);
-    if ("y" in args) next.y = clamp(num(args.y) ?? current.y, -200000, 200000);
-    if ("z" in args) next.z = clamp(num(args.z) ?? current.z, -200000, 200000);
-    if ("largura" in args) next.largura = clamp(num(args.largura) ?? current.largura, 2, 2000);
-    if ("altura" in args) next.altura = clamp(num(args.altura) ?? current.altura, 2, 2000);
-    if ("profundidade" in args) next.profundidade = clamp(num(args.profundidade) ?? current.profundidade, 2, 2000);
+    if ("x" in args) {
+      const lido = numeroCampo("x", args.x, -200000, 200000);
+      if (!lido.ok) return { ok: false, text: lido.text, jogo };
+      next.x = lido.valor;
+    }
+    if ("y" in args) {
+      const lido = numeroCampo("y", args.y, -200000, 200000);
+      if (!lido.ok) return { ok: false, text: lido.text, jogo };
+      next.y = lido.valor;
+    }
+    if ("z" in args) {
+      const lido = numeroCampo("z", args.z, -200000, 200000);
+      if (!lido.ok) return { ok: false, text: lido.text, jogo };
+      next.z = lido.valor;
+    }
+    if ("largura" in args) {
+      const lido = numeroCampo("largura", args.largura, 2, 2000);
+      if (!lido.ok) return { ok: false, text: lido.text, jogo };
+      next.largura = lido.valor;
+    }
+    if ("altura" in args) {
+      const lido = numeroCampo("altura", args.altura, 2, 2000);
+      if (!lido.ok) return { ok: false, text: lido.text, jogo };
+      next.altura = lido.valor;
+    }
+    if ("profundidade" in args) {
+      const lido = numeroCampo("profundidade", args.profundidade, 2, 2000);
+      if (!lido.ok) return { ok: false, text: lido.text, jogo };
+      next.profundidade = lido.valor;
+    }
     if ("cor" in args) next.cor = paint(text(args.cor, 32) || current.cor);
     if ("asset" in args) {
       const resolved = resolverAsset(text(args.asset, 80));
       if (resolved === null) return { ok: false, text: "asset desconhecido. Chame asset.listar.", jogo };
       next.asset = resolved;
     }
-    if ("solido" in args && typeof args.solido === "boolean") next.solido = args.solido;
+    if ("solido" in args) {
+      if (typeof args.solido !== "boolean") return { ok: false, text: "valor inválido para solido. Nada foi mudado.", jogo };
+      next.solido = args.solido;
+    }
     if ("notas" in args) next.notas = text(args.notas, 200);
     const entidades = jogo.entidades.slice();
     entidades[index] = next;
@@ -386,6 +433,20 @@ export function applyTool(jogo: Jogo, rawName: string, rawArgs: unknown, autor?:
     const quando = text(args.quando, 240);
     const entao = text(args.entao, 240);
     if (!quando || !entao) return { ok: false, text: "quando e entao são obrigatórios", jogo };
+    if (!quandoEntendido(quando)) {
+      return {
+        ok: false,
+        text: `condição não entendida: «${quando}». Use toca meta, toca inimigo, toca item, toca <id> ou cai. A regra não foi gravada.`,
+        jogo,
+      };
+    }
+    if (!efeitoEntendido(entao)) {
+      return {
+        ok: false,
+        text: `efeito não entendido: «${entao}». Use vitoria, derrota, proxima ou esconde. A regra não foi gravada.`,
+        jogo,
+      };
+    }
     const nome = text(args.nome, 60) || quando.slice(0, 32);
     const id = text(args.id, 40) || uid(nome);
     const regra: Regra = { id, nome, quando, entao };

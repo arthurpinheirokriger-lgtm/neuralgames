@@ -88,7 +88,7 @@ describe("play_test", () => {
     assert.equal(ferramenta.jogo, jogo);
     assert.match(
       ferramenta.text,
-      /^prova (derrota|travado|sem_fim) frame=\d+ regra=\S+ entidade=\S+ fase=\S+ anim=\S+ · andou \d+px · tocou \S+ · jogou pulos=\d+ desvios=\d+$/,
+      /^prova (derrota|travado|sem_fim) frame=\d+ regra=\S+ entidade=\S+ fase=\S+ anim=\S+ · andou \d+px · tocou \S+ · jogou pulos=\d+ desvios=\d+(?: onde=-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?)?$/,
     );
     assert.equal(ferramenta.prova?.texto, bruto.texto);
     assert.ok(bruto.trilha.length > 2);
@@ -407,5 +407,147 @@ describe("tabela do conserto", () => {
     assert.match(anuncio(2, "pt"), /2 mudanças/);
     assert.match(anuncio(1, "en"), /1 change\./);
     assert.equal(anuncio(1, "en").includes("1 changes"), false);
+  });
+});
+
+function aventura(comInimigo: boolean): Jogo {
+  let jogo = applyTool(emptyJogo(), "jogo.definir", {
+    titulo: "Trilha",
+    genero: "aventura",
+    dimensao: "2d",
+    largura: 640,
+    altura: 360,
+    vitoria: "Chegar à meta.",
+  }).jogo;
+  jogo = applyTool(jogo, "entidade.criar", {
+    id: "heroi",
+    nome: "Herói",
+    papel: "jogador",
+    x: 40,
+    y: 160,
+    largura: 20,
+    altura: 20,
+  }).jogo;
+  jogo = applyTool(jogo, "entidade.criar", {
+    id: "meta",
+    nome: "Meta",
+    papel: "meta",
+    x: comInimigo ? 560 : 120,
+    y: 160,
+    largura: 20,
+    altura: 20,
+    solido: false,
+  }).jogo;
+  if (comInimigo) {
+    jogo = applyTool(jogo, "entidade.criar", {
+      id: "bicho",
+      nome: "Bicho",
+      papel: "inimigo",
+      x: 220,
+      y: 150,
+      largura: 36,
+      altura: 36,
+    }).jogo;
+  }
+  return jogo;
+}
+
+describe("correções das ferramentas", () => {
+  it("regra.criar recusa condição inválida e ela não desliga a vitória", () => {
+    const jogo = aventura(false);
+    const recusa = applyTool(jogo, "regra.criar", { id: "nunca", quando: "quando o sol se põe", entao: "vitoria" });
+    assert.equal(recusa.ok, false);
+    assert.match(recusa.text, /condição não entendida/);
+    assert.equal(recusa.text.includes("gravada"), true);
+    assert.equal(recusa.jogo.regras.length, 0);
+    const efeito = applyTool(jogo, "regra.criar", { id: "fecha", quando: "toca meta", entao: "o puzzle fecha" });
+    assert.equal(efeito.ok, false);
+    assert.match(efeito.text, /efeito não entendido/);
+    const boa = applyTool(jogo, "regra.criar", { id: "vencer", quando: "o jogador toca a meta", entao: "a fase termina" });
+    assert.equal(boa.ok, true);
+    const sujo = {
+      ...jogo,
+      regras: [{ id: "nunca", nome: "Nunca", quando: "quando o sol se põe", entao: "vitoria" }],
+    };
+    const prova = applyTool(sujo, "motor.provar", { segundos: 3 });
+    assert.equal(prova.ok, true);
+    assert.equal(prova.prova?.resultado, "vitoria");
+    assert.equal(prova.prova?.regra, "padrao");
+    const valido = applyTool(sujo, "jogo.validar", {});
+    assert.equal(valido.ok, false);
+    assert.match(valido.text, /Regra nunca: condição não entendida/);
+    const semVitoria = {
+      ...jogo,
+      regras: [{ id: "morte", nome: "Morte", quando: "toca inimigo", entao: "derrota" }],
+      entidades: [
+        ...jogo.entidades,
+        {
+          ...jogo.entidades[0],
+          id: "bicho",
+          nome: "Bicho",
+          papel: "inimigo" as const,
+          x: 300,
+          y: 160,
+        },
+      ],
+    };
+    const aviso = applyTool(semVitoria, "jogo.validar", {});
+    assert.equal(aviso.ok, false);
+    assert.match(aviso.text, /Nenhuma vitória possível/);
+  });
+
+  it("play_test recusa segundos zero, negativo, não numérico e acima de 12", () => {
+    const jogo = sala();
+    for (const segundos of [-1, 0, "abc", null, 12.01, 99]) {
+      const saida = applyTool(jogo, "play_test", { segundos });
+      assert.equal(saida.ok, false, String(segundos));
+      assert.match(saida.text, /segundos inválido/);
+      assert.equal(saida.text.includes("12"), true);
+      const motor = applyTool(jogo, "motor.provar", { segundos });
+      assert.equal(motor.ok, false);
+    }
+    const noTeto = applyTool(jogo, "play_test", { segundos: 12 });
+    assert.equal(noTeto.ok, true);
+    const curto = applyTool(jogo, "motor.provar", { segundos: 1 });
+    assert.equal(curto.ok, true);
+    assert.ok((curto.prova?.frame ?? 99) <= 60);
+  });
+
+  it("a prova de aventura com inimigo no caminho termina e diz onde", () => {
+    const livre = aventura(false);
+    const aberta = applyTool(livre, "play_test", { segundos: 4 });
+    assert.equal(aberta.ok, true);
+    assert.equal(aberta.prova?.resultado, "vitoria");
+    const jogo = aventura(true);
+    const inicio = Date.now();
+    const saida = applyTool(jogo, "play_test", { segundos: 6 });
+    const motor = applyTool(jogo, "motor.provar", { segundos: 6 });
+    assert.ok(Date.now() - inicio < 2000);
+    assert.equal(saida.ok, true);
+    assert.equal(motor.ok, true);
+    assert.match(saida.prova?.resultado ?? "", /^(travado|sem_fim)$/);
+    assert.match(motor.prova?.resultado ?? "", /^(travado|sem_fim)$/);
+    assert.ok((saida.prova?.frame ?? 9999) <= 12 * 60);
+    assert.ok((motor.prova?.frame ?? 9999) <= 12 * 60);
+    assert.ok(saida.prova?.falha);
+    assert.match(saida.text, /onde=/);
+    assert.match(motor.text, /onde=/);
+    assert.equal(saida.jogo, jogo);
+  });
+
+  it("peca.mudar com valor inválido não diz que atualizou", () => {
+    const jogo = sala();
+    const antes = jogo.entidades.find((item) => item.id === "heroi")?.x;
+    const ruim = applyTool(jogo, "peca.mudar", { id: "heroi", campo: "x", valor: "nao" });
+    assert.equal(ruim.ok, false);
+    assert.match(ruim.text, /valor inválido para x/);
+    assert.match(ruim.text, /Nada foi mudado/);
+    assert.equal(ruim.jogo.entidades.find((item) => item.id === "heroi")?.x, antes);
+    const solido = applyTool(jogo, "peca.mudar", { id: "heroi", campo: "solido", valor: "sim" });
+    assert.equal(solido.ok, false);
+    assert.match(solido.text, /solido/);
+    const certo = applyTool(jogo, "peca.mudar", { id: "heroi", campo: "x", valor: 80 });
+    assert.equal(certo.ok, true);
+    assert.equal(certo.jogo.entidades.find((item) => item.id === "heroi")?.x, 80);
   });
 });

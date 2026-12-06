@@ -4,7 +4,7 @@
  * catálogo fora do repo. A instalação só corre depois que a pessoa aprova.
  */
 import { createReadStream } from "node:fs";
-import { deployPublico } from "./publico.ts";
+import { deployPublico, linguaPedida, mensagemBuscaVazia, mensagemCatalogoVazio } from "./publico.ts";
 import { randomBytes } from "node:crypto";
 import { createInterface } from "node:readline";
 import {
@@ -874,8 +874,8 @@ export function linhaPack(pack: Pack): string {
   return `${pack.id} | ${pack.nome} | ${pack.categoria} | ${pack.efeito} | ${pack.fonte} | ${pack.licenca}${extra} | ${pack.arquivos} arquivos | ${formatarBytes(pack.tamanho)} | ${pack.extensoes.join(",")}`;
 }
 
-function formatarLista(total: number, packs: Pack[]): string {
-  if (!packs.length) return total ? "Nenhum pack com esse filtro." : "Nenhum pack no catálogo.";
+function formatarLista(total: number, packs: Pack[], lingua: "pt" | "en" = "pt"): string {
+  if (!packs.length) return total ? "Nenhum pack com esse filtro." : mensagemCatalogoVazio(lingua);
   const resto =
     total > packs.length
       ? `\n… ${packs.length} de ${total}. Afine o filtro.`
@@ -1375,12 +1375,14 @@ export async function executarFerramentaAssets(
   ctx: ContextoAssets = contextoDoAmbiente(),
 ): Promise<{ ok: boolean; texto: string; origens?: RegistroOrigem[] }> {
   if (deployPublico()) {
-    if (nome === "assets_list_packs" || nome === "assets_search")
-      return { ok: true, texto: "Nenhum pack no catálogo." };
+    const lingua = linguaPedida(args.lingua);
+    if (nome === "assets_search") return { ok: true, texto: mensagemBuscaVazia(lingua) };
+    if (nome === "assets_list_packs") return { ok: true, texto: mensagemCatalogoVazio(lingua) };
     return { ok: false, texto: "Instalação de assets desligada neste endereço. Nada foi copiado." };
   }
   try {
     if (nome === "assets_list_packs") {
+      const lingua = linguaPedida(args.lingua);
       const r = await filtrarPacks(ctx.catalogo, {
         categoria: texto(args.categoria, 32),
         tag: texto(args.tag, 64),
@@ -1388,17 +1390,19 @@ export async function executarFerramentaAssets(
         limite: typeof args.limite === "number" ? args.limite : undefined,
       });
       if (r.erro) return { ok: false, texto: r.erro };
-      return { ok: true, texto: formatarLista(r.total, r.packs) };
+      return { ok: true, texto: formatarLista(r.total, r.packs, lingua) };
     }
     if (nome === "assets_search") {
+      const lingua = linguaPedida(args.lingua);
       const busca = texto(args.busca, 80) || texto(args.q, 80);
-      if (busca.length < 2) return { ok: false, texto: "Informe busca com pelo menos 2 letras." };
+      if (busca.length < 2) return { ok: false, texto: lingua === "en" ? "Enter a search of at least 2 letters." : "Informe busca com pelo menos 2 letras." };
       const r = await filtrarPacks(ctx.catalogo, {
         busca,
         limite: typeof args.limite === "number" ? args.limite : 30,
       });
       if (r.erro) return { ok: false, texto: r.erro };
-      return { ok: true, texto: formatarLista(r.total, r.packs) };
+      if (!r.packs.length) return { ok: true, texto: mensagemBuscaVazia(lingua) };
+      return { ok: true, texto: formatarLista(r.total, r.packs, lingua) };
     }
     if (nome === "assets_request_install") {
       const r = await pedirInstalacao({

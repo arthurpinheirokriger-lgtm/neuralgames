@@ -51,10 +51,13 @@ function rotaAte(mapa: Mapa, ax: number, ay: number, bx: number, by: number): { 
   if (!achou) return { x: bx, y: by };
   let cursor = chave(gx, gy);
   let prev = veio.get(cursor);
-  while (prev && prev !== chave(sx, sy)) {
+  let guard = 0;
+  while (prev && prev !== chave(sx, sy) && guard < 80) {
     cursor = prev;
     prev = veio.get(cursor);
+    guard += 1;
   }
+  if (guard >= 80) return { x: bx, y: by };
   const [tx, ty] = cursor.split(",").map(Number);
   return { x: tx * cel + cel / 2, y: ty * cel + cel / 2 };
 }

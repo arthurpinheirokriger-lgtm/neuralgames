@@ -87,7 +87,7 @@ export const EXAMPLES: Example[] = [
         { name: "entidade.criar", arguments: { id: "b", nome: "Peça B", papel: "item", forma: "retangulo", x: 24, y: 90, largura: 64, altura: 40, cor: "ceu", solido: false } },
         { name: "entidade.criar", arguments: { id: "c", nome: "Peça C", papel: "item", forma: "retangulo", x: 24, y: 150, largura: 64, altura: 40, cor: "vinho", solido: false } },
         { name: "entidade.criar", arguments: { id: "alvo-a", nome: "Alvo A", papel: "meta", forma: "retangulo", x: 220, y: 36, largura: 70, altura: 44, cor: "tinta", solido: false, notas: "encaixe da peça A" } },
-        { name: "regra.criar", arguments: { id: "encaixe", nome: "Encaixe", quando: "cada peça cobre o alvo do mesmo nome", entao: "o puzzle fecha" } },
+        { name: "regra.criar", arguments: { id: "encaixe", nome: "Encaixe", quando: "toca meta", entao: "vitoria" } },
       ],
     },
   },

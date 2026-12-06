@@ -15,7 +15,7 @@ import { estaDentro, formatarBytes } from "./asset-packs.ts";
 import { gravarCreditos, gravarSemSeguirLink, mkdirSeguro } from "./creditos.ts";
 import { dataDeIso, registrosDePack, type RegistroOrigem } from "./origem.ts";
 import { pedidoVeioDaMesa } from "./porta.server.ts";
-import { deployPublico } from "./publico.ts";
+import { deployPublico, linguaPedida, mensagemBuscaVazia, mensagemCatalogoVazio } from "./publico.ts";
 
 export const TIPOS_PACK = ["sprites", "sons", "musica", "3d", "efeitos", "ceus"] as const;
 export type TipoPack = (typeof TIPOS_PACK)[number];
@@ -1324,7 +1324,11 @@ export async function executarFerramentaPacks(
   env?: { VERCEL?: string; VERCEL_ENV?: string; VERCEL_URL?: string },
 ): Promise<{ ok: boolean; texto: string }> {
   if (deployPublico(env)) {
-    if (nome === "packs_list") return { ok: true, texto: "Nenhum pack no catálogo." };
+    if (nome === "packs_list") {
+      const lingua = linguaPedida(args.lingua);
+      const busca = texto(args.busca, 80);
+      return { ok: true, texto: busca ? mensagemBuscaVazia(lingua) : mensagemCatalogoVazio(lingua) };
+    }
     return { ok: false, texto: TEXTO_PUBLICO };
   }
   try {
@@ -1336,7 +1340,11 @@ export async function executarFerramentaPacks(
         busca: texto(args.busca, 80),
         limite: typeof args.limite === "number" ? args.limite : undefined,
       });
-      if (!packs.length) return { ok: true, texto: "Nenhum pack com esse filtro." };
+      if (!packs.length) {
+        const busca = texto(args.busca, 80);
+        if (busca) return { ok: true, texto: mensagemBuscaVazia(linguaPedida(args.lingua)) };
+        return { ok: true, texto: "Nenhum pack com esse filtro." };
+      }
       return { ok: true, texto: packs.map(linhaPack).join("\n") };
     }
     if (nome === "install_pack") {
