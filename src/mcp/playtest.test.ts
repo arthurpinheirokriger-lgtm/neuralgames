@@ -311,6 +311,23 @@ describe("estado da prévia", () => {
     const daIa = vistaPainel(comecarTeste(estadoInicial(), 6, "ia"), TEXTOS.pt.play, "pt", jogo);
     assert.equal(daIa.corpo.includes("A IA chamou play_test"), true);
   });
+
+  it("o texto de travado não diz que ele andou", () => {
+    const jogo = sala();
+    const prova = provaDoTexto(
+      "prova travado frame=40 regra=nenhuma entidade=heroi fase=- anim=parado · andou 2px · tocou nada · jogou pulos=0 desvios=0",
+    );
+    assert.ok(prova);
+    const estado = { ...estadoInicial(), fase: "resultado" as const, prova };
+    const pt = vistaPainel(estado, TEXTOS.pt.play, "pt", jogo);
+    assert.equal(pt.corpo.includes("andou"), false);
+    assert.match(pt.corpo, /não pulou/);
+    assert.match(pt.corpo, /quase não saiu do lugar/);
+    const en = vistaPainel(estado, TEXTOS.en.play, "en", jogo);
+    assert.equal(en.corpo.includes("it moved,"), false);
+    assert.match(en.corpo, /did not jump/);
+    assert.match(en.corpo, /barely moved/);
+  });
 });
 
 describe("tabela do conserto", () => {

@@ -89,6 +89,7 @@ export type CopiaOrigem = {
   fichaSemTitulo: string;
   fichaParteIa: string;
   fichaPartePack: string;
+  fichaPartePackUm: string;
   fichaParteVoce: string;
   fichaParteVoceUm: string;
   soVoce: Record<TipoArquivo, string>;
@@ -496,7 +497,7 @@ function linhaDaFicha(tipo: TipoArquivo, linhas: LinhaOrigem[], copia: CopiaOrig
   }
   const partes: string[] = [];
   if (ia) partes.push(preencher(copia.fichaParteIa, { n: ia, total }));
-  if (pack) partes.push(preencher(copia.fichaPartePack, { n: pack }));
+  if (pack) partes.push(preencher(pack === 1 ? copia.fichaPartePackUm : copia.fichaPartePack, { n: pack }));
   if (voce) partes.push(preencher(voce === 1 ? copia.fichaParteVoceUm : copia.fichaParteVoce, { n: voce }));
   return preencher(copia.fichaTipo, { tipo: copia.tipos[tipo], texto: partes.join("; ") });
 }

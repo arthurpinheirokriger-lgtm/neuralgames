@@ -1,4 +1,5 @@
-import { useEffect, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import { useState, type ChangeEvent, type KeyboardEvent } from "react";
+import { useLinguaUi } from "./lingua-ui";
 import { emptyJogo, type Jogo } from "./document";
 import {
   CLASSES_ORIGEM,
@@ -16,8 +17,6 @@ import {
   type TipoArquivo,
 } from "./origem";
 import { TEXTOS, type Lingua } from "../web/textos";
-
-const CHAVE = "neuralgames.packs.lingua";
 
 function Etiqueta({ origem, lingua }: { origem: ClasseOrigem; lingua: Lingua }) {
   const copia = TEXTOS[lingua].origem;
@@ -38,7 +37,7 @@ export function OrigemPainel({
   jogo: Jogo;
   onImportar: (arquivos: Array<{ caminho: string; tipo: TipoArquivo }>) => void;
 }) {
-  const [lingua, setLingua] = useState<Lingua>("pt");
+  const [lingua, escolherLingua] = useLinguaUi();
   const [filtro, setFiltro] = useState<"todos" | ClasseOrigem>("todos");
   const [tipo, setTipo] = useState<"todos" | TipoArquivo>("todos");
   const [selecionado, setSelecionado] = useState("");
@@ -56,24 +55,6 @@ export function OrigemPainel({
   });
   const selecionadaVisivel = visiveis.some((linha) => linha.caminho === selecionado);
   const desc = contagens(todas).desconhecida;
-
-  useEffect(() => {
-    try {
-      const guardada = localStorage.getItem(CHAVE);
-      if (guardada === "en" || guardada === "pt") setLingua(guardada);
-    } catch {
-      /* segue em português */
-    }
-  }, []);
-
-  function escolherLingua(proxima: Lingua) {
-    setLingua(proxima);
-    try {
-      localStorage.setItem(CHAVE, proxima);
-    } catch {
-      /* navegador sem armazenamento */
-    }
-  }
 
   function tecla(event: KeyboardEvent<HTMLTableRowElement>, indice: number) {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;

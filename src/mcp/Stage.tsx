@@ -15,8 +15,11 @@ import { perfilAtual } from "./perfil";
 import { acharPixel, corPixel } from "./pixel";
 import { aplicarItens } from "./itens";
 import { aplicarDoJogo, faseDoArco, pontosDoArco, vidaAoMudar, avancarRelogio, type ArcoPrevia, type Sentir } from "./ajustes";
+import { contextoDoPasso, contextoSemJogador, contextoTempo, textoFimFase, type ContextoFim } from "./fim";
+import { useLinguaUi } from "./lingua-ui";
 import { rotuloPlacar } from "./placar";
 import { enquadrar, type Sobreposicao } from "./playtest";
+import { TEXTOS } from "../web/textos";
 
 type Mode = "edit" | "play" | "pause" | "win" | "lose";
 
@@ -151,6 +154,11 @@ export function Stage({
   teste?: Sobreposicao | null;
   rotulo?: string;
 }) {
+  const [linguaUi] = useLinguaUi();
+  const frases = TEXTOS[linguaUi].estudio;
+  const frasesRef = useRef(frases);
+  frasesRef.current = frases;
+  const fimRef = useRef<ContextoFim | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fpsRef = useRef<HTMLSpanElement>(null);
   const placarRef = useRef<HTMLParagraphElement>(null);
@@ -200,6 +208,7 @@ export function Stage({
     marcoRef.current = null;
     modeRef.current = jogar ? "play" : "edit";
     setMode(jogar ? "play" : "edit");
+    fimRef.current = null;
     setHint("");
     face = 1;
   }, [jogo, jogar]);
@@ -442,12 +451,16 @@ export function Stage({
       if (seguido.fim === "win") {
         modeRef.current = "win";
         setMode("win");
-        setHint(passo.regra ? `${passo.regra} · ${current.vitoria || "Vitória."}` : current.vitoria || "Meta alcançada.");
+        const ctx = contextoDoPasso(current, passo, "vitoria");
+        fimRef.current = ctx;
+        setHint(textoFimFase(ctx, frasesRef.current));
       }
       if (seguido.fim === "lose") {
         modeRef.current = "lose";
         setMode("lose");
-        setHint(passo.regra ? `${passo.regra} · ${current.derrota || passo.entidade}` : passo.caiu ? current.derrota || "Caiu da tela." : current.derrota || "Encostou num inimigo.");
+        const ctx = contextoDoPasso(current, passo, "derrota");
+        fimRef.current = ctx;
+        setHint(textoFimFase(ctx, frasesRef.current));
       }
       if (modeRef.current === "play") {
         const relogio = avancarRelogio(relogioRef.current, dt, sentido.tempoFase, tempoVisto.current);
@@ -456,7 +469,9 @@ export function Stage({
         if (relogio.acabou) {
           modeRef.current = "lose";
           setMode("lose");
-          setHint("O tempo da fase acabou.");
+          const ctx = contextoTempo();
+          fimRef.current = ctx;
+          setHint(textoFimFase(ctx, frasesRef.current));
           if (current.som?.ativo !== false) tocarSom("derrota");
         }
       }
@@ -696,7 +711,7 @@ export function Stage({
       if (placar) {
         if (heroi && modeRef.current === "play") {
           const moedas = actorsRef.current.filter((ator) => ator.papel === "item" && ator.hide).length;
-          const texto = rotuloPlacar(heroi.vida, moedas);
+          const texto = rotuloPlacar(heroi.vida, moedas, frasesRef.current);
           if (placar.textContent !== texto) placar.textContent = texto;
         } else if (placar.textContent) {
           placar.textContent = "";
@@ -706,7 +721,7 @@ export function Stage({
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.fillStyle = "#8b9aab";
         ctx.font = "15px IBM Plex Sans, sans-serif";
-        ctx.fillText("Prévia vazia. A engine espera um documento.", 20, viewH / 2);
+        ctx.fillText(frasesRef.current.previaVazia, 20, viewH / 2);
       }
     };
 
@@ -754,7 +769,9 @@ export function Stage({
     stick.x = 0;
     stick.y = 0;
     if (next && !jogo.entidades.some((entidade) => entidade.papel === "jogador")) {
-      setHint("O projeto não tem um jogador.");
+      const ctx = contextoSemJogador();
+      fimRef.current = ctx;
+      setHint(textoFimFase(ctx, frasesRef.current));
       modeRef.current = "edit";
       setMode("edit");
       return;
@@ -762,8 +779,16 @@ export function Stage({
     modeRef.current = next ? "play" : "edit";
     if (!next) pararMusica();
     setMode(next ? "play" : "edit");
+    fimRef.current = null;
     setHint("");
   }
+
+  useEffect(() => {
+    if (!fimRef.current) return;
+    if (mode === "win" || mode === "lose" || fimRef.current.tipo === "semJogador") {
+      setHint(textoFimFase(fimRef.current, frases));
+    }
+  }, [frases, mode]);
 
   useLayoutEffect(() => {
     const ui = stageUiRef.current;
@@ -802,7 +827,7 @@ export function Stage({
       />
       <div className="mcp-stage-ui" ref={stageUiRef}>
         <div className="mcp-stage-meta">
-          <p className="mcp-hud">{jogo.titulo || "Sem projeto"}</p>
+          <p className="mcp-hud">{jogo.titulo || frases.semProjeto}</p>
           <p className="mcp-placar" ref={placarRef} aria-live="polite" />
         </div>
         <div className="mcp-stage-acoes">
@@ -822,23 +847,23 @@ export function Stage({
                 }
               }}
             >
-              {mode === "play" ? "Pausa" : mode === "pause" ? "Continuar" : "De novo"}
+              {mode === "play" ? frases.pausa : mode === "pause" ? frases.continuar : frases.deNovo}
             </button>
             {mode === "play" || mode === "pause" ? (
               <button type="button" onClick={() => run(true)}>
-                De novo
+                {frases.deNovo}
               </button>
             ) : null}
           </>
         ) : (
           <button type="button" className={running ? "" : "is-primary"} onClick={() => run(mode !== "play")}>
             {running ? <Square /> : <Play />}
-            {running ? "Parar" : "Rodar"}
+            {running ? frases.parar : frases.rodar}
           </button>
         )}
         </div>
       </div>
-      <p className="mcp-hud mcp-hud-foot">{mode === "win" || mode === "lose" ? hint : mode === "pause" ? "Pausado" : running ? `${jogo.itens?.some((item) => item.evento === "usa") ? "F usa o item · " : ""}${jogo.genero === "direcao" ? "W acelera · A e D viram" : side ? "Manete à esquerda · Pular à direita" : "8 direções na manete"}` : "Prévia"}</p>
+      <p className="mcp-hud mcp-hud-foot">{mode === "win" || mode === "lose" ? hint : mode === "pause" ? frases.pausado : running ? `${jogo.itens?.some((item) => item.evento === "usa") ? frases.ajudaItem : ""}${jogo.genero === "direcao" ? frases.ajudaDirecao : side ? frases.ajudaLado : frases.ajudaOito}` : frases.previa}</p>
       {running && <Stick />}
       {running && side && (
         <button
@@ -848,7 +873,7 @@ export function Stage({
           onPointerUp={() => keys.delete("Space")}
           onPointerCancel={() => keys.delete("Space")}
         >
-          Pular
+          {frases.pular}
         </button>
       )}
     </div>

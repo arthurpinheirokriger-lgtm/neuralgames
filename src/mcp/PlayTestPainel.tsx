@@ -11,9 +11,8 @@ import {
   vistaPainel,
   type EstadoPlay,
 } from "./playtest";
+import { useLinguaUi } from "./lingua-ui";
 import { TEXTOS, type Lingua } from "../web/textos";
-
-const CHAVE = "neuralgames.packs.lingua";
 
 export type CamadasPlay = { caminho: boolean; falha: boolean; colisoes: boolean };
 
@@ -50,31 +49,17 @@ export function PlayTestPainel({
   onDesfazer,
   onLingua,
 }: Props) {
-  const [lingua, setLingua] = useState<Lingua>("pt");
+  const [lingua, gravarLingua] = useLinguaUi();
   const [quadro, setQuadro] = useState(0);
   const [tocando, setTocando] = useState(false);
   const [aviso, setAviso] = useState("");
   const quadroRef = useRef(0);
   const scrubRef = useRef(onScrub);
-  const linguaAviso = useRef(onLingua);
   scrubRef.current = onScrub;
-  linguaAviso.current = onLingua;
   const t = TEXTOS[lingua].play;
   const vista = vistaPainel(estado, t, lingua, jogo);
   const mostrada = vista.mostrada;
   const fim = quadroDaProva(mostrada);
-
-  useEffect(() => {
-    try {
-      const guardada = localStorage.getItem(CHAVE);
-      if (guardada === "en" || guardada === "pt") {
-        setLingua(guardada);
-        linguaAviso.current(guardada);
-      }
-    } catch {
-      /* segue em português */
-    }
-  }, []);
 
   useEffect(() => {
     const proximo = quadroDaProva(estado.fase === "copia" ? estado.copia : estado.prova);
@@ -99,13 +84,8 @@ export function PlayTestPainel({
   }, [tocando, mostrada]);
 
   function escolherLingua(proxima: Lingua) {
-    setLingua(proxima);
+    gravarLingua(proxima);
     onLingua(proxima);
-    try {
-      localStorage.setItem(CHAVE, proxima);
-    } catch {
-      /* navegador sem armazenamento */
-    }
   }
 
   function publicar(proximo: number, toca: boolean) {

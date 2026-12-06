@@ -63,6 +63,23 @@ export function somTocavel(id: string): boolean {
   return Boolean(peca && peca.classe !== "efeito");
 }
 
+/** Nome para a pessoa. O id cru do repertório não aparece na lista. */
+export function rotuloSomAtual(
+  id: string,
+  estado: EstadoSom,
+  opcoes: ReadonlyArray<{ id: string; nome: string }>,
+  frases: { generico: string; sem: string },
+): string {
+  if (estado === "generico") return frases.generico;
+  if (estado === "sem") return frases.sem;
+  const achou = opcoes.find((opcao) => opcao.id === id);
+  const nome = achou?.nome.trim();
+  if (nome) return nome;
+  const arquivo = id.split("/").filter(Boolean).pop() ?? id;
+  const limpo = arquivo.replace(/[_-]+/g, " ").replace(/\s+\d+$/, "").trim();
+  return limpo || arquivo;
+}
+
 export function idResolvido(evento: string, escolhas: Record<string, string> | undefined): string {
   const escolha = escolhas?.[evento]?.trim() ?? "";
   if (escolha) return escolha;

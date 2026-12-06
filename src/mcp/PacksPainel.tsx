@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useLinguaUi } from "./lingua-ui";
 import { fetchAutenticado } from "./cliente";
 import { enderecoLocal } from "./publico";
 import { rotuloLicenca, TEXTOS_PACKS, type LinguaPacks } from "./packs-textos";
@@ -28,10 +29,9 @@ type Pack = {
   cor: Cor;
   tamanho: number | null;
   nota: string;
+  nota_en?: string;
   instalavel: boolean;
 };
-
-const CHAVE = "neuralgames.packs.lingua";
 
 function formatar(n: number | null, ausente: string) {
   if (n === null) return ausente;
@@ -51,7 +51,7 @@ function Licenca({ cor, lingua }: { cor: Cor; lingua: LinguaPacks }) {
 
 export function PacksPainel({ onOrigens }: { onOrigens?: (registros: RegistroOrigem[]) => void } = {}) {
   const web = !enderecoLocal();
-  const [lingua, setLingua] = useState<LinguaPacks>("pt");
+  const [lingua, escolher] = useLinguaUi();
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [packs, setPacks] = useState<Pack[]>([]);
   const [erro, setErro] = useState("");
@@ -59,15 +59,6 @@ export function PacksPainel({ onOrigens }: { onOrigens?: (registros: RegistroOri
   const [pronto, setPronto] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const t = TEXTOS_PACKS[lingua];
-
-  const escolher = useCallback((proxima: LinguaPacks) => {
-    setLingua(proxima);
-    try {
-      localStorage.setItem(CHAVE, proxima);
-    } catch {
-      /* navegador sem armazenamento */
-    }
-  }, []);
 
   const carregar = useCallback(() => {
     return fetchAutenticado("/api/packs-remotos")
@@ -82,15 +73,6 @@ export function PacksPainel({ onOrigens }: { onOrigens?: (registros: RegistroOri
         setErro("lista");
       })
       .finally(() => setPronto(true));
-  }, []);
-
-  useEffect(() => {
-    try {
-      const guardada = localStorage.getItem(CHAVE);
-      if (guardada === "en" || guardada === "pt") setLingua(guardada);
-    } catch {
-      /* segue em português */
-    }
   }, []);
 
   useEffect(() => {
@@ -214,7 +196,9 @@ export function PacksPainel({ onOrigens }: { onOrigens?: (registros: RegistroOri
                   </p>
                   {pack.exemplo ? <p>{t.exemplo}</p> : null}
                   {!pack.instalavel ? <p>{t.naoInstala}</p> : null}
-                  {pack.nota ? <p>{pack.nota}</p> : null}
+                  {(lingua === "en" && pack.nota_en ? pack.nota_en : pack.nota) ? (
+                    <p>{lingua === "en" && pack.nota_en ? pack.nota_en : pack.nota}</p>
+                  ) : null}
                 </div>
               </li>
             ))}

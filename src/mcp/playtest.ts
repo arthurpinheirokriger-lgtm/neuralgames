@@ -97,6 +97,7 @@ export type CopiaPlay = {
   resTravado: string;
   resSemJogador: string;
   corpo: string;
+  corpoTravado: string;
   puloZero: string;
   puloUm: string;
   pulo: string;
@@ -592,7 +593,8 @@ export function vistaPainel(estado: EstadoPlay, copia: CopiaPlay, lingua: "pt" |
   const titulo = tituloDe(classe, mostrada, copia);
   const t = segundosTexto(mostrada.segundos, lingua);
   const tocou = mostrada.tocou.length ? mostrada.tocou.join(", ") : copia.tocouNada;
-  const corpo = preencher(copia.corpo, { t, pulo: puloDe(mostrada.pulos, copia), fim: fimDe(classe, copia), tocou });
+  const modelo = classe === "travado" ? copia.corpoTravado : copia.corpo;
+  const corpo = preencher(modelo, { t, pulo: puloDe(mostrada.pulos, copia), fim: fimDe(classe, copia), tocou });
   const nome = copia.nomes[mostrada.resultado];
   if (estado.fase === "proposta") {
     const n = estado.proposta?.mudancas.length ?? 0;

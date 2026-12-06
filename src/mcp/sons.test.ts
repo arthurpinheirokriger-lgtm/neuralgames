@@ -12,6 +12,7 @@ import {
   comEscolha,
   escolhasDoProjeto,
   estadoDoSom,
+  rotuloSomAtual,
   opcoesDePacks,
   salvarEscolha,
   type FonteSom,
@@ -47,6 +48,19 @@ describe("estados do som", () => {
       derrota: "Derrota",
     });
     assert.deepEqual(Object.keys(TEXTOS.en.sons.eventos), Object.keys(TEXTOS.pt.sons.eventos));
+    assert.equal(
+      rotuloSomAtual("som/impactSoft_medium_000", "generico", [], { generico: TEXTOS.pt.sons.atualGenerico, sem: TEXTOS.pt.sons.sem }),
+      "genérico",
+    );
+    assert.equal(
+      rotuloSomAtual("som/impactSoft_medium_000", "generico", [], { generico: TEXTOS.en.sons.atualGenerico, sem: TEXTOS.en.sons.sem }),
+      "generic",
+    );
+    assert.equal(
+      rotuloSomAtual("som/laser1", "escolhido", [{ id: "som/laser1", nome: "Laser curto" }], { generico: "genérico", sem: "Sem som" }),
+      "Laser curto",
+    );
+    assert.equal(rotuloSomAtual("pulo", "generico", [], { generico: "genérico", sem: "Sem som" }).includes("pulo"), false);
   });
 });
 
