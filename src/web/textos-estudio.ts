@@ -59,6 +59,7 @@ export type Estudio = {
   guardarNavegador: string;
   http401: string;
   httpRecusado: string;
+  httpServidor: string;
   semResposta: string;
   jsonInvalido: string;
   argsObjeto: string;
@@ -71,6 +72,7 @@ export type Estudio = {
   contratoRig: string;
   contratoMelhorar: string;
   pedido: string;
+  pedidoInicial: string;
   mesaTitulo: string;
   codigoTitulo: string;
   codigoAria: string;
@@ -106,6 +108,8 @@ export type Estudio = {
   verAria: string;
   codigoAba: string;
   mesaAria: string;
+  iniciar: string;
+  mover: string;
 };
 
 export type Paginas = {
@@ -177,6 +181,7 @@ export const ESTUDIO: Record<Lingua, Estudio> = {
     guardarNavegador: "Não foi possível guardar neste navegador.",
     http401: "Sem permissão para falar com o motor. Recarregue a página.",
     httpRecusado: "O motor recusou o pedido (código {n}). Recarregue a página.",
+    httpServidor: "O servidor teve um problema (código {n}). Recarregue a página.",
     semResposta: "O motor não respondeu. Confira se ele está rodando e tente de novo.",
     jsonInvalido: "Os argumentos não são um JSON válido. Confira vírgulas e aspas.",
     argsObjeto: "Os argumentos precisam ser um objeto { }.",
@@ -189,6 +194,7 @@ export const ESTUDIO: Record<Lingua, Estudio> = {
     contratoRig: "rig — ossos no modelo 3D e clipes por estado",
     contratoMelhorar: "motor.melhorar — revisão do pulo, da animação e da patrulha",
     pedido: "Pedido para a equipe",
+    pedidoInicial: "Uma fase curta, com chão, meta e uma fala.",
     mesaTitulo: "Mesa",
     codigoTitulo: "Código",
     codigoAria: "Código",
@@ -224,10 +230,12 @@ export const ESTUDIO: Record<Lingua, Estudio> = {
     verAria: "Prévia",
     codigoAba: "Código",
     mesaAria: "Mesa",
+    iniciar: "Iniciar",
+    mover: "Mover",
   },
   en: {
     idioma: "Language",
-    abas: { mesa: "Table", codigo: "Code", previa: "Preview", packs: "Packs", origem: "Origin", sons: "Sounds" },
+    abas: { mesa: "Desk", codigo: "Code", previa: "Preview", packs: "Packs", origem: "Origin", sons: "Sounds" },
     desfazer: "Undo",
     melhorar: "Improve",
     guardar: "Save",
@@ -277,6 +285,7 @@ export const ESTUDIO: Record<Lingua, Estudio> = {
     guardarNavegador: "Couldn't save in this browser.",
     http401: "Not allowed to reach the engine. Reload the page.",
     httpRecusado: "The engine refused the request (code {n}). Reload the page.",
+    httpServidor: "The server had a problem (code {n}). Reload the page.",
     semResposta: "The engine did not answer. Check that it is running and try again.",
     jsonInvalido: "The arguments are not valid JSON. Check commas and quotes.",
     argsObjeto: "The arguments must be an object { }.",
@@ -289,7 +298,8 @@ export const ESTUDIO: Record<Lingua, Estudio> = {
     contratoRig: "rig — bones on the 3D model and clips per state",
     contratoMelhorar: "motor.melhorar — a check of the jump, the animation and the patrol",
     pedido: "Request for the team",
-    mesaTitulo: "Table",
+    pedidoInicial: "A short stage, with a floor, a goal and a line of dialogue.",
+    mesaTitulo: "Desk",
     codigoTitulo: "Code",
     codigoAria: "Code",
     entraCena: "This is the one used in the scene",
@@ -323,7 +333,9 @@ export const ESTUDIO: Record<Lingua, Estudio> = {
     trabalhando: "working",
     verAria: "Preview",
     codigoAba: "Code",
-    mesaAria: "Table",
+    mesaAria: "Desk",
+    iniciar: "Start",
+    mover: "Move",
   },
 };
 
@@ -346,7 +358,7 @@ export const PAGINAS: Record<Lingua, Paginas> = {
   en: {
     bibliotecaTitulo: "Library",
     bibliotecaIntro: "Pick a game to play full screen.",
-    bibliotecaVolta: "Table",
+    bibliotecaVolta: "Desk",
     bibliotecaVazia: "No games yet. Save one from the table.",
     bibliotecaErro: "The library did not answer.",
     jogar: "Play",

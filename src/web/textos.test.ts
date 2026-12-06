@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { contextoDoPasso, mensagemHttp, textoFimFase } from "../mcp/fim.ts";
+import { contextoDoPasso, mensagemDaResposta, textoFimFase } from "../mcp/fim.ts";
 import { MARE, PATIO } from "../mcp/prontos.ts";
 import { linguaDaRota } from "../mcp/lingua-ui.ts";
 import { TEXTOS } from "./textos.ts";
@@ -56,7 +56,9 @@ describe("textos do estúdio e das páginas", () => {
 
   it("traduz o estúdio, o guardar e a página que não existe", () => {
     assert.equal(TEXTOS.pt.estudio.abas.mesa, "Mesa");
-    assert.equal(TEXTOS.en.estudio.abas.mesa, "Table");
+    assert.equal(TEXTOS.en.estudio.abas.mesa, "Desk");
+    assert.equal(TEXTOS.pt.estudio.pedidoInicial, "Uma fase curta, com chão, meta e uma fala.");
+    assert.equal(TEXTOS.en.estudio.pedidoInicial, "A short stage, with a floor, a goal and a line of dialogue.");
     assert.equal(TEXTOS.pt.estudio.abas.previa, "Prévia");
     assert.equal(TEXTOS.en.estudio.abas.previa, "Preview");
     assert.equal(TEXTOS.pt.estudio.pausa, "Pausa");
@@ -69,8 +71,33 @@ describe("textos do estúdio e das páginas", () => {
     assert.equal(TEXTOS.en.estudio.guardarJogo, "Couldn't save the game. Try again.");
     assert.equal(TEXTOS.pt.estudio.http401, "Sem permissão para falar com o motor. Recarregue a página.");
     assert.equal(TEXTOS.en.estudio.http401, "Not allowed to reach the engine. Reload the page.");
-    assert.equal(mensagemHttp(401, TEXTOS.pt.estudio), TEXTOS.pt.estudio.http401);
-    assert.equal(mensagemHttp(500, TEXTOS.en.estudio), "The engine refused the request (code 500). Reload the page.");
+    const mesa = readFileSync(new URL("../mcp/Console.tsx", import.meta.url), "utf8");
+    assert.match(mesa, /mensagemDaResposta\(response\.status, payload, frasesRef\.current\)/);
+    assert.equal(mesa.includes("payload.erro ??"), false);
+    assert.equal(
+      mensagemDaResposta(401, { erro: "token ausente" }, TEXTOS.pt.estudio),
+      TEXTOS.pt.estudio.http401,
+    );
+    assert.equal(
+      mensagemDaResposta(401, { erro: "missing token", error: { message: "missing token" } }, TEXTOS.en.estudio),
+      TEXTOS.en.estudio.http401,
+    );
+    assert.equal(
+      mensagemDaResposta(401, { erro: "token ausente" }, TEXTOS.pt.estudio).includes("token ausente"),
+      false,
+    );
+    assert.equal(
+      mensagemDaResposta(500, { erro: "boom" }, TEXTOS.pt.estudio),
+      "O servidor teve um problema (código 500). Recarregue a página.",
+    );
+    assert.equal(
+      mensagemDaResposta(500, { erro: "boom" }, TEXTOS.en.estudio),
+      "The server had a problem (code 500). Reload the page.",
+    );
+    assert.equal(
+      mensagemDaResposta(200, { error: { message: "fase não encontrada" } }, TEXTOS.pt.estudio),
+      "fase não encontrada",
+    );
     assert.equal(TEXTOS.pt.paginas.naoEncontrada, "Página não encontrada");
     assert.equal(TEXTOS.pt.paginas.voltarInicio, "Voltar ao início");
     assert.equal(TEXTOS.en.paginas.naoEncontrada, "Page not found");
@@ -101,8 +128,14 @@ describe("textos do estúdio e das páginas", () => {
     assert.equal(TEXTOS.en.play.liveProposta.includes("Nothing was saved."), true);
     assert.equal(TEXTOS.pt.origem.fichaPartePack, "{n} vieram de packs");
     assert.equal(TEXTOS.pt.origem.fichaPartePackUm, "{n} veio de pack");
-    assert.equal(TEXTOS.pt.lgpd.includes("neuralgames_waitlist"), false);
-    assert.equal(TEXTOS.en.lgpd.includes("neuralgames_waitlist"), false);
+    assert.equal(
+      TEXTOS.pt.lgpd,
+      "O e-mail fica na tabela neuralgames_waitlist, no Supabase, sem leitura pública. Para sair, marque sair da lista e envie o mesmo e-mail. O pedido fica em neuralgames_waitlist_saida, e quem administra o projeto apaga a linha.",
+    );
+    assert.equal(
+      TEXTOS.en.lgpd,
+      "The email stays in the neuralgames_waitlist table on Supabase, with no public read. To leave, check leave the list and send the same email. The request stays in neuralgames_waitlist_saida, and the person who runs the project deletes the row.",
+    );
     assert.equal(TEXTOS.pt.notaHonesta.includes("fase 5"), false);
     assert.equal(TEXTOS.en.notaHonesta.includes("phase 5"), false);
     assert.equal(TEXTOS.pt.play.corpoTravado, "Em {t} s de teste, ele {pulo} e {fim}.");

@@ -111,7 +111,26 @@ export function textoFimFase(ctx: ContextoFim, frases: FrasesFim): string {
   return frases.fimDerrota;
 }
 
-export function mensagemHttp(status: number, frases: { http401: string; httpRecusado: string }): string {
+export type FrasesHttp = { http401: string; httpRecusado: string; httpServidor: string };
+
+export type CorpoHttp = { error?: { message?: string }; erro?: string };
+
+export function mensagemHttp(status: number, frases: FrasesHttp): string {
   if (status === 401) return frases.http401;
+  if (status >= 500) return frases.httpServidor.replaceAll("{n}", String(status));
   return frases.httpRecusado.replaceAll("{n}", String(status));
+}
+
+/**
+ * Frase que a Mesa mostra para uma resposta HTTP.
+ * 401, 4xx e 5xx usam o texto tratado e ignoram o `erro` cru do corpo
+ * (por exemplo «token ausente» ou «missing token»).
+ */
+export function mensagemDaResposta(
+  status: number,
+  payload: CorpoHttp | null | undefined,
+  frases: FrasesHttp,
+): string {
+  if (status >= 400) return mensagemHttp(status, frases);
+  return payload?.error?.message || payload?.erro || mensagemHttp(status, frases);
 }

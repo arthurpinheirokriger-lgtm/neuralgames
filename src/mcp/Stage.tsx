@@ -881,6 +881,7 @@ export function Stage({
 }
 
 function Stick() {
+  const [lingua] = useLinguaUi();
   const [knob, setKnob] = useState({ x: 0, y: 0 });
   function place(clientX: number, clientY: number, rect: DOMRect) {
     let x = (clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
@@ -902,7 +903,7 @@ function Stick() {
   return (
     <div
       className="mcp-stick"
-      aria-label="Mover"
+      aria-label={TEXTOS[lingua].estudio.mover}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
         place(event.clientX, event.clientY, event.currentTarget.getBoundingClientRect());

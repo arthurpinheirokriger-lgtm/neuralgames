@@ -775,6 +775,7 @@ export function Stage3D({ jogo, jogar = false, sentir }: { jogo: Jogo; jogar?: b
 }
 
 function Stick() {
+  const [lingua] = useLinguaUi();
   const ref = useRef<HTMLDivElement>(null);
   const [knob, setKnob] = useState({ x: 0, y: 0 });
   function mover(event: PointerEvent<HTMLDivElement>) {
@@ -800,7 +801,7 @@ function Stick() {
     <div
       ref={ref}
       className="mcp-stick"
-      aria-label="Mover"
+      aria-label={TEXTOS[lingua].estudio.mover}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
         mover(event);

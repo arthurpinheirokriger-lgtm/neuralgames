@@ -27,6 +27,7 @@ import {
   decidirPackRemoto,
   extrairZip,
   executarFerramentaPacks,
+  resumoPack,
   HOSTS_PACK_PADRAO,
   hostsDePacks,
   instalarPedidoRemoto,
@@ -1394,6 +1395,27 @@ describe("busca no manifesto", () => {
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("resumo do pack", () => {
+  it("não inclui nota_en na saída", () => {
+    const resumo = resumoPack({
+      id: "exemplo",
+      nome: "Exemplo",
+      tipo: "sprites",
+      exemplo: true,
+      licenca: "cc0",
+      cor: "verde",
+      credito: "",
+      url: "",
+      tamanho: null,
+      sha256: "",
+      nota: "Pack de exemplo. Não instala.",
+      nota_en: "Example pack. It does not install.",
+    });
+    assert.equal(Object.hasOwn(resumo, "nota_en"), false);
+    assert.equal(resumo.nota, "Pack de exemplo. Não instala.");
   });
 });
 

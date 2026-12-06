@@ -186,7 +186,7 @@ export const TEXTOS: Record<Lingua, Textos> = {
     emailLimite: "Muitos pedidos agora. Tente de novo mais tarde.",
     emailFalha: "Não foi possível anotar o e-mail.",
     sair: "Sair da lista",
-    lgpd: "Guardamos só o seu e-mail, sem acesso público. Para sair, marque «Sair da lista» e envie o mesmo e-mail; apagamos o registro.",
+    lgpd: "O e-mail fica na tabela neuralgames_waitlist, no Supabase, sem leitura pública. Para sair, marque sair da lista e envie o mesmo e-mail. O pedido fica em neuralgames_waitlist_saida, e quem administra o projeto apaga a linha.",
     temaClaro: "Claro",
     temaEscuro: "Escuro",
     conectarIntro:
@@ -579,7 +579,7 @@ export const TEXTOS: Record<Lingua, Textos> = {
     emailLimite: "Too many requests right now. Try again later.",
     emailFalha: "The email could not be saved.",
     sair: "Leave the list",
-    lgpd: "We only keep your email, with no public access. To leave, check “Leave the list” and send the same email; we delete the record.",
+    lgpd: "The email stays in the neuralgames_waitlist table on Supabase, with no public read. To leave, check leave the list and send the same email. The request stays in neuralgames_waitlist_saida, and the person who runs the project deletes the row.",
     temaClaro: "Light",
     temaEscuro: "Dark",
     conectarIntro: "The engine runs on your computer. On that same computer, the local MCP address is http://127.0.0.1:8080/api/mcp.",

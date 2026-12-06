@@ -42,7 +42,7 @@ import { OrigemPainel } from "./OrigemPainel";
 import { ConferenciaPainel } from "./ConferenciaPainel";
 import { linguaDoArquivo } from "./conferencia";
 import { SonsPainel } from "./SonsPainel";
-import { mensagemHttp } from "./fim";
+import { mensagemDaResposta } from "./fim";
 import { useLinguaUi } from "./lingua-ui";
 import { TEXTOS } from "../web/textos";
 import { aplicarRegistros, dataLocal, registrarImportado } from "./origem";
@@ -107,7 +107,8 @@ export function Console() {
   const [log, setLog] = useState<LogLine[]>([INTRO]);
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
-  const [pedido, setPedido] = useState("Uma fase curta, com chão, meta e uma fala.");
+  const [pedido, setPedido] = useState(TEXTOS.pt.estudio.pedidoInicial);
+  const pedidoTocado = useRef(false);
   const [equipe, setEquipe] = useState<string[]>(EQUIPE.map((agente) => agente.id));
   const [relatos, setRelatos] = useState<
     Array<{ id: string; nome: string; ok: boolean; texto: string }>
@@ -129,6 +130,7 @@ export function Console() {
   useEffect(() => {
     setLog((atual) => atual.map((linha) => (linha.id === "intro" ? { ...linha, body: frases.introMesa } : linha)));
     if (terminalPadrao.current) setTerminal(frases.terminal);
+    if (!pedidoTocado.current) setPedido(frases.pedidoInicial);
   }, [frases]);
 
   useEffect(() => {
@@ -350,7 +352,7 @@ export function Console() {
       });
       const payload = (await response.json()) as RpcResponse & { erro?: string };
       if (!response.ok || payload.error) {
-        const mensagem = payload.error?.message ?? payload.erro ?? mensagemHttp(response.status, frasesRef.current);
+        const mensagem = mensagemDaResposta(response.status, payload, frasesRef.current);
         pushLog(false, method, mensagem);
         if (testando) anotarProva(null, mensagem, false);
         return;
@@ -583,7 +585,7 @@ export function Console() {
           <a href="/protocolo">{frases.protocolo}</a>
           <button type="button" onClick={() => void post("initialize", {})} disabled={busy}>
             <Server />
-            initialize
+            {frases.iniciar}
           </button>
         </div>
       </header>
@@ -743,7 +745,10 @@ export function Console() {
               {frases.pedido}
               <textarea
                 value={pedido}
-                onChange={(event) => setPedido(event.target.value)}
+                onChange={(event) => {
+                  pedidoTocado.current = true;
+                  setPedido(event.target.value);
+                }}
                 maxLength={800}
                 aria-label={frases.pedido}
                 suppressHydrationWarning

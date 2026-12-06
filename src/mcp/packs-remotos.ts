@@ -1315,7 +1315,6 @@ export function resumoPack(pack: PackRemoto) {
     credito_obrigatorio: pack.cor === "amarela",
     tamanho: pack.tamanho,
     nota: pack.nota,
-    nota_en: pack.nota_en,
     instalavel: motivoRecusa(pack, LIMITE_ZIP_PADRAO) === "",
   };
 }
