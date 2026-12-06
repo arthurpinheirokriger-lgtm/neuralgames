@@ -14,6 +14,7 @@ import { MARE, PATIO } from "./prontos";
 import { definirPerfil, perfilAtual } from "./perfil";
 import { melhorarMotor } from "./melhoria";
 import { fetchAutenticado } from "./cliente";
+import { guardarAviso, textoConfirmacao } from "./biblioteca-local";
 import { guardarJogo, responderNoNavegador } from "./navegador";
 import { enderecoLocal } from "./publico";
 import { PacksPainel } from "./PacksPainel";
@@ -316,12 +317,18 @@ export function Console() {
     void post("tools/call", { name: "motor.melhorar", arguments: {}, jogo });
   }
 
+  function abrirSalvo(id: string, nome: string, quando: string) {
+    const texto = textoConfirmacao(nome, quando);
+    guardarAviso({ id, texto });
+    setNote(texto);
+    window.location.assign(`/jogar/${id}`);
+  }
+
   async function publicar() {
     if (web) {
       try {
         const salvo = guardarJogo(jogo.titulo || "jogo", jogo);
-        setNote("Guardado na biblioteca. Abrindo o jogo.");
-        window.location.assign(`/jogar/${salvo.id}`);
+        abrirSalvo(salvo.id, salvo.nome, salvo.atualizado || new Date().toISOString());
       } catch {
         setNote("Não foi possível guardar neste navegador.");
       }
@@ -334,13 +341,12 @@ export function Console() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ nome: jogo.titulo || "jogo", jogo }),
       });
-      const data = (await resposta.json()) as { id?: string; erro?: string };
+      const data = (await resposta.json()) as { id?: string; nome?: string; erro?: string; atualizado?: string };
       if (!resposta.ok || !data.id) {
         setNote(data.erro || "Não salvou o projeto.");
         return;
       }
-      setNote(`Guardado na biblioteca. Abrindo o jogo.`);
-      window.location.assign(`/jogar/${data.id}`);
+      abrirSalvo(data.id, data.nome || jogo.titulo || "jogo", data.atualizado || new Date().toISOString());
     } catch {
       setNote("Não foi possível publicar.");
     } finally {
@@ -442,6 +448,11 @@ export function Console() {
           </button>
         </div>
       </header>
+      {note ? (
+        <p className="mcp-guardado" role="status">
+          {note}
+        </p>
+      ) : null}
       <div className="mcp-split">
         <section className={tab === "ver" ? "mcp-ver is-on" : "mcp-ver"} aria-label="Ver">
           <AjusteFino
@@ -721,7 +732,6 @@ export function Console() {
               Limpar
             </button>
           </div>
-          {note && <p className="mcp-note">{note}</p>}
         </section>
         <section className={tab === "packs" ? "mcp-packs is-on" : "mcp-packs"} aria-label="Packs">
           <PacksPainel

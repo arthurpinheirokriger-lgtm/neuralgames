@@ -15,6 +15,7 @@ import { perfilAtual } from "./perfil";
 import { acharPixel, corPixel } from "./pixel";
 import { aplicarItens } from "./itens";
 import { aplicarDoJogo, faseDoArco, pontosDoArco, vidaAoMudar, avancarRelogio, type ArcoPrevia, type Sentir } from "./ajustes";
+import { PLACAR, rotuloPlacar } from "./placar";
 
 type Mode = "edit" | "play" | "pause" | "win" | "lose";
 
@@ -595,11 +596,11 @@ export function Stage({ jogo, jogar = false, sentir, arco = null }: { jogo: Jogo
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.imageSmoothingEnabled = true;
         ctx.fillStyle = "#1a1208";
-        ctx.fillRect(8, 8, 132, 28);
+        ctx.fillRect(PLACAR.x, PLACAR.y, PLACAR.largura, PLACAR.altura);
         ctx.fillStyle = "#e6edf3";
         ctx.font = "600 13px IBM Plex Sans, sans-serif";
         const moedas = actorsRef.current.filter((ator) => ator.papel === "item" && ator.hide).length;
-        ctx.fillText(`vida ${heroi.vida}   moedas ${moedas}`, 16, 27);
+        ctx.fillText(rotuloPlacar(heroi.vida, moedas), PLACAR.x + 8, PLACAR.y + 19);
       }
       if (!current.entidades.length) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

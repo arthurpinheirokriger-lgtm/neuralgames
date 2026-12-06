@@ -1018,3 +1018,128 @@ a.mcp-brand {
   flex-wrap: wrap;
   min-width: 0;
 }
+
+/* Título da biblioteca: o h1 herdava a tinta clara (#161821) sobre o painel #0e1114. */
+.mcp-doc h1,
+.mcp-doc h2,
+.mcp-doc h3 {
+  color: var(--color-fg);
+}
+
+.mcp-biblioteca .mcp-alvo-link {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 0.85rem;
+}
+
+.mcp-jogo-nome {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.mcp-jogo-nome time {
+  color: var(--color-fg);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.mcp-guardado {
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  background: #0e1114;
+  color: #e6edf3;
+  border: 1px solid #8b9aab;
+  border-radius: 0.7rem;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.mcp > .mcp-guardado {
+  border-radius: 0;
+  border-inline: 0;
+  border-top: 0;
+}
+
+.mcp-biblioteca .mcp-guardado {
+  margin: 0 0 1rem;
+}
+
+/* Pausa, De novo e Pular: texto claro com fundo opaco, legível sobre o céu. */
+.mcp-stage-ui button,
+.mcp-jump {
+  pointer-events: auto;
+  background: #0e1114;
+  color: #e6edf3;
+  border: 1px solid #8b9aab;
+}
+
+.mcp-previa-controles button {
+  min-height: 44px;
+}
+
+.mcp-jogar-barra {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.mcp-jogar-barra .mcp-jogar-nota {
+  position: static;
+  z-index: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.mcp-jogar {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.mcp-jogar .mcp-stage {
+  min-height: 0;
+}
+
+/* Prévia encolhida ao lado da Mesa, do Código, dos Packs e dos Sons:
+   empilha o palco e o Ajuste fino, e prende Pausa, a manete e a dica dentro do palco. */
+@media (width >= 960px) {
+  .mcp-ver:not(.is-on) .mcp-previa-corpo {
+    flex-direction: column;
+    overflow: auto;
+  }
+
+  .mcp-ver:not(.is-on) .mcp-previa-coluna {
+    flex: none;
+    min-height: 0;
+  }
+
+  .mcp-ver:not(.is-on) .mcp-stage {
+    flex: none;
+    height: 12rem;
+    min-height: 9rem;
+    overflow: hidden;
+  }
+
+  .mcp-ver:not(.is-on) .mcp-ajuste {
+    position: relative;
+    z-index: 1;
+    width: auto;
+    max-height: none;
+    flex: none;
+    border-inline-start: 0;
+    border-top: 1px solid var(--color-line);
+  }
+}

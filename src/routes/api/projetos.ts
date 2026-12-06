@@ -37,7 +37,12 @@ export const Route = createFileRoute("/api/projetos")({
           const nome = typeof data.nome === "string" && data.nome.trim() ? data.nome.trim() : jogo.titulo || "jogo";
           const id = typeof data.id === "string" ? data.id : "";
           const projeto = await salvarProjeto(nome, jogo, id);
-          return json({ id: projeto.id, nome: projeto.nome, url: `/jogar/${projeto.id}` });
+          return json({
+            id: projeto.id,
+            nome: projeto.nome,
+            url: `/jogar/${projeto.id}`,
+            atualizado: projeto.atualizado,
+          });
         });
       },
     },
