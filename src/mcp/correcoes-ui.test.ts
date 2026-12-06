@@ -63,4 +63,11 @@ describe("correções de uso", () => {
     assert.match(css, /\.mcp-previa-controles button\s*\{[^}]*min-height:\s*44px/);
     assert.match(css, /\.mcp-biblioteca \.mcp-alvo-link\s*\{[^}]*min-height:\s*44px/);
   });
+
+  it("Pausa, Continuar e De novo em /jogar têm 44 px e padding", () => {
+    assert.match(
+      css,
+      /\.mcp-stage-ui button\s*\{[^}]*min-height:\s*44px[^}]*min-width:\s*44px[^}]*padding:\s*[^;]+;/,
+    );
+  });
 });

@@ -1069,13 +1069,21 @@ a.mcp-brand {
   margin: 0 0 1rem;
 }
 
-/* Pausa, De novo e Pular: texto claro com fundo opaco, legível sobre o céu. */
+/* Pausa, De novo e Pular: texto claro com fundo opaco, legível sobre o céu.
+   Em /jogar a página não está dentro de .mcp, então o min-height de 2,75rem não chega aqui. */
 .mcp-stage-ui button,
 .mcp-jump {
   pointer-events: auto;
   background: #0e1114;
   color: #e6edf3;
   border: 1px solid #8b9aab;
+}
+
+.mcp-stage-ui button {
+  box-sizing: border-box;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.35rem 0.75rem;
 }
 
 .mcp-previa-controles button {
