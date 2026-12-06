@@ -1,5 +1,5 @@
 import { Play, Square } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Jogo } from "./document";
 import { ControlesPrevia } from "./ControlesPrevia";
 import { atualizarFps, bufferDaPrevia, gravarPreferenciaPrevia, lerPreferenciaPrevia, pixelRatioEfetivo, suavizarCanvas } from "./previa";
@@ -15,6 +15,7 @@ import { perfilAtual } from "./perfil";
 import { acharPixel, corPixel } from "./pixel";
 import { aplicarItens } from "./itens";
 import { aplicarDoJogo, faseDoArco, pontosDoArco, vidaAoMudar, avancarRelogio, type ArcoPrevia, type Sentir } from "./ajustes";
+import { rotuloPlacar } from "./placar";
 import { enquadrar, type Sobreposicao } from "./playtest";
 
 type Mode = "edit" | "play" | "pause" | "win" | "lose";
@@ -152,6 +153,8 @@ export function Stage({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fpsRef = useRef<HTMLSpanElement>(null);
+  const placarRef = useRef<HTMLParagraphElement>(null);
+  const stageUiRef = useRef<HTMLDivElement>(null);
   const [preferencia, setPreferencia] = useState(lerPreferenciaPrevia);
   const qualidadeRef = useRef(preferencia.qualidade);
   const pixelArtRef = useRef(preferencia.pixelArt);
@@ -689,15 +692,15 @@ export function Stage({
       desenharTeste(ctx, testeRef.current, actorsRef.current);
       ctx.globalAlpha = 1;
       const heroi = actorsRef.current.find((ator) => ator.papel === "jogador");
-      if (heroi && modeRef.current === "play") {
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.imageSmoothingEnabled = true;
-        ctx.fillStyle = "#1a1208";
-        ctx.fillRect(8, 8, 132, 28);
-        ctx.fillStyle = "#e6edf3";
-        ctx.font = "600 13px IBM Plex Sans, sans-serif";
-        const moedas = actorsRef.current.filter((ator) => ator.papel === "item" && ator.hide).length;
-        ctx.fillText(`vida ${heroi.vida}   moedas ${moedas}`, 16, 27);
+      const placar = placarRef.current;
+      if (placar) {
+        if (heroi && modeRef.current === "play") {
+          const moedas = actorsRef.current.filter((ator) => ator.papel === "item" && ator.hide).length;
+          const texto = rotuloPlacar(heroi.vida, moedas);
+          if (placar.textContent !== texto) placar.textContent = texto;
+        } else if (placar.textContent) {
+          placar.textContent = "";
+        }
       }
       if (!current.entidades.length) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -762,6 +765,17 @@ export function Stage({
     setHint("");
   }
 
+  useLayoutEffect(() => {
+    const ui = stageUiRef.current;
+    const stage = ui?.parentElement;
+    if (!ui || !stage) return;
+    const aplicar = () => stage.style.setProperty("--mcp-hud", `${ui.offsetHeight}px`);
+    aplicar();
+    const observador = new ResizeObserver(aplicar);
+    observador.observe(ui);
+    return () => observador.disconnect();
+  }, []);
+
   const side = isSide(jogo);
   const running = mode === "play";
 
@@ -786,8 +800,12 @@ export function Stage({
           setFala("");
         }}
       />
-      <div className="mcp-stage-ui">
-        <p className="mcp-hud">{jogo.titulo || "Sem projeto"}</p>
+      <div className="mcp-stage-ui" ref={stageUiRef}>
+        <div className="mcp-stage-meta">
+          <p className="mcp-hud">{jogo.titulo || "Sem projeto"}</p>
+          <p className="mcp-placar" ref={placarRef} aria-live="polite" />
+        </div>
+        <div className="mcp-stage-acoes">
         {jogar ? (
           <>
             <button
@@ -818,6 +836,7 @@ export function Stage({
             {running ? "Parar" : "Rodar"}
           </button>
         )}
+        </div>
       </div>
       <p className="mcp-hud mcp-hud-foot">{mode === "win" || mode === "lose" ? hint : mode === "pause" ? "Pausado" : running ? `${jogo.itens?.some((item) => item.evento === "usa") ? "F usa o item · " : ""}${jogo.genero === "direcao" ? "W acelera · A e D viram" : side ? "Manete à esquerda · Pular à direita" : "8 direções na manete"}` : "Prévia"}</p>
       {running && <Stick />}
