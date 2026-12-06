@@ -166,7 +166,7 @@ export function applyTool(jogo: Jogo, rawName: string, rawArgs: unknown, autor?:
     if (!montada.proposta) return { ok: true, text: prova.texto, jogo, prova };
     return {
       ok: true,
-      text: `${prova.texto} · proposta pendente: ${montada.proposta.mudancas.length} mudanças. Nada foi gravado.`,
+      text: `${prova.texto} · proposta nesta resposta: ${montada.proposta.mudancas.length} mudanças. Nada foi gravado.`,
       jogo,
       prova,
       proposta: montada.proposta,

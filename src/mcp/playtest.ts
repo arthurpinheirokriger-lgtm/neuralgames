@@ -59,6 +59,7 @@ export type EstadoPlay = {
   copia: ProvaVista | null;
   historico: HistoricoPlay[];
   veioDeConserto: boolean;
+  quem: "pessoa" | "ia";
 };
 
 export type Sobreposicao = {
@@ -87,6 +88,7 @@ export type CopiaPlay = {
   vazioTitulo: string;
   vazioTexto: string;
   rodandoTexto: string;
+  rodandoTextoIa: string;
   resVitoria: string;
   resCai: string;
   resInimigo: string;
@@ -120,6 +122,10 @@ export type CopiaPlay = {
   provar: string;
   propostaRotulo: string;
   propostaResumo: string;
+  propostaResumo11: string;
+  propostaResumo1p: string;
+  propostaResumoN1: string;
+  propostaResumoFim: string;
   passoTeste: string;
   passoDecide: string;
   nadaMuda: string;
@@ -134,6 +140,9 @@ export type CopiaPlay = {
   porNoJogo: string;
   atalhosProposta: string;
   marcador: string;
+  marcadorCaiu: string;
+  pedidoCopiado: string;
+  verConserto: string;
   salvar: string;
   desfazerConserto: string;
   liveFalhou: string;
@@ -166,8 +175,8 @@ export type CopiaPlay = {
 };
 
 const FERRAMENTAS = new Set(["entidade.atualizar", "entidade.criar", "peca.mudar"]);
-const CAMPOS = ["nome", "papel", "x", "y", "z", "largura", "altura", "cor", "solido"] as const;
-const CAMPOS_NOVOS = new Set(["nome", "papel", "x", "y", "largura", "altura"]);
+const CAMPOS = ["nome", "papel", "forma", "x", "y", "z", "largura", "altura", "profundidade", "cor", "asset", "solido", "notas", "rig"] as const;
+const CHAVES_PECA = new Set(["id", "campo", "valor"]);
 
 export function preencher(modelo: string, vars: Record<string, string | number>): string {
   return modelo.replace(/\{(\w+)\}/g, (_, chave: string) => (chave in vars ? String(vars[chave]) : ""));
@@ -251,10 +260,11 @@ export function estadoInicial(): EstadoPlay {
     copia: null,
     historico: [],
     veioDeConserto: false,
+    quem: "pessoa",
   };
 }
 
-export function comecarTeste(estado: EstadoPlay, segundos: number): EstadoPlay {
+export function comecarTeste(estado: EstadoPlay, segundos: number, quem: EstadoPlay["quem"] = "pessoa"): EstadoPlay {
   const pedido = Number.isFinite(segundos) ? segundos : 6;
   return {
     ...estado,
@@ -264,6 +274,7 @@ export function comecarTeste(estado: EstadoPlay, segundos: number): EstadoPlay {
     prova: null,
     proposta: null,
     copia: null,
+    quem,
   };
 }
 
@@ -304,7 +315,13 @@ export function receberCopia(estado: EstadoPlay, copia: ProvaVista): EstadoPlay 
 }
 
 export function aposGuardar(estado: EstadoPlay): EstadoPlay {
-  return { ...estado, fase: "rodando", proposta: null, copia: null, veioDeConserto: true, mensagem: "" };
+  return { ...estado, fase: "rodando", proposta: null, copia: null, veioDeConserto: true, mensagem: "", quem: "pessoa" };
+}
+
+export function acaoDoPainel(fase: FasePlay, tecla: string): "recusar" | "ignorar" {
+  if (fase !== "proposta" && fase !== "copia") return "ignorar";
+  if (tecla === "Escape") return "recusar";
+  return "ignorar";
 }
 
 export function quadroDaProva(prova: ProvaVista | null): number {
@@ -363,13 +380,47 @@ function linhasDa(antes: Entidade | undefined, depois: Entidade, ferramenta: str
   const saida: Mudanca[] = [];
   for (const campo of CAMPOS) {
     const novo = !antes;
-    if (novo && !CAMPOS_NOVOS.has(campo)) continue;
     const valorAntes = antes ? valorCampo(antes, campo) : "—";
     const valorDepois = valorCampo(depois, campo);
     if (!novo && valorAntes === valorDepois) continue;
     saida.push({ id: depois.id, campo, ferramenta, antes: valorAntes, depois: valorDepois, novo });
   }
   return saida;
+}
+
+function chaveForaDaTabela(nome: string, args: Record<string, unknown>): string | null {
+  if (nome === "peca.mudar") {
+    for (const chave of Object.keys(args)) {
+      if (!CHAVES_PECA.has(chave)) return chave;
+    }
+    const campo = textoCurto(args.campo, 40);
+    if (campo && !(CAMPOS as readonly string[]).includes(campo)) return campo;
+    return null;
+  }
+  for (const chave of Object.keys(args)) {
+    if (chave === "id") continue;
+    if (!(CAMPOS as readonly string[]).includes(chave)) return chave;
+  }
+  return null;
+}
+
+function diferencasGravadas(antes: Jogo, depois: Jogo): { id: string; campo: string; depois: string }[] {
+  const saida: { id: string; campo: string; depois: string }[] = [];
+  for (const entidade of depois.entidades) {
+    const origem = antes.entidades.find((item) => item.id === entidade.id);
+    for (const campo of CAMPOS) {
+      const valorDepois = String(entidade[campo]);
+      if (!origem || String(origem[campo]) !== valorDepois) saida.push({ id: entidade.id, campo, depois: valorDepois });
+    }
+  }
+  for (const origem of antes.entidades) {
+    if (!depois.entidades.some((entidade) => entidade.id === origem.id)) saida.push({ id: origem.id, campo: "removida", depois: "" });
+  }
+  return saida;
+}
+
+function tabelaCobre(mudancas: Mudanca[], diffs: { id: string; campo: string; depois: string }[]): boolean {
+  return diffs.every((item) => mudancas.some((mudanca) => mudanca.id === item.id && mudanca.campo === item.campo && mudanca.depois === item.depois));
 }
 
 function idDaChamada(call: Chamada, antes: Jogo, depois: Jogo): string {
@@ -408,6 +459,8 @@ export function montarProposta(
   for (const call of calls) {
     const nome = resolveTool(call.name);
     if (!FERRAMENTAS.has(nome)) return { ok: false, erro: `proposta recusada: ${nome} não entra no conserto.` };
+    const oculta = chaveForaDaTabela(nome, call.arguments);
+    if (oculta) return { ok: false, erro: `proposta recusada: ${oculta} não entra na tabela.` };
     const passo = aplicar(cursor, nome, call.arguments);
     if (!passo.ok) return { ok: false, erro: `proposta recusada: ${passo.text}` };
     const id = idDaChamada({ name: nome, arguments: call.arguments }, cursor, passo.jogo);
@@ -426,10 +479,15 @@ export function aplicarProposta(jogo: Jogo, proposta: Proposta, aplicar: Aplicad
   let cursor = jogo;
   const linhas: string[] = [];
   for (const call of proposta.calls) {
+    const oculta = chaveForaDaTabela(call.name, call.arguments);
+    if (oculta) return { ok: false, text: `proposta recusada: ${oculta} não entra na tabela.`, jogo };
     const passo = aplicar(cursor, call.name, call.arguments);
     linhas.push(passo.text);
     if (!passo.ok) return { ok: false, text: linhas.join(" · "), jogo };
     cursor = passo.jogo;
+  }
+  if (!tabelaCobre(proposta.mudancas, diferencasGravadas(jogo, cursor))) {
+    return { ok: false, text: "proposta recusada: a tabela não mostra tudo o que seria gravado.", jogo };
   }
   return { ok: true, text: linhas.join(" · "), jogo: cursor };
 }
@@ -512,7 +570,7 @@ export function vistaPainel(estado: EstadoPlay, copia: CopiaPlay, lingua: "pt" |
       icone: "↻",
       tom: "roda",
       titulo: copia.estadoRodando,
-      corpo: preencher(copia.rodandoTexto, { s: estado.segundosPedidos }),
+      corpo: preencher(estado.quem === "ia" ? copia.rodandoTextoIa : copia.rodandoTexto, { s: estado.segundosPedidos }),
       anuncio: copia.liveRodando,
     };
   }
@@ -576,4 +634,22 @@ export function vistaPainel(estado: EstadoPlay, copia: CopiaPlay, lingua: "pt" |
 
 export function pecasDa(proposta: Proposta): number {
   return new Set(proposta.mudancas.map((mudanca) => mudanca.id)).size;
+}
+
+export function textoResumo(n: number, p: number, copia: CopiaPlay): string {
+  const nucleo =
+    n === 1 && p === 1
+      ? copia.propostaResumo11
+      : n === 1
+        ? preencher(copia.propostaResumo1p, { p })
+        : p === 1
+          ? preencher(copia.propostaResumoN1, { n })
+          : preencher(copia.propostaResumo, { n, p });
+  return `${nucleo}${copia.propostaResumoFim}`;
+}
+
+export function textoMarcador(prova: ProvaVista, jogo: Jogo, copia: CopiaPlay, lingua: "pt" | "en"): string {
+  if (!prova.falha) return "";
+  const modelo = classeResultado(prova, jogo) === "cai" ? copia.marcadorCaiu : copia.marcador;
+  return preencher(modelo, { t: segundosTexto(prova.falha.frame / 60, lingua) });
 }

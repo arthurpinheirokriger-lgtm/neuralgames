@@ -229,7 +229,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "play_test",
     description:
-      "Prova o jogo sem desenhar, como motor.provar, e devolve o resultado, o quadro, a trilha e onde falhou. Não altera o documento. proposta é uma lista de chamadas (entidade.atualizar, entidade.criar, peca.mudar) que fica pendente: a pessoa testa o conserto numa cópia e só depois decide se entra no jogo. A IA não grava e não aprova. segundos até 12, padrão 6. causa, se vier, é a frase da IA — o app não inventa causa.",
+      "Prova o jogo sem desenhar, como motor.provar, e devolve o resultado, o quadro, a trilha e onde falhou. Não altera o documento. proposta, se vier, é uma lista de chamadas (entidade.atualizar, entidade.criar, peca.mudar) devolvida nesta resposta, sem gravar e sem ficar guardada. A prévia mostra a tabela; a pessoa testa numa cópia e só depois põe no jogo. A IA não grava e não aprova. segundos até 12, padrão 6. causa, se vier, é a frase da IA — o app não inventa causa.",
     inputSchema: {
       type: "object",
       properties: {

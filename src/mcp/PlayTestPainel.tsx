@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Jogo } from "./document";
 import {
+  acaoDoPainel,
   acaoQuadro,
   pecasDa,
   preencher,
   quadroDaProva,
   segundosTexto,
+  textoResumo,
   vistaPainel,
   type EstadoPlay,
 } from "./playtest";
@@ -26,7 +28,6 @@ type Props = {
   onDeixar: () => string | null;
   onTestar: () => void;
   onRecusar: () => void;
-  onOutra: () => void;
   onGuardar: () => void;
   onSalvar: () => void;
   onDesfazer: () => void;
@@ -44,7 +45,6 @@ export function PlayTestPainel({
   onDeixar,
   onTestar,
   onRecusar,
-  onOutra,
   onGuardar,
   onSalvar,
   onDesfazer,
@@ -122,13 +122,17 @@ export function PlayTestPainel({
     else publicar(0, true);
   }
 
-  async function copiar(texto: string) {
+  async function copiar(texto: string, confirmacao = t.copiado) {
     try {
       await navigator.clipboard.writeText(texto);
-      setAviso(t.copiado);
+      setAviso(confirmacao);
     } catch {
       setAviso(texto);
     }
+  }
+
+  function copiarPedido(linha: string) {
+    void copiar(preencher(t.semProposta, { linha }), t.pedidoCopiado);
   }
 
   function aoTrilho(event: KeyboardEvent<HTMLInputElement>) {
@@ -145,18 +149,9 @@ export function PlayTestPainel({
   }
 
   function aoPainel(event: KeyboardEvent<HTMLElement>) {
-    if (estado.fase !== "proposta" && estado.fase !== "copia") return;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      onRecusar();
-      return;
-    }
-    if (event.key !== "Enter" || estado.fase !== "proposta") return;
-    const alvo = event.target;
-    if (alvo instanceof HTMLButtonElement && alvo.dataset.acao === "recusar") return;
-    if (alvo instanceof HTMLInputElement) return;
+    if (acaoDoPainel(estado.fase, event.key) !== "recusar") return;
     event.preventDefault();
-    onTestar();
+    onRecusar();
   }
 
   const segundosAgora = segundosTexto(quadro / 60, lingua);
@@ -289,7 +284,7 @@ export function PlayTestPainel({
               <li>{t.passoTeste}</li>
               <li>{t.passoDecide}</li>
             </ol>
-            <p>{preencher(t.propostaResumo, { n: proposta.mudancas.length, p: pecasDa(proposta) })}</p>
+            <p>{textoResumo(proposta.mudancas.length, pecasDa(proposta), t)}</p>
             <p>{t.tracejado}</p>
             <p>{t.nadaMuda}</p>
             <div className="mcp-playtest-tabela">
@@ -328,13 +323,18 @@ export function PlayTestPainel({
               {t.provar}
             </button>
           ) : null}
-          {estado.fase === "resultado" && estado.prova && estado.prova.resultado !== "vitoria" ? (
+          {estado.fase === "resultado" && estado.prova && estado.prova.resultado !== "vitoria" && estado.proposta && estado.proposta.mudancas.length > 0 ? (
+            <button type="button" className="is-primary" onClick={() => onDeixar()}>
+              {t.verConserto}
+            </button>
+          ) : null}
+          {estado.fase === "resultado" && estado.prova && estado.prova.resultado !== "vitoria" && !(estado.proposta && estado.proposta.mudancas.length > 0) ? (
             <button
               type="button"
               className="is-primary"
               onClick={() => {
                 const linha = onDeixar();
-                if (linha !== null) void copiar(preencher(t.semProposta, { linha }));
+                if (linha !== null) copiarPedido(linha);
               }}
             >
               {t.consertar}
@@ -356,19 +356,12 @@ export function PlayTestPainel({
             </button>
           ) : null}
           {estado.fase === "proposta" || estado.fase === "copia" ? (
-            <button type="button" data-acao="recusar" onClick={onRecusar}>
+            <button type="button" onClick={onRecusar}>
               {t.recusar}
             </button>
           ) : null}
           {estado.fase === "proposta" || (estado.fase === "copia" && !copiaPassou) ? (
-            <button
-              type="button"
-              data-acao="recusar"
-              onClick={() => {
-                void copiar(t.pedidoOutra);
-                onOutra();
-              }}
-            >
+            <button type="button" onClick={() => copiarPedido(mostrada?.texto ?? "")}>
               {t.outraIdeia}
             </button>
           ) : null}
@@ -391,10 +384,14 @@ export function PlayTestPainel({
             </button>
           ) : null}
         </div>
-        {estado.fase === "resultado" && estado.prova && estado.prova.resultado !== "vitoria" ? <p className="mcp-note">{t.consertarAviso}</p> : null}
+        {estado.fase === "resultado" && estado.prova && estado.prova.resultado !== "vitoria" && !(estado.proposta && estado.proposta.mudancas.length > 0) ? (
+          <p className="mcp-note">{t.consertarAviso}</p>
+        ) : null}
         {estado.fase === "proposta" ? <p className="mcp-note">{t.atalhosProposta}</p> : null}
         {historico ? <p className="mcp-note">{historico}</p> : null}
-        {aviso ? <p className="mcp-note">{aviso}</p> : null}
+        <p className={aviso ? "mcp-note" : "mcp-playtest-aviso"} role="status" aria-live="polite">
+          {aviso}
+        </p>
       </div>
     </section>
   );

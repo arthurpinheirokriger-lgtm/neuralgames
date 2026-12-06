@@ -4,6 +4,7 @@ import { TEXTOS } from "../web/textos.ts";
 import { applyTool } from "./apply.ts";
 import { emptyJogo, type Jogo } from "./document.ts";
 import {
+  acaoDoPainel,
   acaoQuadro,
   aplicarProposta,
   comecarTeste,
@@ -17,7 +18,10 @@ import {
   recusarProposta,
   segundosTexto,
   testarCopia,
+  textoMarcador,
+  textoResumo,
   vistaPainel,
+  type ProvaVista,
 } from "./playtest.ts";
 import { handleRpc } from "./rpc.ts";
 import { resolveTool, TOOLS } from "./schema.ts";
@@ -257,5 +261,113 @@ describe("estado da prévia", () => {
     const caixa = enquadrar(480, 270, 960, 540);
     assert.equal(caixa.zoom, 2);
     assert.deepEqual(caixa.ponto(100, 50), { x: 200, y: 100 });
+  });
+
+  it("Enter no painel da proposta não dispara o conserto", () => {
+    assert.equal(acaoDoPainel("proposta", "Enter"), "ignorar");
+    assert.equal(acaoDoPainel("copia", "Enter"), "ignorar");
+    assert.equal(acaoDoPainel("resultado", "Enter"), "ignorar");
+    assert.equal(acaoDoPainel("proposta", "Escape"), "recusar");
+    assert.equal(acaoDoPainel("copia", "Escape"), "recusar");
+  });
+
+  it("o resumo trata singular e plural, e o marcador só diz caiu na queda", () => {
+    assert.equal(textoResumo(1, 1, TEXTOS.pt.play).startsWith("É 1 mudança em 1 peça."), true);
+    assert.equal(textoResumo(1, 3, TEXTOS.pt.play).startsWith("É 1 mudança em 3 peças."), true);
+    assert.equal(textoResumo(4, 1, TEXTOS.pt.play).startsWith("São 4 mudanças em 1 peça."), true);
+    assert.equal(textoResumo(2, 2, TEXTOS.pt.play).startsWith("São 2 mudanças em 2 peças."), true);
+    assert.equal(textoResumo(1, 1, TEXTOS.en.play).startsWith("1 change to 1 piece."), true);
+    assert.equal(textoResumo(1, 3, TEXTOS.en.play).startsWith("1 change to 3 pieces."), true);
+    assert.equal(textoResumo(4, 1, TEXTOS.en.play).startsWith("4 changes to 1 piece."), true);
+    assert.equal(textoResumo(2, 2, TEXTOS.en.play).startsWith("2 changes to 2 pieces."), true);
+    const jogo = sala();
+    const base = provaDoTexto(
+      "prova derrota frame=65 regra=padrao entidade=heroi fase=- anim=cai · andou 10px · tocou nada · jogou pulos=1 desvios=0",
+    );
+    assert.ok(base);
+    const comFalha = (parcial: Partial<ProvaVista>): ProvaVista => ({ ...base, falha: { x: 1, y: 2, frame: 65 }, ...parcial });
+    assert.equal(textoMarcador(comFalha({}), jogo, TEXTOS.pt.play, "pt").startsWith("Caiu aqui"), true);
+    assert.equal(textoMarcador(comFalha({ resultado: "travado", anim: "parado" }), jogo, TEXTOS.pt.play, "pt").startsWith("Falhou aqui"), true);
+    assert.equal(textoMarcador(comFalha({ resultado: "sem_fim", anim: "anda" }), jogo, TEXTOS.pt.play, "pt").startsWith("Falhou aqui"), true);
+    const comInimigo = applyTool(jogo, "entidade.criar", {
+      id: "morcego",
+      nome: "Morcego",
+      papel: "inimigo",
+      x: 80,
+      y: 120,
+      largura: 16,
+      altura: 16,
+    }).jogo;
+    assert.equal(
+      textoMarcador(comFalha({ anim: "ferido", tocou: ["morcego"], entidade: "morcego" }), comInimigo, TEXTOS.pt.play, "pt").startsWith("Falhou aqui"),
+      true,
+    );
+    const rodando = vistaPainel(comecarTeste(estadoInicial(), 6, "pessoa"), TEXTOS.pt.play, "pt", jogo);
+    assert.equal(rodando.corpo.includes("A IA chamou"), false);
+    const daIa = vistaPainel(comecarTeste(estadoInicial(), 6, "ia"), TEXTOS.pt.play, "pt", jogo);
+    assert.equal(daIa.corpo.includes("A IA chamou play_test"), true);
+  });
+});
+
+describe("tabela do conserto", () => {
+  it("mostra cada campo gravado e recusa chave que a tabela não exibe", () => {
+    const jogo = sala();
+    const foto = JSON.stringify(jogo);
+    const saida = applyTool(jogo, "play_test", {
+      proposta: [
+        {
+          name: "entidade.atualizar",
+          arguments: { id: "chao", forma: "circulo", profundidade: 40, asset: "nenhum", notas: "vão", largura: 480 },
+        },
+        {
+          name: "entidade.criar",
+          arguments: {
+            id: "ponte",
+            nome: "Ponte",
+            papel: "cenario",
+            x: 200,
+            y: 150,
+            z: 4,
+            largura: 80,
+            altura: 16,
+            forma: "capsula",
+            cor: "ambar",
+            solido: true,
+            notas: "nova",
+          },
+        },
+      ],
+    });
+    assert.equal(saida.ok, true);
+    assert.ok(saida.proposta);
+    const campos = (id: string) => saida.proposta?.mudancas.filter((item) => item.id === id).map((item) => item.campo) ?? [];
+    for (const campo of ["forma", "profundidade", "asset", "notas", "largura"]) {
+      assert.equal(campos("chao").includes(campo), true, campo);
+    }
+    for (const campo of ["cor", "solido", "z", "forma", "notas", "profundidade", "asset"]) {
+      assert.equal(campos("ponte").includes(campo), true, campo);
+    }
+    assert.equal(JSON.stringify(jogo), foto);
+    const oculta = applyTool(jogo, "play_test", {
+      proposta: [{ name: "entidade.atualizar", arguments: { id: "chao", largura: 200, oculto: 1 } }],
+    });
+    assert.equal(oculta.proposta, undefined);
+    assert.match(oculta.text, /oculto/);
+    assert.equal(jogo.entidades.find((item) => item.id === "chao")?.largura, 140);
+    const adulterada = {
+      ...saida.proposta,
+      calls: [...saida.proposta.calls, { name: "entidade.atualizar", arguments: { id: "meta", y: 10 } }],
+    };
+    const gravado = aplicarProposta(jogo, adulterada, applyTool);
+    assert.equal(gravado.ok, false);
+    assert.equal(gravado.jogo, jogo);
+    assert.equal(jogo.entidades.find((item) => item.id === "meta")?.y, 122);
+    const descricao = TOOLS.find((item) => item.name === "play_test")?.description ?? "";
+    assert.equal(descricao.includes("fica pendente"), false);
+    assert.equal(descricao.includes("sem ficar guardada"), true);
+    const inicio = handleRpc({ jsonrpc: "2.0", id: 7, method: "initialize" });
+    const instrucoes = (inicio as { result?: { instructions?: string } }).result?.instructions ?? "";
+    assert.equal(instrucoes.includes("fica pendente"), false);
+    assert.equal(instrucoes.includes("nem fica guardada"), true);
   });
 });

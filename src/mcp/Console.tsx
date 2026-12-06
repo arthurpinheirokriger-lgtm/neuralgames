@@ -15,9 +15,8 @@ import {
   receberCopia,
   receberProva,
   recusarProposta,
-  segundosTexto,
   testarCopia,
-  preencher,
+  textoMarcador,
   vistaPainel,
   type EstadoPlay,
   type Proposta,
@@ -190,9 +189,7 @@ export function Console() {
           quadro: quadroTeste,
           falha: mostrada.falha,
           meta: mostrada.meta,
-          rotuloFalha: mostrada.falha
-            ? preencher(copiaPlay.marcador, { t: segundosTexto(mostrada.falha.frame / 60, linguaPlay) })
-            : "",
+          rotuloFalha: textoMarcador(mostrada, jogo, copiaPlay, linguaPlay),
           caminho: camadas.caminho,
           onde: camadas.falha,
           colisoes: camadas.colisoes,
@@ -639,7 +636,6 @@ export function Console() {
               onDeixar={deixarConserto}
               onTestar={testarConserto}
               onRecusar={() => setPlay((atual) => recusarProposta(atual))}
-              onOutra={() => setPlay((atual) => recusarProposta(atual))}
               onGuardar={guardarConserto}
               onSalvar={salvarProjeto}
               onDesfazer={undo}
