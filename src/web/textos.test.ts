@@ -22,6 +22,12 @@ describe("textos da página", () => {
     assert.equal(TEXTOS.pt.baixar, "Baixar · em breve");
     assert.equal(TEXTOS.en.baixar, "Download · coming soon");
     assert.equal(TEXTOS.pt.emBreve, "em breve");
+    assert.equal(TEXTOS.pt.play.testar, "Testar o conserto");
+    assert.equal(TEXTOS.en.play.testar, "Test the fix");
+    assert.equal(TEXTOS.pt.play.porNoJogo, "Pôr no jogo");
+    assert.equal(TEXTOS.en.play.porNoJogo, "Put it in the game");
+    assert.equal(TEXTOS.pt.play.tracejado.includes("tracejad"), true);
+    assert.deepEqual(Object.keys(TEXTOS.pt.play), Object.keys(TEXTOS.en.play));
     const tudo = JSON.stringify(TEXTOS);
     assert.equal(tudo.includes("COLMEIA_"), false);
     assert.equal(tudo.includes("open source"), false);

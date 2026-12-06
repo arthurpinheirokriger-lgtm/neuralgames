@@ -498,11 +498,22 @@ export function seguirFase(jogo: Jogo, faseId: string, passo: Passo, vidas: numb
   return { faseId: next, fim: "play", actors: spawn(jogoNaFase(jogo, next), vidas) };
 }
 
+export type PontoProva = { x: number; y: number; frame: number };
+
 export type Prova = {
   resultado: "vitoria" | "derrota" | "sem_fim" | "sem_jogador" | "travado";
   texto: string;
   frame: number;
   tocou: string[];
+  regra: string;
+  entidade: string;
+  anim: string;
+  andou: number;
+  pulos: number;
+  desvios: number;
+  trilha: PontoProva[];
+  falha: PontoProva | null;
+  meta: { x: number; y: number } | null;
 };
 
 function chaoUtil(actor: Actor) {
@@ -555,16 +566,42 @@ function teclasDaAcao(acao: string) {
   return [];
 }
 
+function provaSemTrilha(resultado: Prova["resultado"], texto: string, frame = 0, tocou: string[] = []): Prova {
+  return {
+    resultado,
+    texto,
+    frame,
+    tocou,
+    regra: "nenhuma",
+    entidade: "-",
+    anim: "parado",
+    andou: 0,
+    pulos: 0,
+    desvios: 0,
+    trilha: [],
+    falha: null,
+    meta: null,
+  };
+}
+
+function pontoProva(ator: Actor, frame: number): PontoProva {
+  return {
+    x: Math.round((ator.x + ator.w / 2) * 10) / 10,
+    y: Math.round((ator.y + ator.h / 2) * 10) / 10,
+    frame,
+  };
+}
+
 export function provar(jogo: Jogo, segundos = 6, fase = "", roteiro: PassoTeste[] = []): Prova {
   let faseId = fase || faseInicial(jogo);
   if (fase && !jogo.fases.some((item) => item.id === fase)) {
-    return { resultado: "sem_fim", frame: 0, tocou: [], texto: `prova sem_fim frame=0 regra=nenhuma entidade=- fase=${fase} | fase inexistente` };
+    return provaSemTrilha("sem_fim", `prova sem_fim frame=0 regra=nenhuma entidade=- fase=${fase} | fase inexistente`);
   }
   let corrente = jogoNaFase(jogo, faseId);
   let actors = spawn(corrente);
   const playerInicial = actors.find((actor) => actor.papel === "jogador");
   if (!playerInicial) {
-    return { resultado: "sem_jogador", frame: 0, tocou: [], texto: `prova sem_jogador frame=0 regra=nenhuma entidade=- fase=${faseId || "-"} | ${leitura(corrente)}` };
+    return provaSemTrilha("sem_jogador", `prova sem_jogador frame=0 regra=nenhuma entidade=- fase=${faseId || "-"} | ${leitura(corrente)}`);
   }
   const side = isSide(jogo);
   const origem = playerInicial.x;
@@ -583,6 +620,7 @@ export function provar(jogo: Jogo, segundos = 6, fase = "", roteiro: PassoTeste[
   let andou = 0;
   let pulos = 0;
   let desvios = 0;
+  const trilha: PontoProva[] = [];
   for (let i = 0; i < passos; i++) {
     const player = actors.find((actor) => actor.papel === "jogador" && !actor.hide);
     if (!player) {
@@ -634,6 +672,7 @@ export function provar(jogo: Jogo, segundos = 6, fase = "", roteiro: PassoTeste[
     const antes = player.x;
     const passo = stepActors(actors, side, { x: ix, y: iy, jump: side && (jump || impulso.pulo), anim: impulso.anim }, jogo.tela.altura, dt, corrente.regras, jogo.fisica, jogo.mapa);
     frame = i + 1;
+    if (frame === 1 || frame % 4 === 0) trilha.push(pontoProva(player, frame));
     for (const id of passo.tocou) tocou.add(id);
     if (passo.regra) regra = passo.regra;
     if (passo.entidade) entidade = passo.entidade;
@@ -660,12 +699,30 @@ export function provar(jogo: Jogo, segundos = 6, fase = "", roteiro: PassoTeste[
   if (resultado === "sem_fim" && andou < 8) resultado = "travado";
   const jogador = actors.find((actor) => actor.papel === "jogador");
   if (jogador) andou = Math.hypot(jogador.x - origem, jogador.y - origemY);
+  if (jogador && frame > 0 && (trilha.length === 0 || trilha[trilha.length - 1]?.frame !== frame)) trilha.push(pontoProva(jogador, frame));
   const toque = tocou.size ? [...tocou].join(",") : "nada";
+  const anim = jogador?.estado ?? "parado";
+  const andouPx = Math.round(andou);
+  const falha =
+    jogador && frame > 0 && (resultado === "derrota" || resultado === "travado" || resultado === "sem_fim")
+      ? pontoProva(jogador, frame)
+      : null;
+  const alvo = resultado === "vitoria" ? actors.find((actor) => actor.id === entidade) : undefined;
+  const meta = alvo ? { x: Math.round((alvo.x + alvo.w / 2) * 10) / 10, y: Math.round((alvo.y + alvo.h / 2) * 10) / 10 } : null;
   return {
     resultado,
     frame,
     tocou: [...tocou],
-    texto: `prova ${resultado} frame=${frame} regra=${regra} entidade=${entidade} fase=${faseId || "-"} anim=${jogador?.estado ?? "parado"} · andou ${Math.round(andou)}px · tocou ${toque} · jogou pulos=${pulos} desvios=${desvios}`,
+    regra,
+    entidade,
+    anim,
+    andou: andouPx,
+    pulos,
+    desvios,
+    trilha,
+    falha,
+    meta,
+    texto: `prova ${resultado} frame=${frame} regra=${regra} entidade=${entidade} fase=${faseId || "-"} anim=${anim} · andou ${andouPx}px · tocou ${toque} · jogou pulos=${pulos} desvios=${desvios}`,
   };
 }
 

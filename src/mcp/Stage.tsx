@@ -16,6 +16,7 @@ import { acharPixel, corPixel } from "./pixel";
 import { aplicarItens } from "./itens";
 import { aplicarDoJogo, faseDoArco, pontosDoArco, vidaAoMudar, avancarRelogio, type ArcoPrevia, type Sentir } from "./ajustes";
 import { PLACAR, rotuloPlacar } from "./placar";
+import { enquadrar, type Sobreposicao } from "./playtest";
 
 type Mode = "edit" | "play" | "pause" | "win" | "lose";
 
@@ -55,7 +56,101 @@ function shade(hex: string, amount: number) {
   return `rgb(${r} ${g} ${b})`;
 }
 
-export function Stage({ jogo, jogar = false, sentir, arco = null }: { jogo: Jogo; jogar?: boolean; sentir?: Sentir; arco?: ArcoPrevia | null }) {
+function desenharTeste(ctx: CanvasRenderingContext2D, teste: Sobreposicao | null, actors: Actor[]) {
+  if (!teste) return;
+  ctx.save();
+  ctx.globalAlpha = 1;
+  if (teste.colisoes) {
+    ctx.strokeStyle = "#4ade80";
+    ctx.lineWidth = 1;
+    for (const ator of actors) {
+      if (!ator.solid || ator.papel === "jogador" || ator.hide) continue;
+      ctx.strokeRect(ator.x, ator.y, ator.w, ator.h);
+    }
+  }
+  for (const caixa of teste.contornos) {
+    ctx.strokeStyle = "#4ade80";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 5]);
+    ctx.strokeRect(caixa.x, caixa.y, caixa.largura, caixa.altura);
+    ctx.setLineDash([]);
+  }
+  if (teste.caminho) {
+    ctx.fillStyle = "#5ad1ff";
+    for (const ponto of teste.trilha) {
+      if (ponto.frame > teste.quadro) break;
+      ctx.beginPath();
+      ctx.arc(ponto.x, ponto.y, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  if (teste.onde && teste.falha && teste.quadro >= teste.falha.frame) {
+    const x = teste.falha.x;
+    const y = teste.falha.y;
+    ctx.fillStyle = "#f87171";
+    ctx.beginPath();
+    ctx.moveTo(x, y - 18);
+    ctx.lineTo(x - 9, y);
+    ctx.lineTo(x + 9, y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#0b0d12";
+    ctx.font = "700 11px sans-serif";
+    ctx.fillText("!", x - 3, y - 3);
+  }
+  if (teste.vitoria && teste.meta && teste.quadro >= (teste.trilha[teste.trilha.length - 1]?.frame ?? 0)) {
+    ctx.fillStyle = "#4ade80";
+    ctx.font = "700 18px sans-serif";
+    ctx.fillText("✓", teste.meta.x - 6, teste.meta.y);
+  }
+  ctx.restore();
+}
+
+function MarcaTeste({ jogo, teste, editando }: { jogo: Jogo; teste: Sobreposicao | null; editando: boolean }) {
+  const ancora = useRef<HTMLParagraphElement>(null);
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const falha = teste?.onde && teste.falha && teste.quadro >= teste.falha.frame ? teste.falha : null;
+  const x = falha?.x;
+  const y = falha?.y;
+  useEffect(() => {
+    const el = ancora.current?.parentElement;
+    if (!el || x === undefined || y === undefined || !editando) return;
+    const medir = () => {
+      const caixa = enquadrar(jogo.tela.largura, jogo.tela.altura, el.clientWidth, el.clientHeight);
+      setPos(caixa.ponto(x, y));
+    };
+    medir();
+    const obs = new ResizeObserver(medir);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [jogo.tela.largura, jogo.tela.altura, x, y, editando]);
+  if (!falha || !editando || !teste?.rotuloFalha) return null;
+  return (
+    <p
+      ref={ancora}
+      className="mcp-playtest-marca"
+      style={pos ? { left: pos.x, top: pos.y } : { visibility: "hidden" }}
+    >
+      <span aria-hidden="true">!</span> {teste.rotuloFalha}
+    </p>
+  );
+}
+
+export function Stage({
+  jogo,
+  jogar = false,
+  sentir,
+  arco = null,
+  teste = null,
+  rotulo = "",
+}: {
+  jogo: Jogo;
+  jogar?: boolean;
+  sentir?: Sentir;
+  arco?: ArcoPrevia | null;
+  teste?: Sobreposicao | null;
+  rotulo?: string;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fpsRef = useRef<HTMLSpanElement>(null);
   const [preferencia, setPreferencia] = useState(lerPreferenciaPrevia);
@@ -71,6 +166,8 @@ export function Stage({ jogo, jogar = false, sentir, arco = null }: { jogo: Jogo
   sentirRef.current = sentir ?? aplicarDoJogo(jogo);
   const arcoRef = useRef(arco);
   arcoRef.current = arco;
+  const testeRef = useRef(teste);
+  testeRef.current = teste;
   const reduzidoRef = useRef(false);
   const modeRef = useRef<Mode>("edit");
   const actorsRef = useRef<Actor[]>(spawn(jogo, sentirRef.current.vidas));
@@ -590,6 +687,7 @@ export function Stage({ jogo, jogar = false, sentir, arco = null }: { jogo: Jogo
         ctx.font = "600 13px IBM Plex Sans, sans-serif";
         ctx.fillText(pedido.rotulo, topo.x + 8, topo.y - 10);
       }
+      desenharTeste(ctx, testeRef.current, actorsRef.current);
       ctx.globalAlpha = 1;
       const heroi = actorsRef.current.find((ator) => ator.papel === "jogador");
       if (heroi && modeRef.current === "play") {
@@ -670,7 +768,8 @@ export function Stage({ jogo, jogar = false, sentir, arco = null }: { jogo: Jogo
 
   return (
     <div className="mcp-stage">
-      <canvas ref={canvasRef} />
+      <canvas ref={canvasRef} role={rotulo ? "img" : undefined} aria-label={rotulo || undefined} />
+      <MarcaTeste jogo={jogo} teste={teste} editando={mode === "edit"} />
       <ControlesPrevia
         qualidade={preferencia.qualidade}
         onQualidade={(qualidade) => setPreferencia(gravarPreferenciaPrevia({ qualidade }))}
