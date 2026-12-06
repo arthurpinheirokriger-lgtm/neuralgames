@@ -227,6 +227,25 @@ export const TOOLS: ToolDef[] = [
     modelo: { segundos: 6 },
   },
   {
+    name: "play_test",
+    description:
+      "Prova o jogo sem desenhar, como motor.provar, e devolve o resultado, o quadro, a trilha e onde falhou. Não altera o documento. proposta, se vier, é uma lista de chamadas (entidade.atualizar, entidade.criar, peca.mudar) devolvida nesta resposta, sem gravar e sem ficar guardada. A prévia mostra a tabela; a pessoa testa numa cópia e só depois põe no jogo. A IA não grava e não aprova. segundos até 12, padrão 6. causa, se vier, é a frase da IA — o app não inventa causa.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        segundos: { type: "number", description: "Até 12. Padrão 6." },
+        fase: { type: "string", description: "Id da fase. Vazio usa a fase atual." },
+        causa: { type: "string", description: "Frase da IA sobre a causa. Opcional." },
+        proposta: {
+          type: "array",
+          description: "Chamadas do conserto, sem aplicar. Cada item tem name e arguments.",
+          items: { type: "object" },
+        },
+      },
+    },
+    modelo: { segundos: 6 },
+  },
+  {
     name: "fase.usar",
     description: "Troca a fase visível. A prévia e a prova passam a usar só as entidades dessa fase.",
     inputSchema: { type: "object", required: ["id"], properties: { id: { type: "string" } } },
@@ -697,6 +716,7 @@ export const TOOL_ALIAS: Record<string, string> = {
 };
 
 for (const tool of TOOLS) TOOL_ALIAS[tool.name] = tool.name;
+TOOL_ALIAS.playtest = "play_test";
 TOOL_ALIAS.list_packs = "packs_list";
 TOOL_ALIAS["packs.list"] = "packs_list";
 TOOL_ALIAS["pack.install"] = "install_pack";

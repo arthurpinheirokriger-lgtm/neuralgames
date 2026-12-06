@@ -1018,3 +1018,304 @@ a.mcp-brand {
   flex-wrap: wrap;
   min-width: 0;
 }
+
+.mcp-playtest {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.8rem;
+  background: #141821;
+  color: #eceef4;
+}
+
+.mcp-playtest-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.mcp-playtest-topo,
+.mcp-playtest-transporte,
+.mcp-playtest-camadas,
+.mcp-playtest-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.mcp-playtest-pilula {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  margin: 0;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid #6b7388;
+  font-weight: 650;
+}
+
+.mcp-playtest-pilula.is-ok {
+  color: #4ade80;
+  border-color: #4ade80;
+}
+
+.mcp-playtest-pilula.is-perigo {
+  color: #f87171;
+  border-color: #f87171;
+}
+
+.mcp-playtest-pilula.is-aviso {
+  color: #fbbf24;
+  border-color: #fbbf24;
+}
+
+.mcp-playtest-pilula.is-roda {
+  color: #c4bfff;
+  border-color: #8b7cff;
+}
+
+.mcp-playtest-linha,
+.mcp-playtest-relogio {
+  margin: 0;
+  color: #8a92a6;
+  font-size: 0.85rem;
+}
+
+.mcp-playtest h2,
+.mcp-playtest h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.mcp-playtest h3 {
+  font-size: 0.92rem;
+}
+
+.mcp-playtest p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.mcp-playtest button,
+.mcp-playtest summary {
+  min-height: 44px;
+}
+
+.mcp-playtest .is-primary {
+  min-height: 48px;
+}
+
+.mcp-playtest button:focus-visible,
+.mcp-playtest input:focus-visible,
+.mcp-playtest summary:focus-visible {
+  outline: 3px solid #c4bfff;
+  outline-offset: 2px;
+}
+
+.mcp-playtest-trilho {
+  direction: ltr;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.mcp-playtest-trilho input[type="range"] {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: #f87171;
+}
+
+.mcp-playtest-camadas button[aria-pressed="true"] {
+  border-color: #5ad1ff;
+  color: #5ad1ff;
+}
+
+.mcp-playtest-fatos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem 0.75rem;
+  margin: 0;
+}
+
+.mcp-playtest-fatos div {
+  min-width: 0;
+}
+
+.mcp-playtest-fatos dt {
+  color: #8a92a6;
+  font-size: 0.75rem;
+}
+
+.mcp-playtest-fatos dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+.mcp-playtest details {
+  border-top: 1px solid #2c3640;
+  padding-top: 0.35rem;
+}
+
+.mcp-playtest summary {
+  cursor: pointer;
+}
+
+.mcp-playtest details p {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.mcp-playtest-tabela {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.mcp-playtest table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.mcp-playtest caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+.mcp-playtest th,
+.mcp-playtest td {
+  text-align: start;
+  padding: 0.35rem 0.4rem;
+  border-bottom: 1px solid #2c3640;
+  vertical-align: top;
+}
+
+.mcp-playtest small {
+  display: block;
+  color: #8a92a6;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+}
+
+.mcp-playtest-antes {
+  color: #f87171;
+}
+
+.mcp-playtest-depois {
+  color: #4ade80;
+  font-weight: 650;
+}
+
+.mcp-playtest-barra {
+  height: 0.45rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #8b7cff, transparent);
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  animation: mcp-playtest-vai 1.2s ease-in-out infinite;
+}
+
+.mcp-playtest-marca {
+  position: absolute;
+  z-index: 3;
+  margin: 0;
+  transform: translate(-50%, calc(-100% - 12px));
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 28px;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: #141821;
+  color: #f87171;
+  border: 1px solid #f87171;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.mcp-playtest-aviso {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes mcp-playtest-vai {
+  from {
+    background-position: -40% 0;
+  }
+  to {
+    background-position: 140% 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mcp-playtest-marca {
+    animation: mcp-playtest-pulso 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes mcp-playtest-pulso {
+  50% {
+    outline: 2px solid #f87171;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mcp-playtest-barra,
+  .mcp-playtest-marca {
+    animation: none;
+  }
+
+  .mcp-playtest-barra {
+    background: #8b7cff;
+  }
+}
+
+@media (forced-colors: active) {
+  .mcp-playtest-pilula,
+  .mcp-playtest-marca,
+  .mcp-playtest button,
+  .mcp-playtest-antes,
+  .mcp-playtest-depois {
+    border: 1px solid CanvasText;
+    color: CanvasText;
+    background: Canvas;
+  }
+}
+
+@media (width < 960px) {
+  .mcp-playtest-quadros {
+    display: none;
+  }
+
+  .mcp-playtest button,
+  .mcp-playtest .is-primary {
+    min-height: 48px;
+  }
+}

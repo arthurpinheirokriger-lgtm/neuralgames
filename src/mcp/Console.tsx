@@ -3,7 +3,27 @@ import { useEffect, useRef, useState } from "react";
 import { sanitizeJogo, validateJogo, type Dimensao, type Jogo } from "./document";
 import { EXAMPLES } from "./examples";
 import { handleRpc, jogoFromResult, type RpcResponse } from "./rpc";
-import { TOOLS } from "./schema";
+import { resolveTool, TOOLS } from "./schema";
+import { PlayTestPainel, type CamadasPlay } from "./PlayTestPainel";
+import {
+  aposGuardar,
+  aplicarProposta,
+  comecarTeste,
+  deixarConsertar,
+  estadoInicial,
+  provaDoTexto,
+  receberCopia,
+  receberProva,
+  recusarProposta,
+  testarCopia,
+  textoMarcador,
+  vistaPainel,
+  type EstadoPlay,
+  type Proposta,
+  type ProvaVista,
+  type Sobreposicao,
+} from "./playtest";
+import { applyTool } from "./apply";
 import { EQUIPE } from "./agentes";
 import { isSide, leitura } from "./sim";
 import { AjusteFino } from "./AjusteFinoPainel";
@@ -21,7 +41,7 @@ import { OrigemPainel } from "./OrigemPainel";
 import { ConferenciaPainel } from "./ConferenciaPainel";
 import { linguaDoArquivo } from "./conferencia";
 import { SonsPainel } from "./SonsPainel";
-import { TEXTOS } from "../web/textos";
+import { TEXTOS, type Lingua as LinguaUi } from "../web/textos";
 import { aplicarRegistros, dataLocal, registrarImportado } from "./origem";
 import { comEscolha } from "./sons";
 import { definirEscolhasSom } from "./som";
@@ -43,6 +63,29 @@ const INTRO: LogLine = {
 
 function pretty(value: unknown): string {
   return JSON.stringify(value, null, 2);
+}
+
+function ehProva(nome: unknown): boolean {
+  if (typeof nome !== "string") return false;
+  const canon = resolveTool(nome);
+  return canon === "play_test" || canon === "motor.provar";
+}
+
+function segundosPedidos(params: Record<string, unknown>): number {
+  const args = params.arguments;
+  if (!args || typeof args !== "object" || Array.isArray(args)) return 6;
+  const valor = (args as Record<string, unknown>).segundos;
+  return typeof valor === "number" && Number.isFinite(valor) ? valor : 6;
+}
+
+function extraPlay(result: unknown, text: string): { prova: ProvaVista | null; proposta: Proposta | null } {
+  const structured =
+    result && typeof result === "object"
+      ? (result as { structuredContent?: { prova?: ProvaVista; proposta?: Proposta } }).structuredContent
+      : undefined;
+  const prova = structured?.prova && typeof structured.prova.texto === "string" ? structured.prova : provaDoTexto(text);
+  const proposta = structured?.proposta && Array.isArray(structured.proposta.mudancas) ? structured.proposta : null;
+  return { prova, proposta };
 }
 
 export function Console() {
@@ -71,6 +114,10 @@ export function Console() {
   const [seq, setSeq] = useState(1);
   const fonteRef = useRef<HTMLTextAreaElement>(null);
   const [focoCodigo, setFocoCodigo] = useState<{ linha: number; seq: number } | null>(null);
+  const [play, setPlay] = useState<EstadoPlay>(estadoInicial);
+  const [camadas, setCamadas] = useState<CamadasPlay>({ caminho: true, falha: true, colisoes: false });
+  const [quadroTeste, setQuadroTeste] = useState(0);
+  const [linguaPlay, setLinguaPlay] = useState<LinguaUi>("pt");
 
   useEffect(() => {
     try {
@@ -132,6 +179,25 @@ export function Console() {
 
   const issues = validateJogo(jogo);
   const sentido = aplicar(jogo, sessao.vivo);
+  const copiaPlay = TEXTOS[linguaPlay].play;
+  const mostrada = play.fase === "copia" && play.copia ? play.copia : play.prova;
+  const vistaPlay = vistaPainel(play, copiaPlay, linguaPlay, jogo);
+  const testePalco: Sobreposicao | null =
+    vista === "2d" && mostrada
+      ? {
+          trilha: mostrada.trilha,
+          quadro: quadroTeste,
+          falha: mostrada.falha,
+          meta: mostrada.meta,
+          rotuloFalha: textoMarcador(mostrada, jogo, copiaPlay, linguaPlay),
+          caminho: camadas.caminho,
+          onde: camadas.falha,
+          colisoes: camadas.colisoes,
+          contornos: play.fase === "proposta" || play.fase === "copia" ? (play.proposta?.contornos ?? []) : [],
+          vitoria: mostrada.resultado === "vitoria",
+        }
+      : null;
+  const rotuloPalco = mostrada ? `${jogo.titulo || copiaPlay.vazioTitulo}. ${vistaPlay.anuncio}` : "";
 
   function escolherSom(evento: string, id: string) {
     const proximo = comEscolha(jogo, evento, id);
@@ -151,6 +217,45 @@ export function Console() {
     setPast((stack) => stack.slice(0, -1));
     setSessao((atual) => reconciliar(atual, jogo, prev));
     setJogo(prev);
+    setPlay(estadoInicial());
+  }
+
+  function provarAgora() {
+    void post("tools/call", { name: "play_test", arguments: { segundos: play.segundosPedidos || 6 }, jogo });
+  }
+
+  function deixarConserto(): string | null {
+    const passo = deixarConsertar(play);
+    setPlay(passo.estado);
+    return passo.copiar;
+  }
+
+  function testarConserto() {
+    if (!play.proposta) return;
+    const saida = testarCopia(jogo, play.proposta, play.segundosPedidos || 6, "", applyTool);
+    const provaCopia = saida.prova;
+    if (!saida.ok || !provaCopia) {
+      setPlay((atual) => receberProva(atual, { ok: false, text: saida.text, prova: null, proposta: null }));
+      return;
+    }
+    setPlay((atual) => receberCopia(atual, provaCopia));
+  }
+
+  function guardarConserto() {
+    if (!play.proposta) return;
+    const aplicado = aplicarProposta(jogo, play.proposta, applyTool);
+    if (!aplicado.ok) {
+      setPlay((atual) => receberProva(atual, { ok: false, text: aplicado.text, prova: null, proposta: null }));
+      return;
+    }
+    remember(aplicado.jogo);
+    const segundos = play.segundosPedidos || 6;
+    setPlay((atual) => aposGuardar(atual));
+    void post("tools/call", { name: "play_test", arguments: { segundos }, jogo: aplicado.jogo });
+  }
+
+  function salvarProjeto() {
+    void post("tools/call", { name: "projeto.salvar", arguments: { nome: jogo.titulo }, jogo });
   }
 
   function salvarAjuste() {
@@ -193,10 +298,17 @@ export function Console() {
     setLog((lines) => [...lines, { id: `${Date.now()}`, ok, title, body }].slice(-30));
   }
 
+  function anotarProva(result: unknown, text: string, ok: boolean) {
+    const extra = extraPlay(result, text);
+    setPlay((atual) => receberProva(atual, { ok, text, prova: extra.prova, proposta: extra.proposta }));
+  }
+
   async function post(method: string, params: Record<string, unknown>) {
     const id = seq;
     setSeq(id + 1);
     const envelope = { jsonrpc: "2.0", id, method, params };
+    const testando = method === "tools/call" && ehProva(params.name);
+    if (testando) setPlay((atual) => comecarTeste(atual, segundosPedidos(params)));
     setBusy(true);
     try {
       if (web) {
@@ -204,14 +316,16 @@ export function Console() {
         const one = Array.isArray(local) ? local[0] : local;
         if (one?.error) {
           pushLog(false, method, one.error.message);
+          if (testando) anotarProva(null, one.error.message, false);
           return;
         }
         const next = jogoFromResult(one?.result);
-        if (next) remember(next);
+        if (next && !testando) remember(next);
         const result = one?.result as
           { content?: Array<{ text?: string }>; isError?: boolean } | undefined;
-        const text = result?.content?.[0]?.text;
-        pushLog(!result?.isError, `${method} #${id}`, text ?? pretty(one?.result).slice(0, 1200));
+        const text = result?.content?.[0]?.text ?? "";
+        if (testando) anotarProva(one?.result, text, !result?.isError);
+        pushLog(!result?.isError, `${method} #${id}`, text || pretty(one?.result).slice(0, 1200));
         return;
       }
       const response = await fetchAutenticado("/api/mcp", {
@@ -221,20 +335,25 @@ export function Console() {
       });
       const payload = (await response.json()) as RpcResponse & { erro?: string };
       if (!response.ok || payload.error) {
-        pushLog(false, method, payload.error?.message ?? payload.erro ?? `HTTP ${response.status}`);
+        const mensagem = payload.error?.message ?? payload.erro ?? `HTTP ${response.status}`;
+        pushLog(false, method, mensagem);
+        if (testando) anotarProva(null, mensagem, false);
         return;
       }
       const next = jogoFromResult(payload.result);
-      if (next) remember(next);
+      if (next && !testando) remember(next);
       const result = payload.result as
         { content?: Array<{ text?: string }>; isError?: boolean } | undefined;
-      const text = result?.content?.[0]?.text;
-      const shown = text ?? pretty(payload.result).slice(0, 1200);
+      const text = result?.content?.[0]?.text ?? "";
+      if (testando) anotarProva(payload.result, text, !result?.isError);
+      const shown = text || pretty(payload.result).slice(0, 1200);
       pushLog(!result?.isError, `${method} #${id}`, shown);
     } catch {
       const local = handleRpc(envelope);
       const one = Array.isArray(local) ? local[0] : local;
-      pushLog(false, method, one.error?.message ?? "Sem resposta do protocolo. Tente de novo.");
+      const mensagem = one.error?.message ?? "Sem resposta do protocolo. Tente de novo.";
+      pushLog(false, method, mensagem);
+      if (testando) anotarProva(null, mensagem, false);
     } finally {
       setBusy(false);
     }
@@ -501,7 +620,27 @@ export function Console() {
           >
             {vista === "3d" ? "Ver em 2D" : "Ver em 3D"}
           </button>
-            {vista === "3d" ? <Stage3D jogo={jogo} jogar sentir={sentido} /> : <Stage jogo={jogo} jogar sentir={sentido} arco={arco} />}
+            {vista === "3d" ? (
+              <Stage3D jogo={jogo} jogar sentir={sentido} />
+            ) : (
+              <Stage jogo={jogo} jogar sentir={sentido} arco={arco} teste={testePalco} rotulo={rotuloPalco} />
+            )}
+            <PlayTestPainel
+              jogo={jogo}
+              estado={play}
+              vista3d={vista === "3d"}
+              camadas={camadas}
+              onCamadas={setCamadas}
+              onScrub={(quadro) => setQuadroTeste(quadro)}
+              onProvar={provarAgora}
+              onDeixar={deixarConserto}
+              onTestar={testarConserto}
+              onRecusar={() => setPlay((atual) => recusarProposta(atual))}
+              onGuardar={guardarConserto}
+              onSalvar={salvarProjeto}
+              onDesfazer={undo}
+              onLingua={setLinguaPlay}
+            />
           </AjusteFino>
         </section>
         <section className={tab === "codigo" ? "mcp-code is-on" : "mcp-code"} aria-label="Código">
