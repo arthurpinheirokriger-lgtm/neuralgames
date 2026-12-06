@@ -29,7 +29,7 @@
  * components read the user via `@/lib/auth/use-current-user`; server functions get
  * a verified id via `@/lib/auth/middleware`.
  */
-import { betterAuth } from "better-auth";
+import { betterAuth, type BetterAuthPlugin } from "better-auth";
 import { bearer, genericOAuth } from "better-auth/plugins";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { getCookie } from "@tanstack/react-start/server";
@@ -162,6 +162,18 @@ const grokOAuthPlugin = authConfigured
         tokenUrl: grokTokenUrl,
         userInfoUrl: grokUserInfoUrl,
         scopes: ["openid", "profile", "email"],
+        // 1.7 turns PKCE on for every generic provider. The broker client was
+        // registered against the 1.6 request (no PKCE); keep that request.
+        pkce: false,
+        // Without discovery, 1.7 reads only `id` and no longer falls back to
+        // `sub`. The broker's userinfo is OIDC (`sub`). Prefer `id` when the
+        // library already copied `sub` into it, otherwise `sub` itself.
+        accountSubject: ({ profile }) => {
+          const subject = profile.id ?? profile.sub;
+          if (typeof subject === "string" && subject) return subject;
+          if (typeof subject === "number") return subject;
+          return "";
+        },
         // `prompt: "login"` forces the broker to re-authenticate against the
         // upstream on every sign-in instead of silently reusing an existing
         // broker session. Combined with the broker sending Google
@@ -171,6 +183,32 @@ const grokOAuthPlugin = authConfigured
       })),
     })
   : null;
+
+/**
+ * 1.7 mounts generic OAuth on `/callback/:id`. The preview broker only allows
+ * `https://*.grok-sandbox.com/api/auth/oauth2/callback/*` (see `./preview`),
+ * and deployed clients are registered on that same path. Keep advertising and
+ * accepting the old path: `callbackPath` is what goes out as `redirect_uri`,
+ * and the rewrite lets the core callback handler serve it.
+ */
+function grokBrokerCallbackPath(): BetterAuthPlugin {
+  return {
+    id: "grok-broker-callback-path",
+    init(ctx) {
+      for (const provider of ctx.socialProviders) {
+        if (provider.id.startsWith("grok-")) {
+          provider.callbackPath = `/oauth2/callback/${provider.id}`;
+        }
+      }
+    },
+    async onRequest(request) {
+      const url = new URL(request.url);
+      if (!url.pathname.includes("/oauth2/callback/")) return;
+      url.pathname = url.pathname.replace("/oauth2/callback/", "/callback/");
+      return { request: new Request(url, request) };
+    },
+  };
+}
 
 export const auth = betterAuth({
   baseURL,
@@ -222,6 +260,11 @@ export const auth = betterAuth({
   // `http://localhost`, so local dev still works.)
   advanced: {
     useSecureCookies: false,
+    // 1.7 ignores `x-forwarded-host` unless this is set. The live-preview
+    // proxy publishes the `*.grok-sandbox.com` host there; `allowedHosts`
+    // still rejects anything outside the list. A static `BETTER_AUTH_URL`
+    // (deploy) wins over the header.
+    trustedProxyHeaders: true,
     defaultCookieAttributes: { secure: true, sameSite: "lax", path: "/" },
     cookies: {
       session_token: { name: SESSION_TOKEN_COOKIE },
@@ -237,6 +280,7 @@ export const auth = betterAuth({
     // One genericOAuth provider per upstream (when auth is on), all federating
     // to the broker with the SAME client and differing only by the `idp` hint.
     ...(grokOAuthPlugin ? [grokOAuthPlugin] : []),
+    grokBrokerCallbackPath(),
 
     // Accept `Authorization: Bearer <session-token>` as an alternative to the
     // cookie. Needed for the LIVE PREVIEW: the app runs in an embedded iframe

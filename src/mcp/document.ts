@@ -257,6 +257,8 @@ export function paint(value: string): string {
 
 function codeClip(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
+  // Controles C0 saem do código colado; tab, LF e CR ficam (espaço em branco de fonte).
+  // eslint-disable-next-line no-control-regex
   return value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").slice(0, max);
 }
 
@@ -273,6 +275,8 @@ export function lerCodigo(raw: unknown): Codigo {
 
 function clip(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
+  // Campo de texto: nenhum controle C0, inclusive tab e quebra de linha.
+  // eslint-disable-next-line no-control-regex
   return value.replace(/[\u0000-\u001f]/g, "").trim().slice(0, max);
 }
 

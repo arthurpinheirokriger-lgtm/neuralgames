@@ -56,6 +56,8 @@ export function ambienteDoFilho(): NodeJS.ProcessEnv {
 }
 
 function cortar(texto: string): string {
+  // A saída do processo pode trazer NUL; ele sai antes do corte, o resto do texto fica.
+  // eslint-disable-next-line no-control-regex
   const limpo = texto.replace(/\u0000/g, "").slice(0, LIMITE_SAIDA);
   return limpo.trim() || "(sem saída)";
 }

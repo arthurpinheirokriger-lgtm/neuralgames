@@ -1,3 +1,7 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment -- chrome de plataforma sem tipos; o typecheck do produto não deve falhar aqui */
+// @ts-nocheck
+// Chrome de plataforma, ESM sem tipos. O typecheck do produto importa este
+// arquivo pelo middleware e só via any implícito.
 /**
  * Single source of truth for platform head chrome (PWA, extensions.js, OG),
  * shared by the Vite plugin and Nitro middleware. Plain ESM so `node --test`
