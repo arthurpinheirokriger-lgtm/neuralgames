@@ -513,6 +513,34 @@ describe("correções das ferramentas", () => {
     assert.ok((curto.prova?.frame ?? 99) <= 60);
   });
 
+  it("o jogador toca a bandeira avisa e não desliga a vitória", () => {
+    const jogo = aventura(false);
+    const criado = applyTool(jogo, "regra.criar", {
+      id: "bandeira",
+      quando: "o jogador toca a bandeira",
+      entao: "vitoria",
+    });
+    assert.equal(criado.ok, true);
+    assert.match(criado.text, /aviso: a peça citada não está na cena/);
+    assert.equal(criado.jogo.regras[0]?.quando, "o jogador toca a bandeira");
+    assert.equal(criado.jogo.regras[0]?.entao, "vitoria");
+    const prova = applyTool(criado.jogo, "motor.provar", { segundos: 4 });
+    assert.equal(prova.prova?.resultado, "vitoria");
+    assert.equal(prova.prova?.regra, "padrao");
+    const valido = applyTool(criado.jogo, "jogo.validar", {});
+    assert.equal(valido.ok, false);
+    assert.match(valido.text, /Regra bandeira não dispara/);
+    const lote = applyTool(jogo, "lote", {
+      calls: [
+        { name: "regra.criar", arguments: { id: "bandeira", quando: "o jogador toca a bandeira", entao: "vitoria" } },
+        { name: "entidade.criar", arguments: { id: "bandeira", nome: "Bandeira", papel: "meta", x: 200, y: 160, largura: 20, altura: 20, solido: false } },
+      ],
+    });
+    assert.equal(lote.ok, true);
+    assert.equal(lote.jogo.regras.length, 1);
+    assert.equal(lote.jogo.entidades.some((item) => item.id === "bandeira"), true);
+  });
+
   it("a prova de aventura com inimigo no caminho termina e diz onde", () => {
     const livre = aventura(false);
     const aberta = applyTool(livre, "play_test", { segundos: 4 });
@@ -549,5 +577,42 @@ describe("correções das ferramentas", () => {
     const certo = applyTool(jogo, "peca.mudar", { id: "heroi", campo: "x", valor: 80 });
     assert.equal(certo.ok, true);
     assert.equal(certo.jogo.entidades.find((item) => item.id === "heroi")?.x, 80);
+  });
+
+  it("o roteiro esperar de 1 a 5 s corre o tempo pedido", () => {
+    const jogo = aventura(true);
+    for (const segundos of [1, 2, 3, 4, 5]) {
+      const prova = provar(jogo, 6, "", [{ acao: "esperar", segundos }]);
+      assert.equal(prova.frame, Math.round(segundos * 60), `esperar ${segundos}s`);
+      assert.notEqual(prova.frame, 90);
+    }
+  });
+
+  it("a aventura com inimigo ao lado ainda vence, e o bloqueio de verdade trava", () => {
+    let jogo = applyTool(emptyJogo(), "jogo.definir", {
+      titulo: "Contorno",
+      genero: "aventura",
+      dimensao: "2d",
+      largura: 800,
+      altura: 480,
+      vitoria: "Chegar à meta.",
+    }).jogo;
+    jogo = applyTool(jogo, "entidade.criar", {
+      id: "heroi", nome: "Herói", papel: "jogador", x: 40, y: 80, largura: 20, altura: 24,
+    }).jogo;
+    jogo = applyTool(jogo, "entidade.criar", {
+      id: "meta", nome: "Meta", papel: "meta", x: 620, y: 300, largura: 24, altura: 24, solido: false,
+    }).jogo;
+    jogo = applyTool(jogo, "entidade.criar", {
+      id: "bicho", nome: "Bicho", papel: "inimigo", x: 180, y: 240, largura: 28, altura: 28,
+    }).jogo;
+    const vence = applyTool(jogo, "motor.provar", { segundos: 8 });
+    assert.equal(vence.prova?.resultado, "vitoria");
+    assert.ok((vence.prova?.desvios ?? 0) > 0);
+    const preso = applyTool(aventura(true), "play_test", { segundos: 8 });
+    assert.equal(preso.prova?.resultado, "travado");
+    assert.ok((preso.prova?.frame ?? 0) > 150);
+    assert.ok((preso.prova?.frame ?? 9999) < 12 * 60);
+    assert.match(preso.text, /onde=/);
   });
 });

@@ -687,8 +687,19 @@ export function condicaoDispara(quando: string, entao: string, alvos: string[]):
   if (!textoToca(texto)) return false;
   return alvos.some((alvo) => {
     const nome = semAcentoRegra(alvo);
-    return nome.length >= 2 && texto.includes(nome);
+    if (nome === "jogador" || nome.length < 2) return false;
+    return texto.includes(nome);
   });
+}
+
+/** Alvos que uma regra pode citar. O papel e o id «jogador» não contam: a frase quase sempre os nomeia. */
+export function alvosDaCena(entidades: { id: string; papel: string }[]): string[] {
+  const alvos = ["espinho"];
+  for (const entidade of entidades) {
+    if (entidade.papel === "jogador") continue;
+    alvos.push(entidade.id, entidade.papel);
+  }
+  return alvos;
 }
 
 export function validateJogo(jogo: Jogo): Issue[] {
@@ -718,7 +729,7 @@ export function validateJogo(jogo: Jogo): Issue[] {
     issues.push({ nivel: "erro", texto: "A fase atual não existe." });
   }
   if (!jogo.vitoria) issues.push({ nivel: "aviso", texto: "Vitória não descrita." });
-  const alvos = ["espinho", ...jogo.entidades.flatMap((entidade) => [entidade.id, entidade.papel])];
+  const alvos = alvosDaCena(jogo.entidades);
   for (const regra of jogo.regras) {
     if (!quandoEntendido(regra.quando)) {
       issues.push({

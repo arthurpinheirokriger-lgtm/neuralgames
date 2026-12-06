@@ -1,4 +1,6 @@
 import {
+  alvosDaCena,
+  condicaoDispara,
   efeitoEntendido,
   emptyJogo,
   GENEROS,
@@ -453,7 +455,8 @@ export function applyTool(jogo: Jogo, rawName: string, rawArgs: unknown, autor?:
     const regras = jogo.regras.some((item) => item.id === id)
       ? jogo.regras.map((item) => (item.id === id ? regra : item))
       : [...jogo.regras, regra];
-    return { ok: true, text: `regra ${id}`, jogo: { ...jogo, regras } };
+    const aviso = condicaoDispara(quando, entao, alvosDaCena(jogo.entidades)) ? "" : " aviso: a peça citada não está na cena.";
+    return { ok: true, text: `regra ${id}${aviso}`, jogo: { ...jogo, regras } };
   }
 
   if (name === "regra.remover") {

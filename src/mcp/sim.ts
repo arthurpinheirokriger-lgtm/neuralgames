@@ -1,5 +1,5 @@
 import { MOTOR, SENSACAO_MOTOR, type Sensacao } from "./ajustes";
-import { condicaoDispara, efeitoEntendido, paint, validateJogo, type Entidade, type Jogo, type Mapa, type PassoTeste, type Regra } from "./document";
+import { alvosDaCena, condicaoDispara, efeitoEntendido, paint, validateJogo, type Entidade, type Jogo, type Mapa, type PassoTeste, type Regra } from "./document";
 import { ladrilhos, pilha, tocaEspinho, type Ladrilho } from "./mapa";
 import { passoCena, type Impulso } from "./script";
 import { perfilAtual } from "./perfil";
@@ -194,11 +194,7 @@ function efeito(entao: string): "vitoria" | "derrota" | "proxima" | "esconde" | 
 }
 
 function regrasAtivas(regras: Regra[], actors: Actor[]): Regra[] {
-  const alvos = ["espinho"];
-  for (const actor of actors) {
-    if (actor.hide) continue;
-    alvos.push(actor.id, actor.papel);
-  }
+  const alvos = alvosDaCena(actors.filter((actor) => !actor.hide));
   return regras.filter((regra) => condicaoDispara(regra.quando, regra.entao, alvos));
 }
 
@@ -629,7 +625,9 @@ export function provar(jogo: Jogo, segundos = 6, fase = "", roteiro: PassoTeste[
   let desvios = 0;
   const trilha: PontoProva[] = [];
   const recente: { x: number; y: number }[] = [];
-  const LIMITE_PARADO = 90;
+  const JANELA_PARADO = 180;
+  let melhorDist = Number.POSITIVE_INFINITY;
+  let semMelhora = 0;
   for (let i = 0; i < passos && i < MAX_QUADROS; i++) {
     const player = actors.find((actor) => actor.papel === "jogador" && !actor.hide);
     if (!player) {
@@ -692,6 +690,8 @@ export function provar(jogo: Jogo, segundos = 6, fase = "", roteiro: PassoTeste[
       actors = seguido.actors;
       preso = 0;
       recente.length = 0;
+      melhorDist = Number.POSITIVE_INFINITY;
+      semMelhora = 0;
       continue;
     }
     if (Math.abs(player.x - antes) < 0.2 && Math.abs(ix) > 0) preso += 1;
@@ -704,28 +704,33 @@ export function provar(jogo: Jogo, segundos = 6, fase = "", roteiro: PassoTeste[
       resultado = "derrota";
       break;
     }
-    if (!side && jogo.genero === "aventura") {
+    if (roteiro.length === 0 && !side && jogo.genero === "aventura") {
       const inimigoVivo = actors.some((actor) => actor.papel === "inimigo" && !actor.hide);
       const metaViva = actors.find((actor) => actor.papel === "meta" && !actor.hide);
       if (inimigoVivo && metaViva) {
+        const distMeta = Math.hypot(
+          metaViva.x + metaViva.w / 2 - (player.x + player.w / 2),
+          metaViva.y + metaViva.h / 2 - (player.y + player.h / 2),
+        );
+        if (distMeta + 6 < melhorDist) {
+          melhorDist = distMeta;
+          semMelhora = 0;
+        } else semMelhora += 1;
         recente.push({ x: player.x, y: player.y });
-        if (recente.length > LIMITE_PARADO) recente.shift();
-        if (recente.length === LIMITE_PARADO) {
-          let minX = recente[0].x;
-          let maxX = recente[0].x;
-          let minY = recente[0].y;
-          let maxY = recente[0].y;
+        if (recente.length > JANELA_PARADO) recente.shift();
+        const origemJanela = recente[0];
+        if (semMelhora >= JANELA_PARADO && recente.length >= JANELA_PARADO && origemJanela && distMeta > 24) {
+          let minX = origemJanela.x;
+          let maxX = origemJanela.x;
+          let minY = origemJanela.y;
+          let maxY = origemJanela.y;
           for (const ponto of recente) {
             if (ponto.x < minX) minX = ponto.x;
             if (ponto.x > maxX) maxX = ponto.x;
             if (ponto.y < minY) minY = ponto.y;
             if (ponto.y > maxY) maxY = ponto.y;
           }
-          const distMeta = Math.hypot(
-            metaViva.x + metaViva.w / 2 - (player.x + player.w / 2),
-            metaViva.y + metaViva.h / 2 - (player.y + player.h / 2),
-          );
-          if (maxX - minX < 120 && maxY - minY < 80 && distMeta > 24) {
+          if (maxX - minX < 120 && maxY - minY < 80) {
             resultado = "travado";
             break;
           }
