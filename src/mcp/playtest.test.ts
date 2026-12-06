@@ -3,6 +3,8 @@ import { describe, it } from "node:test";
 import { TEXTOS } from "../web/textos.ts";
 import { applyTool } from "./apply.ts";
 import { emptyJogo, type Jogo } from "./document.ts";
+import { EXAMPLES } from "./examples.ts";
+import { MARE, PATIO, PRONTOS } from "./prontos.ts";
 import {
   acaoDoPainel,
   acaoQuadro,
@@ -528,8 +530,8 @@ describe("correções das ferramentas", () => {
     assert.equal(prova.prova?.resultado, "vitoria");
     assert.equal(prova.prova?.regra, "padrao");
     const valido = applyTool(criado.jogo, "jogo.validar", {});
-    assert.equal(valido.ok, false);
-    assert.match(valido.text, /Regra bandeira não dispara/);
+    assert.equal(valido.ok, true);
+    assert.match(valido.text, /aviso: Regra bandeira não dispara/);
     const lote = applyTool(jogo, "lote", {
       calls: [
         { name: "regra.criar", arguments: { id: "bandeira", quando: "o jogador toca a bandeira", entao: "vitoria" } },
@@ -614,5 +616,28 @@ describe("correções das ferramentas", () => {
     assert.ok((preso.prova?.frame ?? 0) > 150);
     assert.ok((preso.prova?.frame ?? 9999) < 12 * 60);
     assert.match(preso.text, /onde=/);
+  });
+
+  it("jogo.validar do Maré, do Pátio, dos prontos e dos exemplos continua ok", () => {
+    const jogos = [
+      ["Maré", MARE],
+      ["Pátio", PATIO],
+      ...PRONTOS.map((item) => [item.nome, item.jogo] as const),
+    ] as const;
+    for (const [nome, jogo] of jogos) {
+      const saida = applyTool(jogo, "jogo.validar", {});
+      assert.equal(saida.ok, true, `${nome}: ${saida.text}`);
+      const lido = applyTool(jogo, "jogo.ler", {});
+      assert.equal(lido.text.includes("não dispara"), false, nome);
+    }
+    const mare = applyTool(MARE, "jogo.validar", {});
+    assert.match(mare.text, /aviso: Regra perde não dispara/);
+    assert.equal(mare.text.includes("erro:"), false);
+    for (const exemplo of EXAMPLES) {
+      const feito = applyTool(emptyJogo(), exemplo.tool, exemplo.arguments);
+      assert.equal(feito.ok, true, exemplo.id);
+      const saida = applyTool(feito.jogo, "jogo.validar", {});
+      assert.equal(saida.ok, true, `${exemplo.id}: ${saida.text}`);
+    }
   });
 });

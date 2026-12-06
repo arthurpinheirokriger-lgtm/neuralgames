@@ -746,7 +746,7 @@ export function validateJogo(jogo: Jogo): Issue[] {
       continue;
     }
     if (!condicaoDispara(regra.quando, regra.entao, alvos)) {
-      issues.push({ nivel: "erro", texto: `Regra ${regra.id} não dispara: o alvo não está na cena.` });
+      issues.push({ nivel: "aviso", texto: `Regra ${regra.id} não dispara: o alvo não está na cena.` });
     }
   }
   const disparaveis = jogo.regras.filter((regra) => condicaoDispara(regra.quando, regra.entao, alvos));
