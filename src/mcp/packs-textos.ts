@@ -46,7 +46,7 @@ export const TEXTOS_PACKS: Record<LinguaPacks, TextosPacks> = {
     creditos: "Créditos",
     tamanhoAusente: "não informado",
     idioma: "Idioma",
-    erroLista: "A lista não abriu.",
+    erroLista: "Não deu para carregar os pedidos. Confira se o motor está rodando e tente de novo.",
     cc0: "CC0",
     pedeCredito: "Crédito obrigatório",
     licencaInclara: "Licença não clara",
@@ -70,7 +70,7 @@ export const TEXTOS_PACKS: Record<LinguaPacks, TextosPacks> = {
   en: {
     titulo: "Asset packs",
     intro:
-      "The AI requests the install. You approve or refuse. Nothing is downloaded before that. Credit is written to CREDITOS.md, at the project root.",
+      "The AI requests the install. You approve or decline. Nothing is downloaded before that. Credit is written to CREDITOS.md, at the project root.",
     publico: "Asset installation is off at this address. Nothing is downloaded.",
     legenda:
       "Green: CC0. Yellow: credit required. Red: license unclear, and it cannot be installed.",
@@ -87,7 +87,7 @@ export const TEXTOS_PACKS: Record<LinguaPacks, TextosPacks> = {
     creditos: "Credits",
     tamanhoAusente: "not set",
     idioma: "Language",
-    erroLista: "The list did not open.",
+    erroLista: "Couldn't load the requests. Check that the engine is running and try again.",
     cc0: "CC0",
     pedeCredito: "Credit required",
     licencaInclara: "License unclear",

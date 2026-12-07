@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { gravarLingua } from "../mcp/lingua-ui";
 import { caminho, TEXTOS, type Lingua, type Pagina } from "./textos";
 
 const TEMA = "neuralgames.tema";
@@ -14,6 +15,7 @@ export function Moldura({ lingua, pagina, children }: { lingua: Lingua; pagina: 
   const t = TEXTOS[lingua];
 
   useEffect(() => {
+    gravarLingua(lingua);
     document.documentElement.lang = lingua === "en" ? "en" : "pt";
     const pares: Array<[string, string]> = [
       ["pt", caminho("pt", pagina)],

@@ -1,6 +1,7 @@
 import { createRootRoute, HeadContent, Outlet, Scripts, useRouterState } from "@tanstack/react-router";
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
+import { PaginaNaoEncontrada } from "@/web/nao-encontrada";
 import appCss from "../styles.css?url";
 
 const TEMA_BOOT = `try{var t=localStorage.getItem("neuralgames.tema");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}`;
@@ -42,4 +43,5 @@ export const Route = createRootRoute({
     ],
   }),
   component: Documento,
+  notFoundComponent: PaginaNaoEncontrada,
 });

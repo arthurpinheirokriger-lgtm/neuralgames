@@ -1,6 +1,7 @@
 import { Check, Disc, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { fetchAutenticado } from "./cliente";
+import { useLinguaUi } from "./lingua-ui";
 import { enderecoLocal } from "./publico";
 import { registrarPecasPack, ouvirRepertorio } from "./som";
 import {
@@ -8,14 +9,13 @@ import {
   acaoDaTecla,
   estadoDoSom,
   idResolvido,
+  rotuloSomAtual,
   somTocavel,
   type EstadoSom,
   type EventoSom,
   type OpcaoSom,
 } from "./sons";
-import { TEXTOS, type Lingua } from "../web/textos";
-
-const CHAVE = "neuralgames.packs.lingua";
+import { TEXTOS } from "../web/textos";
 
 function IconeEstado({ estado }: { estado: EstadoSom }) {
   if (estado === "escolhido") return <Check aria-hidden="true" />;
@@ -31,7 +31,7 @@ export function SonsPainel({
   onEscolha: (evento: string, id: string) => void;
 }) {
   const web = !enderecoLocal();
-  const [lingua, setLingua] = useState<Lingua>("pt");
+  const [lingua, escolherLingua] = useLinguaUi();
   const [opcoes, setOpcoes] = useState<OpcaoSom[]>([]);
   const [erro, setErro] = useState(false);
   const [aviso, setAviso] = useState("");
@@ -41,15 +41,6 @@ export function SonsPainel({
   const dialogo = useRef<HTMLDivElement>(null);
   const gatilho = useRef<HTMLButtonElement | null>(null);
   const t = TEXTOS[lingua].sons;
-
-  useEffect(() => {
-    try {
-      const guardada = localStorage.getItem(CHAVE);
-      if (guardada === "en" || guardada === "pt") setLingua(guardada);
-    } catch {
-      /* segue em português */
-    }
-  }, []);
 
   useEffect(() => {
     if (web) return;
@@ -78,15 +69,6 @@ export function SonsPainel({
     if (!aberto) return;
     dialogo.current?.focus();
   }, [aberto]);
-
-  function escolherLingua(proxima: Lingua) {
-    setLingua(proxima);
-    try {
-      localStorage.setItem(CHAVE, proxima);
-    } catch {
-      /* navegador sem armazenamento */
-    }
-  }
 
   function existe(id: string) {
     return somTocavel(id) || opcoes.some((opcao) => opcao.id === id);
@@ -191,10 +173,7 @@ export function SonsPainel({
               <div>
                 <strong>{t.eventos[evento.id]}</strong>
                 <p>
-                  <code>{evento.id}</code>
-                </p>
-                <p>
-                  {t.atual}: <code>{atual}</code>
+                  {t.atual}: {rotuloSomAtual(atual, estado, opcoes, { generico: t.atualGenerico, sem: t.sem })}
                 </p>
                 <p className={`mcp-som-estado is-${estado}`}>
                   <IconeEstado estado={estado} />

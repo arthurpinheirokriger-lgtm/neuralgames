@@ -1,5 +1,6 @@
 import { Check, TriangleAlert, X } from "lucide-react";
 import { useEffect, useState, type KeyboardEvent } from "react";
+import { useLinguaUi } from "./lingua-ui";
 import { preencher } from "./origem";
 import {
   conferirCodigo,
@@ -8,9 +9,8 @@ import {
   type CodigoJogo,
   type EstadoConferencia,
 } from "./conferencia";
-import { TEXTOS, type Lingua } from "../web/textos";
+import { TEXTOS } from "../web/textos";
 
-const CHAVE_LINGUA = "neuralgames.packs.lingua";
 const ITENS = ["chave", "chamada"] as const;
 type Item = (typeof ITENS)[number];
 
@@ -38,32 +38,14 @@ export function ConferenciaPainel({
 }) {
   const resultado = conferirCodigo(codigo);
   const forma = resultado.bloqueia ? "bloqueia" : resultado.chamadas.length > 0 ? "aviso" : "limpo";
-  const [lingua, setLingua] = useState<Lingua>("pt");
+  const [lingua, escolherLingua] = useLinguaUi();
   const [selecionado, setSelecionado] = useState<Item>(forma === "aviso" ? "chamada" : "chave");
   const t = TEXTOS[lingua].conferencia;
-
-  useEffect(() => {
-    try {
-      const guardada = localStorage.getItem(CHAVE_LINGUA);
-      if (guardada === "en" || guardada === "pt") setLingua(guardada);
-    } catch {
-      /* segue em português */
-    }
-  }, []);
 
   useEffect(() => {
     if (forma === "aviso") setSelecionado("chamada");
     else setSelecionado("chave");
   }, [forma]);
-
-  function escolherLingua(proxima: Lingua) {
-    setLingua(proxima);
-    try {
-      localStorage.setItem(CHAVE_LINGUA, proxima);
-    } catch {
-      /* navegador sem armazenamento */
-    }
-  }
 
   function aoTeclado(event: KeyboardEvent<HTMLButtonElement>, indice: number) {
     let proximo = indice;
