@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { chmod, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, mkdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, it } from "node:test";
 import { TEXTOS } from "../web/textos.ts";
 import { emptyJogo, sanitizeJogo } from "./document.ts";
-import { montarOpcoes, registrarCreditoSom, tratarSonsHttp } from "./sons-disco.ts";
+import { montarOpcoes, pedidoSomRecusado, registrarCreditoSom, resolverSomNaPasta, tratarSonsHttp } from "./sons-disco.ts";
 import { avisoDeMidia, definirDestinoSom, definirEscolhasSom, registrarPecasPack, textoAvisoOuvir, tocarSom } from "./som.ts";
 import {
   acaoDaTecla,
@@ -509,6 +509,7 @@ describe("arquivo servido", () => {
       const laser = await pedido("som/laser1");
       assert.equal(laser.status, 200);
       assert.equal(laser.headers.get("content-type"), "audio/ogg");
+      assert.equal(laser.headers.get("x-content-type-options"), "nosniff");
       assert.equal(laser.headers.get("location"), null);
       assert.equal(Buffer.from(await laser.arrayBuffer()).toString(), "OggS-bytes");
       const novo = await pedido("som/passos/moeda-nova");
@@ -519,6 +520,94 @@ describe("arquivo servido", () => {
       assert.equal(sumido.status, 404);
       const corpo = (await sumido.json()) as { mensagem?: string };
       assert.match(corpo.mensagem ?? "", /não encontrado/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("a rota não sai da pasta de sons", () => {
+  it("recusa travessia, codificação, absoluto, nulo, extensão estranha e symlink para fora", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-sons-cerca-"));
+    const projeto = path.join(dir, "projeto");
+    const fora = path.join(dir, "segredo.ogg");
+    try {
+      const pasta = path.join(projeto, "assets/packs/passos");
+      await mkdir(pasta, { recursive: true });
+      await writeFile(path.join(pasta, "ok.ogg"), "OggS-valido");
+      await writeFile(path.join(pasta, "notas.txt"), "texto secreto");
+      await writeFile(fora, "VAZOU");
+      await symlink(fora, path.join(pasta, "atalho.ogg"));
+      const pedidos = path.join(dir, "pedidos.json");
+      await writeFile(
+        pedidos,
+        JSON.stringify({
+          versao: 1,
+          pedidos: [
+            {
+              id: "pedido-passos",
+              status: "instalado",
+              pack: "passos",
+              nome: "Passos",
+              tipo: "sons",
+              cor: "verde",
+              credito: "",
+              destino: projeto,
+              destino_final: pasta,
+            },
+          ],
+        }),
+      );
+      const pedir = (consulta: string) =>
+        tratarSonsHttp(new Request(`http://127.0.0.1:8080/api/sons?arquivo=${consulta}`), {
+          pedidos,
+          projeto,
+        });
+      const semCaminho = async (resposta: Response) => {
+        const texto = await resposta.text();
+        assert.equal(texto.includes(dir), false);
+        assert.equal(texto.includes(fora), false);
+        assert.equal(texto.includes("VAZOU"), false);
+        assert.equal(texto.includes("passwd"), false);
+        assert.equal(texto.includes("segredo"), false);
+        return texto;
+      };
+      const travessia = await pedir("../etc/passwd");
+      assert.equal(travessia.status, 400);
+      assert.match(await semCaminho(travessia), /pedido recusado/);
+      const codificado = await pedir("%2e%2e%2fetc%2fpasswd");
+      assert.equal(codificado.status, 400);
+      assert.match(await semCaminho(codificado), /pedido recusado/);
+      const barra = await pedir("..%5Cetc%5Cpasswd");
+      assert.equal(barra.status, 400);
+      assert.match(await semCaminho(barra), /pedido recusado/);
+      const absoluto = await pedir("/etc/passwd");
+      assert.equal(absoluto.status, 400);
+      assert.match(await semCaminho(absoluto), /pedido recusado/);
+      const nulo = await pedir("ok%00.ogg");
+      assert.equal(nulo.status, 400);
+      assert.match(await semCaminho(nulo), /pedido recusado/);
+      const estranho = await pedir("notas.txt");
+      assert.equal(estranho.status, 400);
+      assert.match(await semCaminho(estranho), /pedido recusado/);
+      const link = await pedir(encodeURIComponent("som/passos/atalho"));
+      assert.equal(link.status, 404);
+      assert.match(await semCaminho(link), /não encontrado/);
+      assert.equal(await resolverSomNaPasta(pasta, path.join(pasta, "atalho.ogg")), null);
+      assert.equal(
+        await resolverSomNaPasta(pasta, path.join(pasta, "ok.ogg")),
+        await realpath(path.join(pasta, "ok.ogg")),
+      );
+      const barraCodificada = await pedir("%2fetc%2fpasswd");
+      assert.equal(barraCodificada.status, 400);
+      assert.match(await semCaminho(barraCodificada), /pedido recusado/);
+      const ok = await pedir(encodeURIComponent("som/passos/ok"));
+      assert.equal(ok.status, 200);
+      assert.equal(ok.headers.get("content-type"), "audio/ogg");
+      assert.equal(ok.headers.get("x-content-type-options"), "nosniff");
+      assert.equal(Buffer.from(await ok.arrayBuffer()).toString(), "OggS-valido");
+      assert.equal(pedidoSomRecusado("som/passos/ok"), false);
+      assert.equal(pedidoSomRecusado("%2fetc%2fpasswd"), true);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
