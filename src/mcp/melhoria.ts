@@ -7,7 +7,7 @@ import { aplicarItens } from "./itens";
 import { passoBusca } from "./nav";
 import { carimbar, fichaProducao } from "./producao";
 import { corPixel, limparGrade } from "./pixel";
-import { spawn, stepActors, type Actor } from "./sim";
+import { stepActors, type Actor } from "./sim";
 
 export type Achado = { area: string; ok: boolean; texto: string };
 
@@ -54,7 +54,7 @@ function chao(x: number, y: number, w = 160): Actor {
 }
 
 function passos(actors: Actor[], intent: { x: number; y: number; jump: boolean }, n: number, mapa = emptyJogo().mapa) {
-  let ultimo = actors;
+  const ultimo = actors;
   for (let i = 0; i < n; i += 1) {
     stepActors(ultimo, true, intent, 400, 1 / 60, [], { gravidade: 1480, pulo: 560 }, mapa);
   }
