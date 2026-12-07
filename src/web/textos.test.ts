@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { contextoDoPasso, mensagemDaResposta, textoFimFase } from "../mcp/fim.ts";
 import { MARE, PATIO } from "../mcp/prontos.ts";
-import { linguaDaRota } from "../mcp/lingua-ui.ts";
+import { langDoDocumento, linguaDaRota } from "../mcp/lingua-ui.ts";
 import { TEXTOS } from "./textos.ts";
 
 describe("textos da página", () => {
@@ -57,6 +57,10 @@ describe("textos do estúdio e das páginas", () => {
   it("traduz o estúdio, o guardar e a página que não existe", () => {
     assert.equal(TEXTOS.pt.estudio.abas.mesa, "Mesa");
     assert.equal(TEXTOS.en.estudio.abas.mesa, "Desk");
+    assert.equal(TEXTOS.en.estudio.introMesa.startsWith("Engine desk."), true);
+    assert.equal(TEXTOS.en.estudio.introMesa.includes("table"), false);
+    assert.equal(TEXTOS.en.paginas.bibliotecaVazia, "No games yet. Save one from the desk.");
+    assert.equal(TEXTOS.en.origem.teclas, "Arrow keys move through the table.");
     assert.equal(TEXTOS.pt.estudio.pedidoInicial, "Uma fase curta, com chão, meta e uma fala.");
     assert.equal(TEXTOS.en.estudio.pedidoInicial, "A short stage, with a floor, a goal and a line of dialogue.");
     assert.equal(TEXTOS.pt.estudio.abas.previa, "Prévia");
@@ -109,8 +113,19 @@ describe("textos do estúdio e das páginas", () => {
     assert.equal(linguaDaRota("/en/qualquer", null), "en");
     assert.equal(linguaDaRota("/qualquer", null), "pt");
     assert.equal(linguaDaRota("/jogar/mare", "en"), "en");
+    assert.equal(langDoDocumento("/en/connect", "pt"), "en");
+    assert.equal(langDoDocumento("/", "en"), "pt");
+    assert.equal(langDoDocumento("/conectar", "en"), "pt");
+    assert.equal(langDoDocumento("/assets-pedidos", "en"), "en");
+    assert.equal(langDoDocumento("/protocolo", "en"), "en");
+    assert.equal(langDoDocumento("/estudio", "en"), "en");
+    assert.equal(langDoDocumento("/biblioteca", null), "pt");
+    assert.equal(langDoDocumento("/jogar/mare", "en"), "en");
     const raiz = readFileSync(new URL("../routes/__root.tsx", import.meta.url), "utf8");
     assert.match(raiz, /notFoundComponent:\s*PaginaNaoEncontrada/);
+    assert.match(raiz, /lang=\{langDoDocumento\(pathname, guardada\)\}/);
+    const pedidos = readFileSync(new URL("../mcp/use-titulo-pagina.ts", import.meta.url), "utf8");
+    assert.match(pedidos, /documentElement\.lang = proxima === "en" \? "en" : "pt"/);
   });
 
   it("corrige as frases soltas que o revisor marcou", () => {

@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -17,10 +18,20 @@ import { handOver, parseWriteAtomicArgs, stagingError } from "./write-atomic.mjs
 const TEMPLATE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT = join(TEMPLATE_ROOT, "scripts/write-atomic.mjs");
 const OG_SKILL_DIR = join(TEMPLATE_ROOT, ".grok/skills/og");
-const skipSemSkillOg =
-  existsSync(join(OG_SKILL_DIR, "SKILL.md")) && existsSync(join(OG_SKILL_DIR, "references"))
-    ? false
-    : "pula: .grok/skills/og/ (SKILL.md e references/) não está neste ambiente";
+
+function ausente(caminho) {
+  try {
+    statSync(caminho);
+    return false;
+  } catch (erro) {
+    if (erro && typeof erro === "object" && "code" in erro && erro.code === "ENOENT") return true;
+    throw erro;
+  }
+}
+
+const skipSemSkillOg = ausente(OG_SKILL_DIR)
+  ? "pula: .grok/skills/og/ não está neste ambiente"
+  : false;
 
 function makeWorkspace() {
   const root = mkdtempSync(join(tmpdir(), "write-atomic-"));

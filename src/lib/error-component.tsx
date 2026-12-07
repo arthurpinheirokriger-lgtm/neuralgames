@@ -13,10 +13,15 @@ function errorMessage(error: unknown, fallback: string): string {
 
 export function AppErrorComponent({ error }: ErrorComponentProps) {
   const pathname = useRouterState({ select: (estado) => estado.location.pathname });
-  const [guardada, setGuardada] = useState<Lingua | null>(null);
+  const [guardada, setGuardada] = useState<Lingua | null>(() =>
+    typeof window === "undefined" ? null : lerLinguaGuardada(),
+  );
   useEffect(() => {
-    setGuardada(lerLinguaGuardada());
-  }, []);
+    const lida = lerLinguaGuardada();
+    setGuardada(lida);
+    const lingua = linguaDaRota(pathname, lida);
+    document.documentElement.lang = lingua === "en" ? "en" : "pt";
+  }, [pathname]);
   const t = TEXTOS[linguaDaRota(pathname, guardada)].paginas;
   return (
     <main

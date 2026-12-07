@@ -5,11 +5,14 @@ import { TEXTOS, type Lingua } from "./textos";
 
 export function PaginaNaoEncontrada() {
   const pathname = useRouterState({ select: (estado) => estado.location.pathname });
-  const [guardada, setGuardada] = useState<Lingua | null>(null);
+  const [guardada, setGuardada] = useState<Lingua | null>(() =>
+    typeof window === "undefined" ? null : lerLinguaGuardada(),
+  );
   useEffect(() => {
     const lida = lerLinguaGuardada();
     setGuardada(lida);
     if (pathname === "/en" || pathname.startsWith("/en/")) gravarLingua("en");
+    else document.documentElement.lang = linguaDaRota(pathname, lida) === "en" ? "en" : "pt";
   }, [pathname]);
   const lingua = linguaDaRota(pathname, guardada);
   const t = TEXTOS[lingua].paginas;

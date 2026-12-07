@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,15 +20,21 @@ import {
 import { renderInstallPage } from "./grok-pwa-plugin.mjs";
 
 const TEMPLATE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const GROK_ICON = "public/__grok/icon-180.png";
-const GROK_INSTALL_CSS = "public/__grok/install/styles.css";
-const grokAssetsFaltando = [GROK_ICON, GROK_INSTALL_CSS].filter(
-  (rel) => !existsSync(join(TEMPLATE_ROOT, rel)),
-);
-const skipSemAssetsGrok =
-  grokAssetsFaltando.length === 0
-    ? false
-    : `pula: ${grokAssetsFaltando.join(", ")} não está neste ambiente`;
+const GROK_ICON = join(TEMPLATE_ROOT, "public/__grok/icon-180.png");
+
+function ausente(caminho) {
+  try {
+    statSync(caminho);
+    return false;
+  } catch (erro) {
+    if (erro && typeof erro === "object" && "code" in erro && erro.code === "ENOENT") return true;
+    throw erro;
+  }
+}
+
+const skipSemIconeGrok = ausente(GROK_ICON)
+  ? "pula: public/__grok/icon-180.png não está neste ambiente"
+  : false;
 
 test("injects before </head>", () => {
   const out = injectGrokPwaHead("<html><head><title>x</title></head><body></body></html>");
@@ -535,11 +541,14 @@ test("vite config keeps the nitro serverDir wiring", () => {
   assert.match(viteConfig, /grokPwaPlugin\(\)/);
 });
 
-test("nitro middleware and its bundled assets exist", { skip: skipSemAssetsGrok }, () => {
+test("nitro middleware wires the install page and the og identity", () => {
   const middleware = readFileSync(join(TEMPLATE_ROOT, "server/middleware/grok-pwa.ts"), "utf8");
   assert.match(middleware, /install-page\.html\?raw/);
   assert.match(middleware, /virtual:grok-og-identity/);
   readFileSync(join(TEMPLATE_ROOT, "scripts/install-page.html"));
+});
+
+test("bundled grok icon and install stylesheet exist", { skip: skipSemIconeGrok }, () => {
   readFileSync(join(TEMPLATE_ROOT, "public/__grok/icon-180.png"));
   readFileSync(join(TEMPLATE_ROOT, "public/__grok/install/styles.css"));
 });

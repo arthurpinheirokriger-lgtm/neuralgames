@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,10 +17,21 @@ import {
 
 const TEMPLATE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT = join(TEMPLATE_ROOT, "scripts/brand-check.mjs");
-const OG_SKILL = join(TEMPLATE_ROOT, ".grok/skills/og/SKILL.md");
-const skipSemSkillOg = existsSync(OG_SKILL)
-  ? false
-  : "pula: .grok/skills/og/SKILL.md não está neste ambiente";
+const OG_DIR = join(TEMPLATE_ROOT, ".grok/skills/og");
+
+function ausente(caminho) {
+  try {
+    statSync(caminho);
+    return false;
+  } catch (erro) {
+    if (erro && typeof erro === "object" && "code" in erro && erro.code === "ENOENT") return true;
+    throw erro;
+  }
+}
+
+const skipSemSkillOg = ausente(OG_DIR)
+  ? "pula: .grok/skills/og/ não está neste ambiente"
+  : false;
 
 const GAME_SITE = JSON.stringify({ title: "Wild Race", type: "x:game", card: "custom" });
 const UTILITY_SITE = JSON.stringify({ title: "Invoice" });
