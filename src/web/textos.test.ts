@@ -128,6 +128,21 @@ describe("textos do estúdio e das páginas", () => {
     assert.match(pedidos, /documentElement\.lang = proxima === "en" \? "en" : "pt"/);
   });
 
+  it("404 e erro usam langDoDocumento nas páginas fixas em pt", () => {
+    for (const pagina of ["/", "/lista", "/neuralgames", "/conectar"]) {
+      assert.equal(linguaDaRota(pagina, "en"), "en");
+      assert.equal(langDoDocumento(pagina, "en"), "pt");
+    }
+    assert.equal(langDoDocumento("/nao-existe", "en"), "en");
+    assert.equal(langDoDocumento("/protocolo", "en"), "en");
+    const erro = readFileSync(new URL("../lib/error-component.tsx", import.meta.url), "utf8");
+    const nao = readFileSync(new URL("./nao-encontrada.tsx", import.meta.url), "utf8");
+    assert.match(erro, /documentElement\.lang = langDoDocumento\(pathname, lida\)/);
+    assert.match(nao, /documentElement\.lang = langDoDocumento\(pathname, lida\)/);
+    assert.equal(erro.includes("documentElement.lang = linguaDaRota"), false);
+    assert.equal(nao.includes("documentElement.lang = linguaDaRota"), false);
+  });
+
   it("corrige as frases soltas que o revisor marcou", () => {
     assert.equal(TEXTOS.pt.ajuste.nenhum, "Nenhum ajuste a salvar");
     assert.equal(TEXTOS.pt.play.vazioTitulo, "Nenhum teste ainda");

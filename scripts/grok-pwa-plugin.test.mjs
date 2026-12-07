@@ -20,21 +20,42 @@ import {
 import { renderInstallPage } from "./grok-pwa-plugin.mjs";
 
 const TEMPLATE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const GROK_ICON = join(TEMPLATE_ROOT, "public/__grok/icon-180.png");
 
-function ausente(caminho) {
+function puloSeDiretorioAusente(diretorio, mensagem) {
   try {
-    statSync(caminho);
+    statSync(diretorio);
     return false;
   } catch (erro) {
-    if (erro && typeof erro === "object" && "code" in erro && erro.code === "ENOENT") return true;
+    if (erro && typeof erro === "object" && "code" in erro && erro.code === "ENOENT") return mensagem;
     throw erro;
   }
 }
 
-const skipSemIconeGrok = ausente(GROK_ICON)
-  ? "pula: public/__grok/icon-180.png não está neste ambiente"
-  : false;
+const skipSemIconeGrok = puloSeDiretorioAusente(
+  join(TEMPLATE_ROOT, "public/__grok"),
+  "pula: public/__grok não está neste ambiente",
+);
+
+test("pula só sem public/__grok; com a pasta e sem o ícone a leitura falha", () => {
+  const raiz = mkdtempSync(join(tmpdir(), "grok-pulo-"));
+  const grok = join(raiz, "public/__grok");
+  assert.equal(
+    puloSeDiretorioAusente(grok, "pula: public/__grok não está neste ambiente"),
+    "pula: public/__grok não está neste ambiente",
+  );
+
+  mkdirSync(grok, { recursive: true });
+  assert.equal(puloSeDiretorioAusente(grok, "pula"), false);
+  assert.throws(() => readFileSync(join(grok, "icon-180.png")));
+  assert.throws(() => readFileSync(join(grok, "install/styles.css")));
+
+  const arquivo = join(raiz, "nao-dir");
+  writeFileSync(arquivo, "x");
+  assert.throws(
+    () => puloSeDiretorioAusente(join(arquivo, "filho"), "pula"),
+    (erro) => erro && erro.code === "ENOTDIR",
+  );
+});
 
 test("injects before </head>", () => {
   const out = injectGrokPwaHead("<html><head><title>x</title></head><body></body></html>");

@@ -17,21 +17,41 @@ import { handOver, parseWriteAtomicArgs, stagingError } from "./write-atomic.mjs
 
 const TEMPLATE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT = join(TEMPLATE_ROOT, "scripts/write-atomic.mjs");
-const OG_SKILL_DIR = join(TEMPLATE_ROOT, ".grok/skills/og");
 
-function ausente(caminho) {
+function puloSeDiretorioAusente(diretorio, mensagem) {
   try {
-    statSync(caminho);
+    statSync(diretorio);
     return false;
   } catch (erro) {
-    if (erro && typeof erro === "object" && "code" in erro && erro.code === "ENOENT") return true;
+    if (erro && typeof erro === "object" && "code" in erro && erro.code === "ENOENT") return mensagem;
     throw erro;
   }
 }
 
-const skipSemSkillOg = ausente(OG_SKILL_DIR)
-  ? "pula: .grok/skills/og/ não está neste ambiente"
-  : false;
+const skipSemSkillOg = puloSeDiretorioAusente(
+  join(TEMPLATE_ROOT, ".grok/skills"),
+  "pula: .grok/skills não está neste ambiente",
+);
+
+test("pula só sem .grok/skills; com a pasta e sem og/ a leitura falha", () => {
+  const raiz = mkdtempSync(join(tmpdir(), "write-atomic-pulo-"));
+  const skills = join(raiz, ".grok/skills");
+  assert.equal(
+    puloSeDiretorioAusente(skills, "pula: .grok/skills não está neste ambiente"),
+    "pula: .grok/skills não está neste ambiente",
+  );
+
+  mkdirSync(skills, { recursive: true });
+  assert.equal(puloSeDiretorioAusente(skills, "pula"), false);
+  assert.throws(() => readdirSync(join(skills, "og/references")));
+
+  const arquivo = join(raiz, "nao-dir");
+  writeFileSync(arquivo, "x");
+  assert.throws(
+    () => puloSeDiretorioAusente(join(arquivo, "filho"), "pula"),
+    (erro) => erro && erro.code === "ENOTDIR",
+  );
+});
 
 function makeWorkspace() {
   const root = mkdtempSync(join(tmpdir(), "write-atomic-"));
