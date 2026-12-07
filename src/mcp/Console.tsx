@@ -653,27 +653,29 @@ export function Console() {
           >
             {vista === "3d" ? frases.ver2d : frases.ver3d}
           </button>
-            {vista === "3d" ? (
-              <Stage3D jogo={jogo} jogar sentir={sentido} />
-            ) : (
-              <Stage jogo={jogo} jogar sentir={sentido} arco={arco} teste={testePalco} rotulo={rotuloPalco} />
-            )}
-            <PlayTestPainel
-              jogo={jogo}
-              estado={play}
-              vista3d={vista === "3d"}
-              camadas={camadas}
-              onCamadas={setCamadas}
-              onScrub={(quadro) => setQuadroTeste(quadro)}
-              onProvar={provarAgora}
-              onDeixar={deixarConserto}
-              onTestar={testarConserto}
-              onRecusar={() => setPlay((atual) => recusarProposta(atual))}
-              onGuardar={guardarConserto}
-              onSalvar={salvarProjeto}
-              onDesfazer={undo}
-              onLingua={escolherLingua}
-            />
+            <div className="mcp-palco-caixa">
+              {vista === "3d" ? (
+                <Stage3D jogo={jogo} jogar sentir={sentido} />
+              ) : (
+                <Stage jogo={jogo} jogar sentir={sentido} arco={arco} teste={testePalco} rotulo={rotuloPalco} />
+              )}
+              <PlayTestPainel
+                jogo={jogo}
+                estado={play}
+                vista3d={vista === "3d"}
+                camadas={camadas}
+                onCamadas={setCamadas}
+                onScrub={(quadro) => setQuadroTeste(quadro)}
+                onProvar={provarAgora}
+                onDeixar={deixarConserto}
+                onTestar={testarConserto}
+                onRecusar={() => setPlay((atual) => recusarProposta(atual))}
+                onGuardar={guardarConserto}
+                onSalvar={salvarProjeto}
+                onDesfazer={undo}
+                onLingua={escolherLingua}
+              />
+            </div>
           </AjusteFino>
         </section>
         <section className={tab === "codigo" ? "mcp-code is-on" : "mcp-code"} aria-label={frases.codigoAba}>

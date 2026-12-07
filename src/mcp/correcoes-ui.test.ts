@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
+import { linguaGuardada, TITULOS_PAGINA } from "./titulos-pagina.ts";
 
 function canal(valor: number) {
   const s = valor / 255;
@@ -81,6 +82,42 @@ describe("correções de uso", () => {
   it("Pixel art, FPS e o link Mesa têm pelo menos 44 px de altura", () => {
     assert.match(css, /\.mcp-previa-controles button\s*\{[^}]*min-height:\s*44px/);
     assert.match(css, /\.mcp-biblioteca \.mcp-alvo-link\s*\{[^}]*min-height:\s*44px/);
+  });
+
+  it("assets-pedidos e protocolo têm título de documento e cabeçalho nos dois idiomas", () => {
+    assert.equal(linguaGuardada(null), "pt");
+    assert.equal(linguaGuardada("en"), "en");
+    assert.equal(linguaGuardada("pt"), "pt");
+    assert.equal(TITULOS_PAGINA.pedidos.pt.documento, "Packs de assets — Neuron Hub");
+    assert.equal(TITULOS_PAGINA.pedidos.en.documento, "Asset packs — Neuron Hub");
+    assert.equal(TITULOS_PAGINA.pedidos.pt.cabeca, "Packs de assets");
+    assert.equal(TITULOS_PAGINA.pedidos.en.cabeca, "Asset packs");
+    assert.equal(TITULOS_PAGINA.protocolo.pt.documento, "Protocolo — Neuron Hub");
+    assert.equal(TITULOS_PAGINA.protocolo.en.documento, "Protocol — Neuron Hub");
+    assert.equal(TITULOS_PAGINA.protocolo.pt.cabeca, "Protocolo");
+    assert.equal(TITULOS_PAGINA.protocolo.en.cabeca, "Protocol");
+    const pedidos = readFileSync(new URL("../routes/assets-pedidos.tsx", import.meta.url), "utf8");
+    const protocolo = readFileSync(new URL("../routes/protocolo.tsx", import.meta.url), "utf8");
+    for (const fonte of [pedidos, protocolo]) {
+      assert.match(fonte, /head:\s*\(\)\s*=>/);
+      assert.match(fonte, /title: titulo\.documento/);
+      assert.match(fonte, /<h1>\{titulo\.cabeca\}<\/h1>/);
+      assert.match(fonte, /useTituloPagina\(/);
+    }
+    const gancho = readFileSync(new URL("./use-titulo-pagina.ts", import.meta.url), "utf8");
+    assert.match(gancho, /document\.title = TITULOS_PAGINA\[pagina\]\[proxima\]\.documento/);
+  });
+
+  it("o resultado do play_test não espreme o palco", () => {
+    assert.match(css, /\.mcp-palco-caixa\s*\{[^}]*display:\s*contents/);
+    assert.match(css, /\.mcp-ver\.is-on \.mcp-palco-caixa\s*\{[^}]*position:\s*relative/);
+    assert.match(css, /\.mcp-ver\.is-on \.mcp-palco-caixa \.mcp-stage\s*\{[^}]*flex:\s*1 1 auto/);
+    assert.match(
+      css,
+      /\.mcp-ver\.is-on \.mcp-palco-caixa \.mcp-playtest\s*\{[^}]*position:\s*absolute[^}]*overflow:\s*auto/,
+    );
+    const consoleFonte = readFileSync(new URL("./Console.tsx", import.meta.url), "utf8");
+    assert.match(consoleFonte, /className="mcp-palco-caixa"/);
   });
 
   it("Pausa, Continuar e De novo em /jogar têm 44 px e padding", () => {

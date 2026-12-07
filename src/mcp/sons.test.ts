@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
-import { chmod, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, mkdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, it } from "node:test";
 import { TEXTOS } from "../web/textos.ts";
 import { emptyJogo, sanitizeJogo } from "./document.ts";
-import { montarOpcoes, registrarCreditoSom, tratarSonsHttp } from "./sons-disco.ts";
-import { definirDestinoSom, definirEscolhasSom, registrarPecasPack, tocarSom } from "./som.ts";
+import { montarOpcoes, pedidoSomRecusado, registrarCreditoSom, resolverSomNaPasta, tratarSonsHttp } from "./sons-disco.ts";
+import { avisoDeMidia, definirDestinoSom, definirEscolhasSom, registrarPecasPack, textoAvisoOuvir, tocarSom } from "./som.ts";
 import {
   acaoDaTecla,
   comEscolha,
@@ -193,7 +193,7 @@ describe("filtro de licença", () => {
       );
       assert.equal(
         opcoes.find((opcao) => opcao.id === "som/footstep_wood_000")?.arquivo,
-        "/repertorio/som/footstep_wood_000.ogg",
+        "/api/sons?arquivo=som%2Ffootstep_wood_000",
       );
       const soVerde = await montarOpcoes(
         [
@@ -324,6 +324,29 @@ describe("tocarSom", () => {
     definirEscolhasSom({ passo: "som/passos/moeda-nova" });
     tocarSom("passo");
     assert.equal(tocados.at(-1)?.url, "/api/sons?arquivo=extra");
+    registrarPecasPack([
+      { id: "som/laser1", arquivo: "/api/sons?arquivo=som%2Flaser1", classe: "som" },
+    ]);
+    definirEscolhasSom({ pulo: "som/laser1" });
+    tocarSom("pulo");
+    assert.equal(tocados.at(-1)?.url, "/api/sons?arquivo=som%2Flaser1");
+  });
+});
+
+describe("ouvir sem arquivo", () => {
+  it("404 e HTML não tocam; áudio segue; o aviso é claro nos dois idiomas", () => {
+    assert.equal(avisoDeMidia(404, null), "ausente");
+    assert.equal(avisoDeMidia(200, "text/html; charset=utf-8"), "ausente");
+    assert.equal(avisoDeMidia(200, "application/json"), "ausente");
+    assert.equal(avisoDeMidia(200, "audio/ogg"), null);
+    assert.equal(avisoDeMidia(200, "audio/wav"), null);
+    assert.equal(avisoDeMidia(200, "audio/mpeg"), null);
+    assert.equal(avisoDeMidia(200, "application/ogg"), null);
+    assert.equal(avisoDeMidia(200, null), null);
+    assert.equal(textoAvisoOuvir({ ok: false, aviso: "ausente" }, TEXTOS.pt.sons), TEXTOS.pt.sons.ausente);
+    assert.equal(textoAvisoOuvir({ ok: true }, TEXTOS.en.sons), "");
+    assert.equal(TEXTOS.pt.sons.ausente, "Este arquivo de som não está no disco.");
+    assert.equal(TEXTOS.en.sons.ausente, "This sound file is not on disk.");
   });
 });
 
@@ -444,6 +467,148 @@ describe("handler HTTP", () => {
       );
     } finally {
       await chmod(projeto, 0o755).catch(() => undefined);
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("arquivo servido", () => {
+  it("entrega o ogg do pack com audio/ogg e não aponta para o repertório ausente", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-sons-ogg-"));
+    const projeto = path.join(dir, "projeto");
+    try {
+      const pasta = path.join(projeto, "assets/packs/passos");
+      await mkdir(pasta, { recursive: true });
+      await writeFile(path.join(pasta, "laser1.ogg"), "OggS-bytes");
+      await writeFile(path.join(pasta, "moeda-nova.ogg"), "ogg-novo");
+      const pedidos = path.join(dir, "pedidos.json");
+      await writeFile(
+        pedidos,
+        JSON.stringify({
+          versao: 1,
+          pedidos: [
+            {
+              id: "pedido-passos",
+              status: "instalado",
+              pack: "passos",
+              nome: "Passos",
+              tipo: "sons",
+              cor: "verde",
+              credito: "",
+              destino: projeto,
+              destino_final: pasta,
+            },
+          ],
+        }),
+      );
+      const pedido = (id: string) =>
+        tratarSonsHttp(
+          new Request(`http://127.0.0.1:8080/api/sons?arquivo=${encodeURIComponent(id)}`),
+          { pedidos, projeto },
+        );
+      const laser = await pedido("som/laser1");
+      assert.equal(laser.status, 200);
+      assert.equal(laser.headers.get("content-type"), "audio/ogg");
+      assert.equal(laser.headers.get("x-content-type-options"), "nosniff");
+      assert.equal(laser.headers.get("location"), null);
+      assert.equal(Buffer.from(await laser.arrayBuffer()).toString(), "OggS-bytes");
+      const novo = await pedido("som/passos/moeda-nova");
+      assert.equal(novo.status, 200);
+      assert.equal(novo.headers.get("content-type"), "audio/ogg");
+      assert.equal(Buffer.from(await novo.arrayBuffer()).toString(), "ogg-novo");
+      const sumido = await pedido("som/nao-existe");
+      assert.equal(sumido.status, 404);
+      const corpo = (await sumido.json()) as { mensagem?: string };
+      assert.match(corpo.mensagem ?? "", /não encontrado/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("a rota não sai da pasta de sons", () => {
+  it("recusa travessia, codificação, absoluto, nulo, extensão estranha e symlink para fora", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-sons-cerca-"));
+    const projeto = path.join(dir, "projeto");
+    const fora = path.join(dir, "segredo.ogg");
+    try {
+      const pasta = path.join(projeto, "assets/packs/passos");
+      await mkdir(pasta, { recursive: true });
+      await writeFile(path.join(pasta, "ok.ogg"), "OggS-valido");
+      await writeFile(path.join(pasta, "notas.txt"), "texto secreto");
+      await writeFile(fora, "VAZOU");
+      await symlink(fora, path.join(pasta, "atalho.ogg"));
+      const pedidos = path.join(dir, "pedidos.json");
+      await writeFile(
+        pedidos,
+        JSON.stringify({
+          versao: 1,
+          pedidos: [
+            {
+              id: "pedido-passos",
+              status: "instalado",
+              pack: "passos",
+              nome: "Passos",
+              tipo: "sons",
+              cor: "verde",
+              credito: "",
+              destino: projeto,
+              destino_final: pasta,
+            },
+          ],
+        }),
+      );
+      const pedir = (consulta: string) =>
+        tratarSonsHttp(new Request(`http://127.0.0.1:8080/api/sons?arquivo=${consulta}`), {
+          pedidos,
+          projeto,
+        });
+      const semCaminho = async (resposta: Response) => {
+        const texto = await resposta.text();
+        assert.equal(texto.includes(dir), false);
+        assert.equal(texto.includes(fora), false);
+        assert.equal(texto.includes("VAZOU"), false);
+        assert.equal(texto.includes("passwd"), false);
+        assert.equal(texto.includes("segredo"), false);
+        return texto;
+      };
+      const travessia = await pedir("../etc/passwd");
+      assert.equal(travessia.status, 400);
+      assert.match(await semCaminho(travessia), /pedido recusado/);
+      const codificado = await pedir("%2e%2e%2fetc%2fpasswd");
+      assert.equal(codificado.status, 400);
+      assert.match(await semCaminho(codificado), /pedido recusado/);
+      const barra = await pedir("..%5Cetc%5Cpasswd");
+      assert.equal(barra.status, 400);
+      assert.match(await semCaminho(barra), /pedido recusado/);
+      const absoluto = await pedir("/etc/passwd");
+      assert.equal(absoluto.status, 400);
+      assert.match(await semCaminho(absoluto), /pedido recusado/);
+      const nulo = await pedir("ok%00.ogg");
+      assert.equal(nulo.status, 400);
+      assert.match(await semCaminho(nulo), /pedido recusado/);
+      const estranho = await pedir("notas.txt");
+      assert.equal(estranho.status, 400);
+      assert.match(await semCaminho(estranho), /pedido recusado/);
+      const link = await pedir(encodeURIComponent("som/passos/atalho"));
+      assert.equal(link.status, 404);
+      assert.match(await semCaminho(link), /não encontrado/);
+      assert.equal(await resolverSomNaPasta(pasta, path.join(pasta, "atalho.ogg")), null);
+      assert.equal(
+        await resolverSomNaPasta(pasta, path.join(pasta, "ok.ogg")),
+        await realpath(path.join(pasta, "ok.ogg")),
+      );
+      const barraCodificada = await pedir("%2fetc%2fpasswd");
+      assert.equal(barraCodificada.status, 400);
+      assert.match(await semCaminho(barraCodificada), /pedido recusado/);
+      const ok = await pedir(encodeURIComponent("som/passos/ok"));
+      assert.equal(ok.status, 200);
+      assert.equal(ok.headers.get("content-type"), "audio/ogg");
+      assert.equal(ok.headers.get("x-content-type-options"), "nosniff");
+      assert.equal(Buffer.from(await ok.arrayBuffer()).toString(), "OggS-valido");
+      assert.equal(pedidoSomRecusado("som/passos/ok"), false);
+      assert.equal(pedidoSomRecusado("%2fetc%2fpasswd"), true);
+    } finally {
       await rm(dir, { recursive: true, force: true });
     }
   });

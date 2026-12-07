@@ -134,7 +134,13 @@ function posesDeOssos(raw: unknown): PoseOsso[] {
   return poses;
 }
 
-export function applyTool(jogo: Jogo, rawName: string, rawArgs: unknown, autor?: AutorIa): ApplyResult {
+export function applyTool(
+  jogo: Jogo,
+  rawName: string,
+  rawArgs: unknown,
+  autor?: AutorIa,
+  opcoes?: { emLote?: boolean },
+): ApplyResult {
   const name = resolveTool(rawName);
   const args = record(rawArgs);
 
@@ -149,7 +155,7 @@ export function applyTool(jogo: Jogo, rawName: string, rawArgs: unknown, autor?:
       if (!callName || resolveTool(callName) === "lote") {
         return { ok: false, text: `${lines.length} ok · lote aninhado ou sem nome`, jogo: current };
       }
-      const step = applyTool(current, callName, call.arguments ?? {}, autor);
+      const step = applyTool(current, callName, call.arguments ?? {}, autor, { emLote: true });
       lines.push(step.text);
       current = step.jogo;
       if (!step.ok) return { ok: false, text: lines.join(" · "), jogo: current };
@@ -320,7 +326,14 @@ export function applyTool(jogo: Jogo, rawName: string, rawArgs: unknown, autor?:
       return { ok: false, text: "forma inválida", jogo };
     }
     const id = text(args.id, 40) || uid(nome);
-    if (jogo.entidades.some((entidade) => entidade.id === id)) return { ok: false, text: `id já existe: ${id}`, jogo };
+    if (jogo.entidades.some((entidade) => entidade.id === id)) {
+      if (opcoes?.emLote) {
+        const atualizado = applyTool(jogo, "entidade.atualizar", { ...args, id }, autor);
+        if (!atualizado.ok) return atualizado;
+        return { ok: true, text: `entidade ${id} atualizada`, jogo: atualizado.jogo };
+      }
+      return { ok: false, text: `id já existe: ${id}`, jogo };
+    }
     const papelFinal = PAPEIS.includes(papel) ? papel : "decoracao";
     let asset = "";
     if ("asset" in args) {

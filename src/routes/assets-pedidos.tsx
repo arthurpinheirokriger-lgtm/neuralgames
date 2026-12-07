@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { fetchAutenticado } from "@/mcp/cliente";
 import { enderecoLocal } from "@/mcp/publico";
+import { linguaDaMesa, tituloDaPagina } from "@/mcp/titulos-pagina";
+import { useTituloPagina } from "@/mcp/use-titulo-pagina";
 
 type Pedido = {
   id: string;
@@ -21,7 +23,18 @@ type Pedido = {
   destino: string;
 };
 
-export const Route = createFileRoute("/assets-pedidos")({ component: PedidosAssets });
+export const Route = createFileRoute("/assets-pedidos")({
+  head: () => {
+    const titulo = tituloDaPagina("pedidos", linguaDaMesa());
+    return {
+      meta: [
+        { title: titulo.documento },
+        { name: "description", content: titulo.descricao },
+      ],
+    };
+  },
+  component: PedidosAssets,
+});
 
 function formatar(n: number) {
   if (n < 1024) return `${n} B`;
@@ -30,6 +43,7 @@ function formatar(n: number) {
 }
 
 function PedidosAssets() {
+  const titulo = useTituloPagina("pedidos");
   const web = !enderecoLocal();
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [erro, setErro] = useState("");
@@ -73,7 +87,7 @@ function PedidosAssets() {
       <p>
         <Link to="/estudio">Mesa</Link>
       </p>
-      <h1>Packs de assets</h1>
+      <h1>{titulo.cabeca}</h1>
       {web ? (
         <p className="mcp-empty">Nenhum pedido. A instalação a partir do SSD fica no seu computador. Neste endereço não há catálogo, e nada é copiado.</p>
       ) : null}

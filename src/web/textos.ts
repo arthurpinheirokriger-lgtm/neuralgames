@@ -66,6 +66,7 @@ export type Textos = {
     atualGenerico: string;
     vazio: string;
     erro: string;
+    ausente: string;
     publico: string;
     padrao: string;
     teclas: string;
@@ -212,6 +213,7 @@ export const TEXTOS: Record<Lingua, Textos> = {
       atualGenerico: "genérico",
       vazio: "Nenhum som instalado com licença verde ou amarela.",
       erro: "Não foi possível ler os sons instalados.",
+      ausente: "Este arquivo de som não está no disco.",
       publico: "Neste endereço a instalação fica desligada. Os eventos seguem com o som genérico.",
       padrao: "Usar o som genérico",
       teclas: "Setas escolhem, espaço ouve, Enter confirma, Esc fecha.",
@@ -604,6 +606,7 @@ export const TEXTOS: Record<Lingua, Textos> = {
       atualGenerico: "generic",
       vazio: "No installed sound with a green or yellow license.",
       erro: "The installed sounds could not be read.",
+      ausente: "This sound file is not on disk.",
       publico: "Installation is off at this address. Events keep the generic sound.",
       padrao: "Use the generic sound",
       teclas: "Arrows choose, space listens, Enter confirms, Esc closes.",

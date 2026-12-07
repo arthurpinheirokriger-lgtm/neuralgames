@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { fetchAutenticado } from "./cliente";
 import { useLinguaUi } from "./lingua-ui";
 import { enderecoLocal } from "./publico";
-import { registrarPecasPack, ouvirRepertorio } from "./som";
+import { ouvirRepertorio, registrarPecasPack, textoAvisoOuvir } from "./som";
 import {
   EVENTOS_SOM,
   acaoDaTecla,
@@ -116,6 +116,11 @@ export function SonsPainel({
     }
   }
 
+  async function ouvir(id: string) {
+    const resultado = await ouvirRepertorio(id);
+    setAviso(textoAvisoOuvir(resultado, t));
+  }
+
   function teclas(event: KeyboardEvent<HTMLDivElement>) {
     const acao = acaoDaTecla(event.key, indice, opcoes.length);
     if (acao.tipo === "ignorar") return;
@@ -125,7 +130,7 @@ export function SonsPainel({
     event.stopPropagation();
     if (acao.tipo === "fechar") fechar();
     if (acao.tipo === "mover") setIndice(acao.indice);
-    if (acao.tipo === "ouvir" && opcoes[indice]) ouvirRepertorio(opcoes[indice].id);
+    if (acao.tipo === "ouvir" && opcoes[indice]) void ouvir(opcoes[indice].id);
     if (acao.tipo === "confirmar" && opcoes[indice]) void confirmar(opcoes[indice]);
   }
 
@@ -157,7 +162,7 @@ export function SonsPainel({
       <p>{web ? t.publico : t.intro}</p>
       <p className="mcp-empty">{t.teclas}</p>
       {erro && !web ? <p role="alert">{t.erro}</p> : null}
-      {aviso ? (
+      {aviso && !eventoAberto ? (
         <p role="status" aria-live="polite">
           {aviso}
         </p>
@@ -185,7 +190,7 @@ export function SonsPainel({
                   type="button"
                   className="mcp-alvo"
                   aria-label={`${t.ouvir} ${t.eventos[evento.id]}`}
-                  onClick={() => ouvirRepertorio(atual)}
+                  onClick={() => void ouvir(atual)}
                 >
                   {t.ouvir}
                 </button>
@@ -219,6 +224,11 @@ export function SonsPainel({
               {t.escolher} · {t.eventos[eventoAberto.id]}
             </h3>
             <p className="mcp-empty">{t.teclas}</p>
+            {aviso ? (
+              <p role="status" aria-live="polite">
+                {aviso}
+              </p>
+            ) : null}
             <button
               type="button"
               className="mcp-alvo"
@@ -255,7 +265,7 @@ export function SonsPainel({
                     aria-label={`${t.ouvir} ${opcao.nome}`}
                     onClick={() => {
                       setIndice(i);
-                      ouvirRepertorio(opcao.id);
+                      void ouvir(opcao.id);
                     }}
                   >
                     {t.ouvir}
