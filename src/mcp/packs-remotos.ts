@@ -64,6 +64,7 @@ export type PackRemoto = {
   tamanho: number | null;
   sha256: string;
   nota: string;
+  nota_en: string;
 };
 
 export type PedidoPack = {
@@ -264,6 +265,7 @@ export function lerPack(bruto: unknown): PackRemoto | null {
     tamanho,
     sha256: sha,
     nota: texto(data.nota, 400),
+    nota_en: texto(data.nota_en, 400),
   };
 }
 
@@ -301,7 +303,7 @@ export function filtrarManifesto(
     if (tipo && pack.tipo !== tipo) return false;
     if (busca) {
       const bolo = semAcento(
-        `${pack.id} ${pack.nome} ${pack.tipo} ${pack.nota} ${pack.licenca} ${pack.credito}`,
+        `${pack.id} ${pack.nome} ${pack.tipo} ${pack.nota} ${pack.nota_en} ${pack.licenca} ${pack.credito}`,
       );
       if (!bolo.includes(busca)) return false;
     }

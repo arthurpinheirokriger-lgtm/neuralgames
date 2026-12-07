@@ -1,5 +1,7 @@
 import type { RefObject } from "react";
-import { normalizarQualidade, QUALIDADES, ROTULO_QUALIDADE, type Qualidade } from "./previa";
+import { useLinguaUi } from "./lingua-ui";
+import { normalizarQualidade, QUALIDADES, type Qualidade } from "./previa";
+import { TEXTOS } from "../web/textos";
 
 export function ControlesPrevia({
   qualidade,
@@ -18,24 +20,27 @@ export function ControlesPrevia({
   onPixelArt: (valor: boolean) => void;
   fpsRef: RefObject<HTMLSpanElement | null>;
 }) {
+  const [lingua] = useLinguaUi();
+  const t = TEXTOS[lingua].estudio;
+  const rotulos = { baixa: t.baixa, media: t.media, alta: t.alta };
   return (
     <div className="mcp-previa-controles">
       <label>
-        Qualidade
+        {t.qualidade}
         <select
-          aria-label="Qualidade da prévia"
+          aria-label={t.qualidadeAria}
           value={qualidade}
           onChange={(event) => onQualidade(normalizarQualidade(event.target.value))}
         >
           {QUALIDADES.map((id) => (
             <option key={id} value={id}>
-              {ROTULO_QUALIDADE[id]}
+              {rotulos[id]}
             </option>
           ))}
         </select>
       </label>
       <button type="button" className={pixelArt ? "is-on" : ""} aria-pressed={pixelArt} onClick={() => onPixelArt(!pixelArt)}>
-        Pixel art
+        {t.pixel}
       </button>
       <button type="button" className={fps ? "is-on" : ""} aria-pressed={fps} onClick={() => onFps(!fps)}>
         FPS

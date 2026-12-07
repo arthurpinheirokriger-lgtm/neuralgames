@@ -1,6 +1,7 @@
 import type { CopiaConferencia } from "../mcp/conferencia.ts";
 import type { CopiaOrigem } from "../mcp/origem.ts";
 import type { CopiaPlay } from "../mcp/playtest.ts";
+import { ESTUDIO, PAGINAS, type Estudio, type Paginas } from "./textos-estudio.ts";
 
 export type Lingua = "pt" | "en";
 export type Pagina = "inicio" | "jogos" | "conectar" | "lista";
@@ -62,6 +63,7 @@ export type Textos = {
     sem: string;
     escolhido: string;
     atual: string;
+    atualGenerico: string;
     vazio: string;
     erro: string;
     ausente: string;
@@ -118,6 +120,8 @@ export type Textos = {
   origem: CopiaOrigem;
   conferencia: CopiaConferencia;
   play: CopiaPlay;
+  estudio: Estudio;
+  paginas: Paginas;
 };
 
 export const TEXTOS: Record<Lingua, Textos> = {
@@ -192,7 +196,7 @@ export const TEXTOS: Record<Lingua, Textos> = {
     preReq: "O motor precisa estar rodando no seu computador.",
     escolha: "Escolha a IA",
     notaHonesta:
-      "No mesmo computador, o endereço local serve clientes como Claude Desktop, Cursor, Claude Code, Codex e Grok CLI. O ChatGPT no modo desenvolvedor, o Claude.ai e o Grok na web não enxergam o localhost. O endereço remoto com OAuth é a fase 5 e ainda não está no ar.",
+      "No mesmo computador, o endereço local serve clientes como Claude Desktop, Cursor, Claude Code, Codex e Grok CLI. O ChatGPT no modo desenvolvedor, o Claude.ai e o Grok na web não enxergam o localhost. O endereço remoto com OAuth ainda não está no ar.",
     passosIa: ["Rode o motor no seu PC.", "Copie o endereço MCP local.", "No app da IA, adicione esse servidor MCP."],
     sons: {
       aba: "Sons",
@@ -206,6 +210,7 @@ export const TEXTOS: Record<Lingua, Textos> = {
       sem: "Sem som",
       escolhido: "Escolhido",
       atual: "Som atual",
+      atualGenerico: "genérico",
       vazio: "Nenhum som instalado com licença verde ou amarela.",
       erro: "Não foi possível ler os sons instalados.",
       ausente: "Este arquivo de som não está no disco.",
@@ -253,7 +258,7 @@ export const TEXTOS: Record<Lingua, Textos> = {
       voltar: "Voltar ao que a IA fez",
       desfazer: "Desfazer",
       atalho: "Ctrl+Z",
-      nenhum: "Nenhum ajuste por salvar",
+      nenhum: "Nenhum ajuste a salvar",
       contagemUm: "1 ajuste não salvo",
       contagem: "{n} ajustes não salvos",
       desdeUm: "{lista} mudou desde o que a IA fez.",
@@ -324,7 +329,8 @@ export const TEXTOS: Record<Lingua, Textos> = {
       fichaCabeca: "{titulo} — uso de IA (gerado em {data})",
       fichaSemTitulo: "Jogo sem título",
       fichaParteIa: "{n} de {total} gerados por IA",
-      fichaPartePack: "{n} de packs",
+      fichaPartePack: "{n} vieram de packs",
+      fichaPartePackUm: "{n} veio de pack",
       fichaParteVoce: "{n} feitos pela pessoa",
       fichaParteVoceUm: "{n} feito pela pessoa",
       soVoce: {
@@ -388,7 +394,7 @@ export const TEXTOS: Record<Lingua, Textos> = {
       chamadaVarios: "{n} lugares",
       chaveTitulo: "Uma chave de IA ficou no código",
       chaveTexto:
-        "Quem receber o jogo pode copiar essa chave e usar a sua conta. A publicação fica bloqueada até a chave sair.",
+        "Quem receber o jogo pode copiar essa chave e usar a sua conta. Publicar na web fica bloqueado até a chave sair. Guardar neste computador continua liberado.",
       chamadaTitulo: "Este jogo chama uma IA paga enquanto as pessoas jogam",
       chamadaTexto:
         "Isso pode gerar conta de IA enquanto as pessoas jogam. O app não estima valores em dinheiro.",
@@ -414,14 +420,14 @@ export const TEXTOS: Record<Lingua, Textos> = {
       estadoErro: "Não deu para testar",
       nomes: {
         vitoria: "vitória",
-        derrota: "derrota (perdeu)",
+        derrota: "derrota",
         sem_fim: "sem fim",
         sem_jogador: "sem jogador",
         travado: "travado",
       },
-      vazioTitulo: "Ainda não teve teste",
+      vazioTitulo: "Nenhum teste ainda",
       vazioTexto:
-        "Peça à IA para «provar o jogo», ou toque em Provar. O teste joga sozinho por 6 s, sem desenhar, e mostra aqui se deu para chegar à meta.",
+        "Peça à IA para «provar o jogo», ou toque em Provar o jogo. O teste joga sozinho por 6 s, sem desenhar, e mostra aqui se deu para chegar à meta.",
       rodandoTexto: "O motor joga sozinho até a meta, uma derrota ou o fim dos {s} s.",
       rodandoTextoIa: "A IA chamou play_test. O motor joga sozinho até a meta, uma derrota ou o fim dos {s} s.",
       resVitoria: "O personagem chegou à meta",
@@ -432,6 +438,7 @@ export const TEXTOS: Record<Lingua, Textos> = {
       resTravado: "O personagem ficou parado e quase não andou",
       resSemJogador: "O jogo não tem personagem para testar",
       corpo: "Em {t} s de teste, ele andou, {pulo} e {fim}. Tocou: {tocou}.",
+      corpoTravado: "Em {t} s de teste, ele {pulo} e {fim}.",
       puloZero: "não pulou",
       puloUm: "pulou 1 vez",
       pulo: "pulou {n} vezes",
@@ -488,7 +495,7 @@ export const TEXTOS: Record<Lingua, Textos> = {
       liveErro: "Não deu para testar. {mensagem}",
       liveCopiaPassou: "O conserto passou na cópia, em {t} segundos. O jogo ainda não mudou.",
       liveCopiaFalhou: "O conserto ainda falhou na cópia, em {t} segundos. O jogo não mudou.",
-      liveVazio: "Ainda não teve teste.",
+      liveVazio: "Nenhum teste ainda.",
       copiaNota: "Isso foi numa cópia. O jogo ainda não mudou.",
       causaRotulo: "Provável causa",
       caminho: "Caminho do teste",
@@ -509,6 +516,8 @@ export const TEXTOS: Record<Lingua, Textos> = {
       so3d: "No 3D, o caminho fica de fora neste passe. O resultado está neste cartão.",
       camadas: "Camadas",
     },
+    estudio: ESTUDIO.pt,
+    paginas: PAGINAS.pt,
   },
   en: {
     selo: "In progress · waitlist",
@@ -580,7 +589,7 @@ export const TEXTOS: Record<Lingua, Textos> = {
     preReq: "The engine has to be running on your computer.",
     escolha: "Pick an AI",
     notaHonesta:
-      "On the same computer, the local address serves clients such as Claude Desktop, Cursor, Claude Code, Codex and Grok CLI. ChatGPT in developer mode, Claude.ai and Grok on the web cannot see localhost. The remote address with OAuth is phase 5 and is not live.",
+      "On the same computer, the local address serves clients such as Claude Desktop, Cursor, Claude Code, Codex and Grok CLI. ChatGPT in developer mode, Claude.ai and Grok on the web cannot see localhost. The remote address with OAuth is not live yet.",
     passosIa: ["Run the engine on your PC.", "Copy the local MCP address.", "In the AI app, add that MCP server."],
     sons: {
       aba: "Sounds",
@@ -594,6 +603,7 @@ export const TEXTOS: Record<Lingua, Textos> = {
       sem: "No sound",
       escolhido: "Chosen",
       atual: "Current sound",
+      atualGenerico: "generic",
       vazio: "No installed sound with a green or yellow license.",
       erro: "The installed sounds could not be read.",
       ausente: "This sound file is not on disk.",
@@ -713,6 +723,7 @@ export const TEXTOS: Record<Lingua, Textos> = {
       fichaSemTitulo: "Untitled game",
       fichaParteIa: "{n} of {total} generated by AI",
       fichaPartePack: "{n} from packs",
+      fichaPartePackUm: "{n} from a pack",
       fichaParteVoce: "{n} made by you",
       fichaParteVoceUm: "{n} made by you",
       soVoce: {
@@ -776,9 +787,9 @@ export const TEXTOS: Record<Lingua, Textos> = {
       chamadaVarios: "{n} places",
       chaveTitulo: "An AI key was left in the code",
       chaveTexto:
-        "Whoever receives the game can copy that key and use your account. Publishing stays blocked until the key is gone.",
+        "Whoever receives the game can copy that key and use your account. Publishing to the web stays blocked until the key is gone. Saving on this computer still works.",
       chamadaTitulo: "This game calls a paid AI while people play",
-      chamadaTexto: "This can create an AI charge while people play. The app does not estimate amounts of money.",
+      chamadaTexto: "This can run up AI charges while people play. The app does not estimate amounts of money.",
       limpoTitulo: "Nothing found",
       limpoTexto: "No AI key in the code and no paid AI call during play.",
       chaveLimpo: "No AI key in the code.",
@@ -788,9 +799,9 @@ export const TEXTOS: Record<Lingua, Textos> = {
       mostrar: "Show in code",
       statusBloqueiaUm: "Publishing blocked: 1 AI key in the code.",
       statusBloqueia: "Publishing blocked: {n} AI keys in the code.",
-      statusAvisoUm: "1 paid AI call during play. This can create an AI charge while people play.",
-      statusAviso: "{n} paid AI calls during play. This can create an AI charge while people play.",
-      statusLimpo: "Check is clear. No AI key in the code and no paid AI call.",
+      statusAvisoUm: "1 paid AI call during play. This can run up AI charges while people play.",
+      statusAviso: "{n} paid AI calls during play. This can run up AI charges while people play.",
+      statusLimpo: "All clear. No AI key in the code and no paid AI call.",
     },
     play: {
       idioma: "Language",
@@ -808,7 +819,7 @@ export const TEXTOS: Record<Lingua, Textos> = {
       },
       vazioTitulo: "No test yet",
       vazioTexto:
-        "Ask the AI to \"test the game\", or tap Test. The test plays by itself for 6 s, without drawing, and shows here whether it reached the goal.",
+        "Ask the AI to “test the game”, or tap Test the game. The test plays by itself for 6 s, without drawing, and shows here whether it reached the goal.",
       rodandoTexto: "The engine plays by itself until the goal, a loss, or the end of {s} s.",
       rodandoTextoIa: "The AI called play_test. The engine plays by itself until the goal, a loss, or the end of {s} s.",
       resVitoria: "The character reached the goal",
@@ -819,13 +830,14 @@ export const TEXTOS: Record<Lingua, Textos> = {
       resTravado: "The character got stuck and barely moved",
       resSemJogador: "The game has no player character to test",
       corpo: "After {t} s of testing, it moved, {pulo} and {fim}. Touched: {tocou}.",
+      corpoTravado: "In {t} s of testing, it {pulo} and {fim}.",
       puloZero: "did not jump",
-      puloUm: "jumped 1 time",
+      puloUm: "jumped once",
       pulo: "jumped {n} times",
       fimCaiu: "fell",
       fimMeta: "reached the goal",
       fimPego: "got caught",
-      fimParado: "barely left the spot",
+      fimParado: "barely moved",
       fimTempo: "time ran out",
       fimDerrota: "the run ended",
       fatosResultado: "Result",
@@ -869,8 +881,8 @@ export const TEXTOS: Record<Lingua, Textos> = {
       desfazerConserto: "Undo fix",
       liveFalhou: "Test failed: {titulo}, at {t} seconds.",
       livePassou: "Test passed: the character reached the goal in {t} seconds.",
-      liveProposta: "The AI proposed {n} changes. Review and test the fix, or decline. Nothing was written.",
-      livePropostaUm: "The AI proposed 1 change. Review and test the fix, or decline. Nothing was written.",
+      liveProposta: "The AI proposed {n} changes. Review and test the fix, or decline. Nothing was saved.",
+      livePropostaUm: "The AI proposed 1 change. Review and test the fix, or decline. Nothing was saved.",
       liveRodando: "Running the test.",
       liveErro: "Couldn't run the test. {mensagem}",
       liveCopiaPassou: "The fix passed on a copy, in {t} seconds. The game has not changed.",
@@ -896,6 +908,8 @@ export const TEXTOS: Record<Lingua, Textos> = {
       so3d: "In 3D, the path is left out of this pass. The result is in this card.",
       camadas: "Layers",
     },
+    estudio: ESTUDIO.en,
+    paginas: PAGINAS.en,
   },
 };
 

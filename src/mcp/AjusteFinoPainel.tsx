@@ -27,9 +27,8 @@ import {
   type SessaoAjuste,
 } from "./ajustes";
 import type { Jogo } from "./document";
+import { useLinguaUi } from "./lingua-ui";
 import { TEXTOS, type Lingua } from "../web/textos";
-
-const CHAVE = "neuralgames.packs.lingua";
 
 function copiaDe(lingua: Lingua) {
   return TEXTOS[lingua].ajuste;
@@ -54,7 +53,7 @@ export function AjusteFino({
   onArco: (arco: ArcoPrevia | null) => void;
   children: ReactNode;
 }) {
-  const [lingua, setLingua] = useState<Lingua>("pt");
+  const [lingua, escolherLingua] = useLinguaUi();
   const [foco, setFoco] = useState(false);
   const foto = useRef<SessaoAjuste["vivo"] | null>(null);
   const onArcoRef = useRef(onArco);
@@ -62,15 +61,6 @@ export function AjusteFino({
   const t = copiaDe(lingua);
   const celula = jogo.mapa.celula || 32;
   const resumo = textoFaixa(sessao, t);
-
-  useEffect(() => {
-    try {
-      const guardada = localStorage.getItem(CHAVE);
-      if (guardada === "en" || guardada === "pt") setLingua(guardada);
-    } catch {
-      /* segue em português */
-    }
-  }, []);
 
   useEffect(() => {
     if (!foco || !mostrarArco) {
@@ -87,15 +77,6 @@ export function AjusteFino({
   }, [foco, mostrarArco, lingua, jogo, sessao.vivo]);
 
   useEffect(() => () => onArcoRef.current(null), []);
-
-  function escolherLingua(proxima: Lingua) {
-    setLingua(proxima);
-    try {
-      localStorage.setItem(CHAVE, proxima);
-    } catch {
-      /* navegador sem armazenamento */
-    }
-  }
 
   function lembrar() {
     onSessao((atual) => {

@@ -42,7 +42,9 @@ import { OrigemPainel } from "./OrigemPainel";
 import { ConferenciaPainel } from "./ConferenciaPainel";
 import { linguaDoArquivo } from "./conferencia";
 import { SonsPainel } from "./SonsPainel";
-import { TEXTOS, type Lingua as LinguaUi } from "../web/textos";
+import { mensagemDaResposta } from "./fim";
+import { useLinguaUi } from "./lingua-ui";
+import { TEXTOS } from "../web/textos";
 import { aplicarRegistros, dataLocal, registrarImportado } from "./origem";
 import { comEscolha } from "./sons";
 import { definirEscolhasSom } from "./som";
@@ -59,7 +61,7 @@ const INTRO: LogLine = {
   id: "intro",
   ok: true,
   title: "neuralGAmes",
-  body: "Mesa da engine. A IA grava o documento, o código e chama motor.provar. A prévia só mostra o documento.",
+  body: TEXTOS.pt.estudio.introMesa,
 };
 
 function pretty(value: unknown): string {
@@ -93,9 +95,8 @@ export function Console() {
   const web = !enderecoLocal();
   const [tab, setTab] = useState<Tab>("ver");
   const [lingua, setLingua] = useState<Lingua>("javascript");
-  const [terminal, setTerminal] = useState(
-    "Terminal da engine. A IA escreve aqui. A prévia não é o produto.",
-  );
+  const [terminal, setTerminal] = useState(TEXTOS.pt.estudio.terminal);
+  const terminalPadrao = useRef(true);
   const [jogo, setJogo] = useState<Jogo>(MARE);
   const [sessao, setSessao] = useState(() => abrirSessao(MARE));
   const [arco, setArco] = useState<ArcoPrevia | null>(null);
@@ -106,7 +107,8 @@ export function Console() {
   const [log, setLog] = useState<LogLine[]>([INTRO]);
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
-  const [pedido, setPedido] = useState("Uma fase curta, com chão, meta e uma fala.");
+  const [pedido, setPedido] = useState(TEXTOS.pt.estudio.pedidoInicial);
+  const pedidoTocado = useRef(false);
   const [equipe, setEquipe] = useState<string[]>(EQUIPE.map((agente) => agente.id));
   const [relatos, setRelatos] = useState<
     Array<{ id: string; nome: string; ok: boolean; texto: string }>
@@ -118,7 +120,18 @@ export function Console() {
   const [play, setPlay] = useState<EstadoPlay>(estadoInicial);
   const [camadas, setCamadas] = useState<CamadasPlay>({ caminho: true, falha: true, colisoes: false });
   const [quadroTeste, setQuadroTeste] = useState(0);
-  const [linguaPlay, setLinguaPlay] = useState<LinguaUi>("pt");
+  const [linguaUi, escolherLingua] = useLinguaUi();
+  const frases = TEXTOS[linguaUi].estudio;
+  const frasesRef = useRef(frases);
+  frasesRef.current = frases;
+  const linguaRef = useRef(linguaUi);
+  linguaRef.current = linguaUi;
+
+  useEffect(() => {
+    setLog((atual) => atual.map((linha) => (linha.id === "intro" ? { ...linha, body: frases.introMesa } : linha)));
+    if (terminalPadrao.current) setTerminal(frases.terminal);
+    if (!pedidoTocado.current) setPedido(frases.pedidoInicial);
+  }, [frases]);
 
   useEffect(() => {
     try {
@@ -180,9 +193,9 @@ export function Console() {
 
   const issues = validateJogo(jogo);
   const sentido = aplicar(jogo, sessao.vivo);
-  const copiaPlay = TEXTOS[linguaPlay].play;
+  const copiaPlay = TEXTOS[linguaUi].play;
   const mostrada = play.fase === "copia" && play.copia ? play.copia : play.prova;
-  const vistaPlay = vistaPainel(play, copiaPlay, linguaPlay, jogo);
+  const vistaPlay = vistaPainel(play, copiaPlay, linguaUi, jogo);
   const testePalco: Sobreposicao | null =
     vista === "2d" && mostrada
       ? {
@@ -190,7 +203,7 @@ export function Console() {
           quadro: quadroTeste,
           falha: mostrada.falha,
           meta: mostrada.meta,
-          rotuloFalha: textoMarcador(mostrada, jogo, copiaPlay, linguaPlay),
+          rotuloFalha: textoMarcador(mostrada, jogo, copiaPlay, linguaUi),
           caminho: camadas.caminho,
           onde: camadas.falha,
           colisoes: camadas.colisoes,
@@ -268,7 +281,8 @@ export function Console() {
 
   async function rodarCodigo() {
     if (web) {
-      setTerminal("execução de código desligada");
+      terminalPadrao.current = false;
+      setTerminal(frasesRef.current.codigoDesligado);
       return;
     }
     setBusy(true);
@@ -279,9 +293,11 @@ export function Console() {
         body: JSON.stringify({ linguagem: lingua, fonte: jogo.codigo?.[lingua] ?? "" }),
       });
       const data = (await response.json()) as { text?: string };
-      setTerminal(data.text || "sem saída");
+      terminalPadrao.current = false;
+      setTerminal(data.text || frasesRef.current.semSaida);
     } catch {
-      setTerminal("O terminal não respondeu.");
+      terminalPadrao.current = false;
+      setTerminal(frasesRef.current.terminalMudo);
     } finally {
       setBusy(false);
     }
@@ -336,7 +352,7 @@ export function Console() {
       });
       const payload = (await response.json()) as RpcResponse & { erro?: string };
       if (!response.ok || payload.error) {
-        const mensagem = payload.error?.message ?? payload.erro ?? `HTTP ${response.status}`;
+        const mensagem = mensagemDaResposta(response.status, payload, frasesRef.current);
         pushLog(false, method, mensagem);
         if (testando) anotarProva(null, mensagem, false);
         return;
@@ -352,7 +368,7 @@ export function Console() {
     } catch {
       const local = handleRpc(envelope);
       const one = Array.isArray(local) ? local[0] : local;
-      const mensagem = one.error?.message ?? "Sem resposta do protocolo. Tente de novo.";
+      const mensagem = one.error?.message ?? frasesRef.current.semResposta;
       pushLog(false, method, mensagem);
       if (testando) anotarProva(null, mensagem, false);
     } finally {
@@ -365,12 +381,12 @@ export function Console() {
     try {
       args = JSON.parse(argsText) as unknown;
     } catch {
-      pushLog(false, tool, "arguments não é JSON.");
+      pushLog(false, tool, frasesRef.current.jsonInvalido);
       setTab("ia");
       return;
     }
     if (!args || typeof args !== "object" || Array.isArray(args)) {
-      pushLog(false, tool, "arguments precisa ser um objeto.");
+      pushLog(false, tool, frasesRef.current.argsObjeto);
       return;
     }
     await post("tools/call", { name: tool, arguments: args, jogo });
@@ -378,13 +394,11 @@ export function Console() {
 
   async function rodarEquipe() {
     if (web) {
-      setNote(
-        "Neste endereço a equipe não chama um servidor de IA. Conecte as IAs no seu computador.",
-      );
+      setNote(frasesRef.current.notaEquipeWeb);
       return;
     }
     if (!pedido.trim() || !equipe.length) {
-      setNote("Escreva o pedido e deixe ao menos um agente ligado.");
+      setNote(frasesRef.current.pedidoVazio);
       return;
     }
     setBusy(true);
@@ -393,7 +407,7 @@ export function Console() {
         id: agente.id,
         nome: agente.nome,
         ok: true,
-        texto: "trabalhando",
+        texto: frasesRef.current.trabalhando,
       })),
     );
     try {
@@ -412,9 +426,9 @@ export function Console() {
       const next = sanitizeJogo(data.jogo);
       if (next) remember(next);
       setRelatos(data.agentes ?? []);
-      setNote(data.texto || data.erro || "A equipe não respondeu.");
+      setNote(data.texto || data.erro || frasesRef.current.equipeCalada);
     } catch {
-      setNote("Não foi possível falar com o Grok.");
+      setNote(frasesRef.current.equipeFalhou);
       setRelatos([]);
     } finally {
       setBusy(false);
@@ -430,14 +444,14 @@ export function Console() {
     }
     pushLog(
       motor.achados.every((item) => item.ok),
-      "checkup",
+      frasesRef.current.revisao,
       motor.texto,
     );
     void post("tools/call", { name: "motor.melhorar", arguments: {}, jogo });
   }
 
   function abrirSalvo(id: string, nome: string, quando: string) {
-    const texto = textoConfirmacao(nome, quando);
+    const texto = textoConfirmacao(nome, quando, linguaRef.current);
     guardarAviso({ id, texto });
     setNote(texto);
     window.location.assign(`/jogar/${id}`);
@@ -449,7 +463,7 @@ export function Console() {
         const salvo = guardarJogo(jogo.titulo || "jogo", jogo);
         abrirSalvo(salvo.id, salvo.nome, salvo.atualizado || new Date().toISOString());
       } catch {
-        setNote("Não foi possível guardar neste navegador.");
+        setNote(frasesRef.current.guardarNavegador);
       }
       return;
     }
@@ -462,12 +476,12 @@ export function Console() {
       });
       const data = (await resposta.json()) as { id?: string; nome?: string; erro?: string; atualizado?: string };
       if (!resposta.ok || !data.id) {
-        setNote(data.erro || "Não salvou o projeto.");
+        setNote(data.erro || frasesRef.current.guardarJogo);
         return;
       }
       abrirSalvo(data.id, data.nome || jogo.titulo || "jogo", data.atualizado || new Date().toISOString());
     } catch {
-      setNote("Não foi possível publicar.");
+      setNote(frasesRef.current.guardarRede);
     } finally {
       setBusy(false);
     }
@@ -477,9 +491,9 @@ export function Console() {
     const text = pretty(jogo);
     try {
       await navigator.clipboard.writeText(text);
-      setNote("Documento copiado.");
+      setNote(frasesRef.current.copiado);
     } catch {
-      setNote("Não foi possível copiar.");
+      setNote(frasesRef.current.copiarFalhou);
     }
   }
 
@@ -493,28 +507,28 @@ export function Console() {
             <em>Engine</em>
           </div>
         </a>
-        <p className="mcp-lead">Engine de jogos e IA.</p>
+        <p className="mcp-lead">{frases.lead}</p>
         <div className="mcp-pages">
           <button
             type="button"
             className={tab === "ia" ? "is-on" : ""}
             onClick={() => setTab("ia")}
           >
-            Mesa
+            {frases.abas.mesa}
           </button>
           <button
             type="button"
             className={tab === "codigo" ? "is-on" : ""}
             onClick={() => setTab("codigo")}
           >
-            Código
+            {frases.abas.codigo}
           </button>
           <button
             type="button"
             className={tab === "ver" ? "is-on" : ""}
             onClick={() => setTab("ver")}
           >
-            Prévia
+            {frases.abas.previa}
           </button>
           <button
             type="button"
@@ -522,7 +536,7 @@ export function Console() {
             aria-pressed={tab === "packs"}
             onClick={() => setTab("packs")}
           >
-            Packs
+            {frases.abas.packs}
           </button>
           <button
             type="button"
@@ -530,7 +544,7 @@ export function Console() {
             aria-pressed={tab === "origem"}
             onClick={() => setTab("origem")}
           >
-            Origem
+            {frases.abas.origem}
           </button>
           <button
             type="button"
@@ -538,7 +552,7 @@ export function Console() {
             aria-pressed={tab === "conferencia"}
             onClick={() => setTab("conferencia")}
           >
-            {TEXTOS.pt.conferencia.aba}
+            {TEXTOS[linguaUi].conferencia.aba}
           </button>
           <button
             type="button"
@@ -546,24 +560,32 @@ export function Console() {
             aria-pressed={tab === "sons"}
             onClick={() => setTab("sons")}
           >
-            Sons
+            {frases.abas.sons}
           </button>
         </div>
         <div className="mcp-top-actions">
-          <button type="button" aria-label="Desfazer" onClick={undo} disabled={!past.length}>
+          <div role="group" aria-label={frases.idioma}>
+            <button type="button" aria-pressed={linguaUi === "pt"} onClick={() => escolherLingua("pt")}>
+              Português
+            </button>
+            <button type="button" aria-pressed={linguaUi === "en"} onClick={() => escolherLingua("en")}>
+              English
+            </button>
+          </div>
+          <button type="button" aria-label={frases.desfazer} onClick={undo} disabled={!past.length}>
             <Undo2 />
           </button>
           <button type="button" onClick={melhorarAgora} disabled={busy}>
-            Melhorar
+            {frases.melhorar}
           </button>
           <button type="button" onClick={() => void publicar()} disabled={busy}>
-            Guardar
+            {frases.guardar}
           </button>
-          <a href="/biblioteca">Biblioteca</a>
-          <a href="/protocolo">Protocolo</a>
+          <a href="/biblioteca">{frases.biblioteca}</a>
+          <a href="/protocolo">{frases.protocolo}</a>
           <button type="button" onClick={() => void post("initialize", {})} disabled={busy}>
             <Server />
-            initialize
+            {frases.iniciar}
           </button>
         </div>
       </header>
@@ -573,7 +595,7 @@ export function Console() {
         </p>
       ) : null}
       <div className="mcp-split">
-        <section className={tab === "ver" ? "mcp-ver is-on" : "mcp-ver"} aria-label="Ver">
+        <section className={tab === "ver" ? "mcp-ver is-on" : "mcp-ver"} aria-label={frases.verAria}>
           <AjusteFino
             jogo={jogo}
             sessao={sessao}
@@ -584,7 +606,7 @@ export function Console() {
             onArco={setArco}
           >
             <p className="mcp-side">
-              Prévia · {jogo.titulo || jogo.dimensao} · {vista === "3d" ? "3D" : "2D"}
+              {frases.previaDe.replace("{titulo}", jogo.titulo || jogo.dimensao).replace("{vista}", vista === "3d" ? "3D" : "2D")}
             </p>
           <button
             type="button"
@@ -606,21 +628,21 @@ export function Console() {
               className={jogo.genero === "plataforma" ? "is-on" : ""}
               onClick={() => remember({ ...jogo, genero: "plataforma", dimensao: "2d" })}
             >
-              De lado
+              {frases.lado}
             </button>
             <button
               type="button"
               className={jogo.genero === "topdown" ? "is-on" : ""}
               onClick={() => remember({ ...jogo, genero: "topdown", dimensao: "2d" })}
             >
-              8 direções
+              {frases.direcoes}
             </button>
             <button
               type="button"
               className={jogo.genero === "direcao" ? "is-on" : ""}
               onClick={() => remember({ ...jogo, genero: "direcao", dimensao: "2d" })}
             >
-              Volante
+              {frases.volante}
             </button>
           </div>
           <button
@@ -629,7 +651,7 @@ export function Console() {
             aria-pressed={vista === "3d"}
             onClick={() => setVista(vista === "3d" ? "2d" : "3d")}
           >
-            {vista === "3d" ? "Ver em 2D" : "Ver em 3D"}
+            {vista === "3d" ? frases.ver2d : frases.ver3d}
           </button>
             <div className="mcp-palco-caixa">
               {vista === "3d" ? (
@@ -651,13 +673,13 @@ export function Console() {
                 onGuardar={guardarConserto}
                 onSalvar={salvarProjeto}
                 onDesfazer={undo}
-                onLingua={setLinguaPlay}
+                onLingua={escolherLingua}
               />
             </div>
           </AjusteFino>
         </section>
-        <section className={tab === "codigo" ? "mcp-code is-on" : "mcp-code"} aria-label="Código">
-          <h2>Código</h2>
+        <section className={tab === "codigo" ? "mcp-code is-on" : "mcp-code"} aria-label={frases.codigoAba}>
+          <h2>{frases.codigoTitulo}</h2>
           <div className="mcp-pages">
             {(
               [
@@ -684,7 +706,7 @@ export function Console() {
               setJogo({ ...jogo, codigo: { ...jogo.codigo, [lingua]: event.target.value } })
             }
             spellCheck={false}
-            aria-label="Código"
+            aria-label={frases.codigoAria}
             suppressHydrationWarning
           />
           <div className="mcp-row">
@@ -694,43 +716,43 @@ export function Console() {
               onClick={() => void rodarCodigo()}
               disabled={busy}
             >
-              Rodar código
+              {frases.rodarCodigo}
             </button>
             <button
               type="button"
               className={jogo.cena === lingua ? "is-on" : ""}
               onClick={() => remember({ ...jogo, cena: lingua })}
             >
-              {jogo.cena === lingua ? "Esta entra na cena" : "Usar na cena"}
+              {jogo.cena === lingua ? frases.entraCena : frases.usarCena}
             </button>
           </div>
           <pre className="mcp-terminal">{terminal}</pre>
           <p className="mcp-note">
-            JavaScript, Python ou C++ com tick movem a cena. Guardar coloca o jogo na biblioteca e
-            abre no motor.
-            {web
-              ? " Neste endereço o terminal do servidor fica desligado. A prévia segue no navegador."
-              : ""}
+            {frases.notaCodigo}
+            {web ? frases.notaCodigoWeb : ""}
           </p>
         </section>
-        <section className={tab === "ia" ? "mcp-ia is-on" : "mcp-ia"} aria-label="IA">
-          <h2>Mesa da IA</h2>
+        <section className={tab === "ia" ? "mcp-ia is-on" : "mcp-ia"} aria-label={frases.mesaAria}>
+          <h2>{frases.mesaTitulo}</h2>
           <ul className="mcp-contract">
-            <li>documento — a ficha que a IA grava</li>
-            <li>código — javascript ou python com tick entram na cena</li>
-            <li>mapa — sala em ladrilho = # ^ * . J I M E</li>
-            <li>peca.mudar — um campo e a leitura volta</li>
-            <li>rig — ossos no modelo 3D e clipes por estado</li>
-            <li>motor.melhorar — checkup e ajuste do pulo, da animação e da patrulha</li>
+            <li>{frases.contratoDocumento}</li>
+            <li>{frases.contratoCodigo}</li>
+            <li>{frases.contratoMapa}</li>
+            <li>{frases.contratoPeca}</li>
+            <li>{frases.contratoRig}</li>
+            <li>{frases.contratoMelhorar}</li>
           </ul>
           <div className="mcp-agentes">
             <label>
-              Pedido para o Grok
+              {frases.pedido}
               <textarea
                 value={pedido}
-                onChange={(event) => setPedido(event.target.value)}
+                onChange={(event) => {
+                  pedidoTocado.current = true;
+                  setPedido(event.target.value);
+                }}
                 maxLength={800}
-                aria-label="Pedido para a equipe"
+                aria-label={frases.pedido}
                 suppressHydrationWarning
               />
             </label>
@@ -754,8 +776,8 @@ export function Console() {
             </div>
             {web ? (
               <p className="mcp-note">
-                Neste endereço a equipe não chama um servidor de IA.{" "}
-                <a href="/conectar">Conecte ChatGPT, Claude ou Grok</a> no seu computador.
+                {frases.notaEquipeWeb}{" "}
+                <a href={linguaUi === "en" ? "/en/connect" : "/conectar"}>{frases.conectar}</a>.
               </p>
             ) : (
               <button
@@ -764,11 +786,11 @@ export function Console() {
                 onClick={() => void rodarEquipe()}
                 disabled={busy}
               >
-                Rodar agentes
+                {frases.rodarAgentes}
               </button>
             )}
             <p className="mcp-note">
-              Cada agente tem o motor inteiro. A função só diz por onde começa.
+              {frases.cadaAgente}
             </p>
             {relatos.length > 0 && (
               <ul className="mcp-log">
@@ -781,13 +803,16 @@ export function Console() {
               </ul>
             )}
           </div>
-          <p className="mcp-leitura">{leitura(jogo)}</p>
+          <details className="mcp-leitura">
+            <summary>{frases.detalhe}</summary>
+            <p>{leitura(jogo)}</p>
+          </details>
           <label>
-            Ferramenta
+            {frases.ferramenta}
             <select
               value={tool}
               onChange={(event) => pickTool(event.target.value)}
-              aria-label="Ferramenta"
+              aria-label={frases.ferramenta}
             >
               {TOOLS.map((item) => (
                 <option key={item.name} value={item.name}>
@@ -797,12 +822,12 @@ export function Console() {
             </select>
           </label>
           <label>
-            arguments
+            {frases.argumentos}
             <textarea
               value={argsText}
               onChange={(event) => setArgsText(event.target.value)}
               spellCheck={false}
-              aria-label="Argumentos JSON"
+              aria-label={frases.argumentos}
               suppressHydrationWarning
             />
           </label>
@@ -814,7 +839,7 @@ export function Console() {
               disabled={busy}
             >
               <Send />
-              Enviar
+              {frases.enviar}
             </button>
             <button
               type="button"
@@ -823,7 +848,7 @@ export function Console() {
               }
               disabled={busy}
             >
-              Provar
+              {frases.provar}
             </button>
           </div>
           <div className="mcp-chips">
@@ -837,7 +862,7 @@ export function Console() {
                   setTab("ia");
                 }}
               >
-                Lote {example.label}
+                {frases.lote.replace("{label}", example.label)}
               </button>
             ))}
           </div>
@@ -853,7 +878,7 @@ export function Console() {
             <ul className="mcp-rules">
               {issues.map((issue) => (
                 <li key={issue.texto} className={issue.nivel === "erro" ? "is-bad" : ""}>
-                  <b>{issue.nivel}</b>
+                  <b>{issue.nivel === "erro" ? frases.seloErro : frases.seloAviso}</b>
                   <span>{issue.texto}</span>
                 </li>
               ))}
@@ -862,7 +887,7 @@ export function Console() {
           <div className="mcp-row">
             <button type="button" onClick={() => void copyDoc()}>
               <Copy />
-              Copiar
+              {frases.copiar}
             </button>
             <button
               type="button"
@@ -870,11 +895,11 @@ export function Console() {
               disabled={busy}
             >
               <Trash2 />
-              Limpar
+              {frases.limpar}
             </button>
           </div>
         </section>
-        <section className={tab === "packs" ? "mcp-packs is-on" : "mcp-packs"} aria-label="Packs">
+        <section className={tab === "packs" ? "mcp-packs is-on" : "mcp-packs"} aria-label={frases.abas.packs}>
           <PacksPainel
             onOrigens={(registros) => {
               const proximo = aplicarRegistros(jogo, registros, "pack");
@@ -882,7 +907,7 @@ export function Console() {
             }}
           />
         </section>
-        <section className={tab === "origem" ? "mcp-origem is-on" : "mcp-origem"} aria-label="Origem">
+        <section className={tab === "origem" ? "mcp-origem is-on" : "mcp-origem"} aria-label={frases.abas.origem}>
           <OrigemPainel
             jogo={jogo}
             onImportar={(arquivos) => remember(registrarImportado(jogo, arquivos, dataLocal()))}
@@ -890,7 +915,7 @@ export function Console() {
         </section>
         <section
           className={tab === "conferencia" ? "mcp-conferencia is-on" : "mcp-conferencia"}
-          aria-label={TEXTOS.pt.conferencia.aba}
+          aria-label={TEXTOS[linguaUi].conferencia.aba}
         >
           <ConferenciaPainel
             codigo={jogo.codigo}
@@ -902,28 +927,28 @@ export function Console() {
             }}
           />
         </section>
-        <section className={tab === "sons" ? "mcp-sons is-on" : "mcp-sons"} aria-label="Sons">
+        <section className={tab === "sons" ? "mcp-sons is-on" : "mcp-sons"} aria-label={frases.abas.sons}>
           <SonsPainel escolhas={jogo.som.eventos} onEscolha={escolherSom} />
         </section>
       </div>
 
-      <nav className="mcp-dock" aria-label="Lados">
+      <nav className="mcp-dock" aria-label={linguaUi === "en" ? "Sections" : "Seções"}>
         <button type="button" className={tab === "ia" ? "is-on" : ""} onClick={() => setTab("ia")}>
-          Mesa
+          {frases.abas.mesa}
         </button>
         <button
           type="button"
           className={tab === "codigo" ? "is-on" : ""}
           onClick={() => setTab("codigo")}
         >
-          Código
+          {frases.abas.codigo}
         </button>
         <button
           type="button"
           className={tab === "ver" ? "is-on" : ""}
           onClick={() => setTab("ver")}
         >
-          Prévia
+          {frases.abas.previa}
         </button>
         <button
           type="button"
@@ -931,7 +956,7 @@ export function Console() {
           aria-pressed={tab === "packs"}
           onClick={() => setTab("packs")}
         >
-          Packs
+          {frases.abas.packs}
         </button>
         <button
           type="button"
@@ -939,7 +964,7 @@ export function Console() {
           aria-pressed={tab === "origem"}
           onClick={() => setTab("origem")}
         >
-          Origem
+          {frases.abas.origem}
         </button>
         <button
           type="button"
@@ -947,7 +972,7 @@ export function Console() {
           aria-pressed={tab === "conferencia"}
           onClick={() => setTab("conferencia")}
         >
-          {TEXTOS.pt.conferencia.aba}
+          {TEXTOS[linguaUi].conferencia.aba}
         </button>
         <button
           type="button"
@@ -955,7 +980,7 @@ export function Console() {
           aria-pressed={tab === "sons"}
           onClick={() => setTab("sons")}
         >
-          Sons
+          {frases.abas.sons}
         </button>
       </nav>
     </div>

@@ -18,6 +18,9 @@ import { passoCena, type Impulso } from "./script";
 import { isSide, seguirFase, spawn, stepActors, faseInicial, type Actor } from "./sim";
 import { aplicarDoJogo, avancarRelogio, vidaAoMudar, type Sentir } from "./ajustes";
 import { aplicarItens } from "./itens";
+import { contextoDoPasso, contextoSemJogador, contextoTempo, textoFimFase, type ContextoFim } from "./fim";
+import { useLinguaUi } from "./lingua-ui";
+import { TEXTOS } from "../web/textos";
 import { desenho, solido } from "./mapa";
 import {
   atualizarFps,
@@ -196,6 +199,11 @@ function malha(actor: Actor, sessao: number): THREE.Object3D {
 }
 
 export function Stage3D({ jogo, jogar = false, sentir }: { jogo: Jogo; jogar?: boolean; sentir?: Sentir }) {
+  const [linguaUi] = useLinguaUi();
+  const frases = TEXTOS[linguaUi].estudio;
+  const frasesRef = useRef(frases);
+  frasesRef.current = frases;
+  const fimRef = useRef<ContextoFim | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fpsRef = useRef<HTMLSpanElement>(null);
   const stageUiRef = useRef<HTMLDivElement>(null);
@@ -395,12 +403,16 @@ export function Stage3D({ jogo, jogar = false, sentir }: { jogo: Jogo; jogar?: b
         if (seguido.fim === "win") {
           modeRef.current = "win";
           setMode("win");
-          setHint(passo.regra ? `${passo.regra} · ${current.vitoria || "Vitória."}` : current.vitoria || "Meta alcançada.");
+          const ctx = contextoDoPasso(current, passo, "vitoria");
+          fimRef.current = ctx;
+          setHint(textoFimFase(ctx, frasesRef.current));
         }
         if (seguido.fim === "lose") {
           modeRef.current = "lose";
           setMode("lose");
-          setHint(passo.regra ? `${passo.regra} · ${current.derrota || passo.entidade}` : current.derrota || "Derrota.");
+          const ctx = contextoDoPasso(current, passo, "derrota");
+          fimRef.current = ctx;
+          setHint(textoFimFase(ctx, frasesRef.current));
         }
         if (modeRef.current === "play") {
           const relogio = avancarRelogio(relogioRef.current, dt, sentido.tempoFase, tempoVisto.current);
@@ -409,7 +421,9 @@ export function Stage3D({ jogo, jogar = false, sentir }: { jogo: Jogo; jogar?: b
           if (relogio.acabou) {
             modeRef.current = "lose";
             setMode("lose");
-            setHint("O tempo da fase acabou.");
+            const ctx = contextoTempo();
+            fimRef.current = ctx;
+            setHint(textoFimFase(ctx, frasesRef.current));
             if (current.som?.ativo !== false) tocarSom("derrota");
           }
         }
@@ -665,7 +679,9 @@ export function Stage3D({ jogo, jogar = false, sentir }: { jogo: Jogo; jogar?: b
     }
     keys.clear();
     if (next && !jogo.entidades.some((entidade) => entidade.papel === "jogador")) {
-      setHint("O projeto não tem um jogador.");
+      const ctx = contextoSemJogador();
+      fimRef.current = ctx;
+      setHint(textoFimFase(ctx, frasesRef.current));
       modeRef.current = "edit";
       setMode("edit");
       return;
@@ -673,8 +689,16 @@ export function Stage3D({ jogo, jogar = false, sentir }: { jogo: Jogo; jogar?: b
     modeRef.current = next ? "play" : "edit";
     if (!next) pararMusica();
     setMode(next ? "play" : "edit");
+    fimRef.current = null;
     setHint("");
   }
+
+  useEffect(() => {
+    if (!fimRef.current) return;
+    if (mode === "win" || mode === "lose" || fimRef.current.tipo === "semJogador") {
+      setHint(textoFimFase(fimRef.current, frases));
+    }
+  }, [frases, mode]);
 
   const running = mode === "play";
   useLayoutEffect(() => {
@@ -710,7 +734,7 @@ export function Stage3D({ jogo, jogar = false, sentir }: { jogo: Jogo; jogar?: b
         }}
       />
       <div className="mcp-stage-ui" ref={stageUiRef}>
-        <p className="mcp-hud">{jogo.titulo || "Sem projeto"} · 3D</p>
+        <p className="mcp-hud">{jogo.titulo || frases.semProjeto} · 3D</p>
         <div className="mcp-stage-acoes">
         {jogar ? (
           <>
@@ -728,29 +752,30 @@ export function Stage3D({ jogo, jogar = false, sentir }: { jogo: Jogo; jogar?: b
                 }
               }}
             >
-              {mode === "play" ? "Pausa" : mode === "pause" ? "Continuar" : "De novo"}
+              {mode === "play" ? frases.pausa : mode === "pause" ? frases.continuar : frases.deNovo}
             </button>
             {mode === "play" || mode === "pause" ? (
               <button type="button" onClick={() => run(true)}>
-                De novo
+                {frases.deNovo}
               </button>
             ) : null}
           </>
         ) : (
           <button type="button" className={running ? "" : "is-primary"} onClick={() => run(mode !== "play")}>
             {running ? <Square /> : <Play />}
-            {running ? "Parar" : "Rodar"}
+            {running ? frases.parar : frases.rodar}
           </button>
         )}
         </div>
       </div>
-      <p className="mcp-hud mcp-hud-foot">{mode === "win" || mode === "lose" ? hint : mode === "pause" ? "Pausado" : running ? (side ? "Manete à esquerda · Pular à direita" : "Manete à esquerda para andar") : "Prévia 3D"}</p>
+      <p className="mcp-hud mcp-hud-foot">{mode === "win" || mode === "lose" ? hint : mode === "pause" ? frases.pausado : running ? (side ? frases.ajudaLado : frases.ajuda3dAndar) : frases.previa3d}</p>
       {running && <Stick />}
     </div>
   );
 }
 
 function Stick() {
+  const [lingua] = useLinguaUi();
   const ref = useRef<HTMLDivElement>(null);
   const [knob, setKnob] = useState({ x: 0, y: 0 });
   function mover(event: PointerEvent<HTMLDivElement>) {
@@ -776,7 +801,7 @@ function Stick() {
     <div
       ref={ref}
       className="mcp-stick"
-      aria-label="Mover"
+      aria-label={TEXTOS[lingua].estudio.mover}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
         mover(event);

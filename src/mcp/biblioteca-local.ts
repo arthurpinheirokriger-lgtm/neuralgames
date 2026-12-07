@@ -101,10 +101,10 @@ export function escolherIdGuardado(
   return id;
 }
 
-export function rotuloData(quando: string): string {
+export function rotuloData(quando: string, lingua: "pt" | "en" = "pt"): string {
   const data = new Date(quando);
   if (Number.isNaN(data.getTime())) return "";
-  return new Intl.DateTimeFormat("pt-BR", {
+  return new Intl.DateTimeFormat(lingua === "en" ? "en" : "pt-BR", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -113,9 +113,10 @@ export function rotuloData(quando: string): string {
   }).format(data);
 }
 
-export function textoConfirmacao(nome: string, quando: string): string {
-  const titulo = nome.trim().slice(0, 80) || "Jogo";
-  const data = rotuloData(quando);
+export function textoConfirmacao(nome: string, quando: string, lingua: "pt" | "en" = "pt"): string {
+  const titulo = nome.trim().slice(0, 80) || (lingua === "en" ? "Game" : "Jogo");
+  const data = rotuloData(quando, lingua);
+  if (lingua === "en") return data ? `${titulo} saved to the library on ${data}.` : `${titulo} saved to the library.`;
   return data ? `${titulo} guardado na biblioteca em ${data}.` : `${titulo} guardado na biblioteca.`;
 }
 

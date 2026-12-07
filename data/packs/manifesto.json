@@ -11,7 +11,8 @@
       "url": "",
       "tamanho": null,
       "sha256": "",
-      "nota": "Exemplo de esquema. O mantenedor preenche url (link público de download), tamanho em bytes e sha256. Este pack não instala."
+      "nota": "Pack de exemplo. Não instala.",
+      "nota_en": "Example pack. It does not install."
     }
   ]
 }
