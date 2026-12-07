@@ -543,6 +543,43 @@ describe("correções das ferramentas", () => {
     assert.equal(lote.jogo.entidades.some((item) => item.id === "bandeira"), true);
   });
 
+  it("lote sobre o jogo aberto atualiza o id que já existe e segue", () => {
+    const exemplo = EXAMPLES.find((item) => item.id === "plataforma");
+    assert.ok(exemplo);
+    const primeiro = applyTool(emptyJogo(), "lote", exemplo.arguments);
+    assert.equal(primeiro.ok, true);
+    const repetido = applyTool(primeiro.jogo, "lote", exemplo.arguments);
+    assert.equal(repetido.ok, true);
+    assert.equal(repetido.text.includes("id já existe"), false);
+    assert.match(repetido.text, /entidade jogador atualizada/);
+    assert.equal(repetido.jogo.entidades.filter((item) => item.id === "jogador").length, 1);
+    assert.equal(repetido.jogo.entidades.find((item) => item.id === "jogador")?.x, 36);
+
+    const sobreMare = applyTool(MARE, "lote", exemplo.arguments);
+    assert.equal(sobreMare.ok, true);
+    assert.match(sobreMare.text, /entidade jogador atualizada/);
+    assert.equal(sobreMare.jogo.entidades.filter((item) => item.id === "jogador").length, 1);
+    assert.equal(sobreMare.jogo.entidades.find((item) => item.id === "jogador")?.nome, "Jogador");
+    assert.equal(sobreMare.jogo.entidades.some((item) => item.id === "item-10-3"), true);
+    assert.equal(sobreMare.jogo.entidades.some((item) => item.id === "meta"), true);
+
+    const direto = applyTool(primeiro.jogo, "entidade.criar", {
+      id: "jogador",
+      nome: "Outro",
+      papel: "jogador",
+    });
+    assert.equal(direto.ok, false);
+    assert.equal(direto.text, "id já existe: jogador");
+    assert.equal(direto.jogo.entidades.find((item) => item.id === "jogador")?.nome, "Jogador");
+
+    const invalido = applyTool(primeiro.jogo, "lote", {
+      calls: [{ name: "entidade.criar", arguments: { id: "jogador", nome: "X", forma: "triangulo" } }],
+    });
+    assert.equal(invalido.ok, false);
+    assert.match(invalido.text, /forma inválida/);
+    assert.equal(invalido.jogo.entidades.find((item) => item.id === "jogador")?.nome, "Jogador");
+  });
+
   it("a prova de aventura com inimigo no caminho termina e diz onde", () => {
     const livre = aventura(false);
     const aberta = applyTool(livre, "play_test", { segundos: 4 });

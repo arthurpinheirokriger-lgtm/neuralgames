@@ -6,7 +6,7 @@ import { afterEach, describe, it } from "node:test";
 import { TEXTOS } from "../web/textos.ts";
 import { emptyJogo, sanitizeJogo } from "./document.ts";
 import { montarOpcoes, registrarCreditoSom, tratarSonsHttp } from "./sons-disco.ts";
-import { definirDestinoSom, definirEscolhasSom, registrarPecasPack, tocarSom } from "./som.ts";
+import { avisoDeMidia, definirDestinoSom, definirEscolhasSom, registrarPecasPack, textoAvisoOuvir, tocarSom } from "./som.ts";
 import {
   acaoDaTecla,
   comEscolha,
@@ -179,7 +179,7 @@ describe("filtro de licença", () => {
       );
       assert.equal(
         opcoes.find((opcao) => opcao.id === "som/footstep_wood_000")?.arquivo,
-        "/repertorio/som/footstep_wood_000.ogg",
+        "/api/sons?arquivo=som%2Ffootstep_wood_000",
       );
       const soVerde = await montarOpcoes(
         [
@@ -310,6 +310,29 @@ describe("tocarSom", () => {
     definirEscolhasSom({ passo: "som/passos/moeda-nova" });
     tocarSom("passo");
     assert.equal(tocados.at(-1)?.url, "/api/sons?arquivo=extra");
+    registrarPecasPack([
+      { id: "som/laser1", arquivo: "/api/sons?arquivo=som%2Flaser1", classe: "som" },
+    ]);
+    definirEscolhasSom({ pulo: "som/laser1" });
+    tocarSom("pulo");
+    assert.equal(tocados.at(-1)?.url, "/api/sons?arquivo=som%2Flaser1");
+  });
+});
+
+describe("ouvir sem arquivo", () => {
+  it("404 e HTML não tocam; áudio segue; o aviso é claro nos dois idiomas", () => {
+    assert.equal(avisoDeMidia(404, null), "ausente");
+    assert.equal(avisoDeMidia(200, "text/html; charset=utf-8"), "ausente");
+    assert.equal(avisoDeMidia(200, "application/json"), "ausente");
+    assert.equal(avisoDeMidia(200, "audio/ogg"), null);
+    assert.equal(avisoDeMidia(200, "audio/wav"), null);
+    assert.equal(avisoDeMidia(200, "audio/mpeg"), null);
+    assert.equal(avisoDeMidia(200, "application/ogg"), null);
+    assert.equal(avisoDeMidia(200, null), null);
+    assert.equal(textoAvisoOuvir({ ok: false, aviso: "ausente" }, TEXTOS.pt.sons), TEXTOS.pt.sons.ausente);
+    assert.equal(textoAvisoOuvir({ ok: true }, TEXTOS.en.sons), "");
+    assert.equal(TEXTOS.pt.sons.ausente, "Este arquivo de som não está no disco.");
+    assert.equal(TEXTOS.en.sons.ausente, "This sound file is not on disk.");
   });
 });
 
@@ -430,6 +453,59 @@ describe("handler HTTP", () => {
       );
     } finally {
       await chmod(projeto, 0o755).catch(() => undefined);
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("arquivo servido", () => {
+  it("entrega o ogg do pack com audio/ogg e não aponta para o repertório ausente", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "ng-sons-ogg-"));
+    const projeto = path.join(dir, "projeto");
+    try {
+      const pasta = path.join(projeto, "assets/packs/passos");
+      await mkdir(pasta, { recursive: true });
+      await writeFile(path.join(pasta, "laser1.ogg"), "OggS-bytes");
+      await writeFile(path.join(pasta, "moeda-nova.ogg"), "ogg-novo");
+      const pedidos = path.join(dir, "pedidos.json");
+      await writeFile(
+        pedidos,
+        JSON.stringify({
+          versao: 1,
+          pedidos: [
+            {
+              id: "pedido-passos",
+              status: "instalado",
+              pack: "passos",
+              nome: "Passos",
+              tipo: "sons",
+              cor: "verde",
+              credito: "",
+              destino: projeto,
+              destino_final: pasta,
+            },
+          ],
+        }),
+      );
+      const pedido = (id: string) =>
+        tratarSonsHttp(
+          new Request(`http://127.0.0.1:8080/api/sons?arquivo=${encodeURIComponent(id)}`),
+          { pedidos, projeto },
+        );
+      const laser = await pedido("som/laser1");
+      assert.equal(laser.status, 200);
+      assert.equal(laser.headers.get("content-type"), "audio/ogg");
+      assert.equal(laser.headers.get("location"), null);
+      assert.equal(Buffer.from(await laser.arrayBuffer()).toString(), "OggS-bytes");
+      const novo = await pedido("som/passos/moeda-nova");
+      assert.equal(novo.status, 200);
+      assert.equal(novo.headers.get("content-type"), "audio/ogg");
+      assert.equal(Buffer.from(await novo.arrayBuffer()).toString(), "ogg-novo");
+      const sumido = await pedido("som/nao-existe");
+      assert.equal(sumido.status, 404);
+      const corpo = (await sumido.json()) as { mensagem?: string };
+      assert.match(corpo.mensagem ?? "", /não encontrado/);
+    } finally {
       await rm(dir, { recursive: true, force: true });
     }
   });

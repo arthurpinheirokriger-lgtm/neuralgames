@@ -1168,6 +1168,37 @@ a.mcp-brand {
   }
 }
 
+/* O resultado do play_test flutua sobre o palco. Fora do fluxo, ele não
+   reduz a caixa do canvas quando a tabela abre. */
+.mcp-palco-caixa {
+  display: contents;
+}
+
+.mcp-ver.is-on .mcp-palco-caixa {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.mcp-ver.is-on .mcp-palco-caixa .mcp-stage {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+
+.mcp-ver.is-on .mcp-palco-caixa .mcp-playtest {
+  position: absolute;
+  z-index: 4;
+  inset-inline: 0.75rem;
+  bottom: 0.75rem;
+  max-height: min(42%, 22rem);
+  margin-top: 0;
+  overflow: auto;
+}
+
 .mcp-playtest {
   position: relative;
   display: flex;

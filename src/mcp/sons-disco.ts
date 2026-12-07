@@ -103,11 +103,7 @@ export async function montarOpcoes(
       if (!id || origens.has(id)) continue;
       const abs = path.join(raiz, rel);
       if (!estaDentro(raiz, abs)) continue;
-      const peca = acharRepertorio(id);
-      const arquivo =
-        peca && peca.classe !== "efeito"
-          ? peca.arquivo
-          : `/api/sons?arquivo=${encodeURIComponent(id)}`;
+      const arquivo = `/api/sons?arquivo=${encodeURIComponent(id)}`;
       sons.push({ id, nome: path.basename(rel, path.extname(rel)), arquivo });
       origens.set(id, abs);
     }
@@ -168,10 +164,6 @@ function tipoAudio(arquivo: string): string {
 }
 
 async function servirSom(opcao: OpcaoComOrigem): Promise<Response> {
-  const peca = acharRepertorio(opcao.id);
-  if (peca && peca.classe !== "efeito" && peca.arquivo.startsWith("/repertorio/")) {
-    return Response.redirect(peca.arquivo, 302);
-  }
   let st: Awaited<ReturnType<typeof lstat>>;
   try {
     st = await lstat(opcao.origem);

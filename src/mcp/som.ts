@@ -48,9 +48,28 @@ export function garantirPecasPack() {
 }
 
 function pecaTocavel(id: string): PecaTocar | null {
+  const doPack = pecasPack.get(id);
+  if (doPack) return doPack;
   const fixa = acharRepertorio(id);
   if (fixa && fixa.classe !== "efeito") return { arquivo: fixa.arquivo, classe: fixa.classe };
-  return pecasPack.get(id) ?? null;
+  return null;
+}
+
+/** 404, HTML da página ou JSON não são áudio. Sem tipo, a decodificação decide. */
+export function avisoDeMidia(status: number, contentType: string | null): "ausente" | null {
+  if (status < 200 || status >= 300) return "ausente";
+  const tipo = (contentType ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
+  if (!tipo) return null;
+  if (tipo.startsWith("audio/")) return null;
+  if (tipo === "application/ogg" || tipo === "application/octet-stream" || tipo === "video/ogg") return null;
+  return "ausente";
+}
+
+export function textoAvisoOuvir(
+  resultado: { ok: true } | { ok: false; aviso: "ausente" },
+  copia: { ausente: string },
+): string {
+  return resultado.ok ? "" : copia.ausente;
 }
 
 let volumeMusica = 0.22;
@@ -81,8 +100,11 @@ function buffer(url: string) {
   const existente = buffers.get(url);
   if (existente) return existente;
   const pedido = (url.startsWith("/api/") ? fetchAutenticado(url) : fetch(url))
-    .then((resposta) => resposta.arrayBuffer())
-    .then((dados) => ctx.decodeAudioData(dados))
+    .then((resposta) => {
+      if (avisoDeMidia(resposta.status, resposta.headers.get("content-type"))) return null;
+      return resposta.arrayBuffer();
+    })
+    .then((dados) => (dados ? ctx.decodeAudioData(dados) : null))
     .catch(() => null);
   buffers.set(url, pedido);
   return pedido;
@@ -140,8 +162,43 @@ export function tocarSom(tipo: string) {
   emitir(idResolvido(tipo, escolhasAtuais));
 }
 
-export function ouvirRepertorio(id: string) {
-  emitir(id);
+function tocarBuffer(buf: AudioBuffer, volume: number) {
+  const ctx = audio();
+  if (!ctx) return;
+  const fonte = ctx.createBufferSource();
+  const ganho = ctx.createGain();
+  fonte.buffer = buf;
+  ganho.gain.value = volume;
+  fonte.connect(ganho);
+  ganho.connect(ctx.destination);
+  fonte.start();
+}
+
+export async function ouvirRepertorio(id: string): Promise<{ ok: true } | { ok: false; aviso: "ausente" }> {
+  const peca = pecaTocavel(id);
+  if (!peca || typeof window === "undefined" || typeof fetch !== "function") {
+    return { ok: false, aviso: "ausente" };
+  }
+  let resposta: Response;
+  try {
+    resposta = peca.arquivo.startsWith("/api/") ? await fetchAutenticado(peca.arquivo) : await fetch(peca.arquivo);
+  } catch {
+    return { ok: false, aviso: "ausente" };
+  }
+  if (avisoDeMidia(resposta.status, resposta.headers.get("content-type"))) {
+    return { ok: false, aviso: "ausente" };
+  }
+  const ctx = audio();
+  if (!ctx) return { ok: false, aviso: "ausente" };
+  try {
+    const dados = await resposta.arrayBuffer();
+    const buf = await ctx.decodeAudioData(dados.slice(0));
+    const volume = peca.classe === "musica" ? volumeMusica : volumeEfeito;
+    tocarBuffer(buf, volume);
+    return { ok: true };
+  } catch {
+    return { ok: false, aviso: "ausente" };
+  }
 }
 
 export function tocarMusica(id: string) {

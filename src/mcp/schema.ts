@@ -546,7 +546,8 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: "lote",
-    description: "Aplica várias ferramentas em ordem. Para na primeira que falhar e devolve o documento até ali.",
+    description:
+      "Aplica várias ferramentas em ordem. Para na primeira que falhar e devolve o documento até ali. Se entidade.criar repetir um id que já está no jogo aberto, essa peça é atualizada e o lote segue.",
     inputSchema: {
       type: "object",
       required: ["calls"],
