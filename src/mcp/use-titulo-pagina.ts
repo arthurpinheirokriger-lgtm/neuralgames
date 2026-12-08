@@ -7,6 +7,7 @@ export function useTituloPagina(pagina: PaginaMesa): TituloPagina {
     const proxima = linguaDaMesa();
     setLingua(proxima);
     document.title = TITULOS_PAGINA[pagina][proxima].documento;
+    document.documentElement.lang = proxima === "en" ? "en" : "pt";
   }, [pagina]);
   return TITULOS_PAGINA[pagina][lingua];
 }

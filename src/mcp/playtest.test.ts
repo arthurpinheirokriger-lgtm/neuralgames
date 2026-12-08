@@ -427,6 +427,39 @@ describe("tabela do conserto", () => {
     assert.match(anuncio(1, "en"), /1 change\./);
     assert.equal(anuncio(1, "en").includes("1 changes"), false);
   });
+
+  it("play_test recusa entidade.criar de um id que já existe", () => {
+    const jogo = sala();
+    const foto = JSON.stringify(jogo);
+    const saida = applyTool(jogo, "play_test", {
+      proposta: [{ name: "entidade.criar", arguments: { id: "chao", nome: "Outro chão", x: 8, largura: 200 } }],
+    });
+    assert.equal(saida.ok, true);
+    assert.equal(saida.proposta, undefined);
+    assert.match(saida.text, /proposta recusada: id já existe: chao/);
+    assert.match(saida.text, /Nada foi gravado/);
+    assert.equal(JSON.stringify(jogo), foto);
+    assert.equal(jogo.entidades.find((item) => item.id === "chao")?.largura, 140);
+  });
+
+  it("play_test recusa lote na proposta", () => {
+    const jogo = sala();
+    const foto = JSON.stringify(jogo);
+    const saida = applyTool(jogo, "play_test", {
+      proposta: [
+        {
+          name: "lote",
+          arguments: { calls: [{ name: "entidade.atualizar", arguments: { id: "chao", largura: 400 } }] },
+        },
+      ],
+    });
+    assert.equal(saida.ok, true);
+    assert.equal(saida.proposta, undefined);
+    assert.match(saida.text, /proposta recusada: lote não entra no conserto/);
+    assert.match(saida.text, /Nada foi gravado/);
+    assert.equal(JSON.stringify(jogo), foto);
+    assert.equal(jogo.entidades.find((item) => item.id === "chao")?.largura, 140);
+  });
 });
 
 function aventura(comInimigo: boolean): Jogo {
@@ -595,6 +628,43 @@ describe("correções das ferramentas", () => {
     assert.equal(invalido.ok, false);
     assert.match(invalido.text, /forma inválida/);
     assert.equal(invalido.jogo.entidades.find((item) => item.id === "jogador")?.nome, "Jogador");
+  });
+
+  it("no teto de 1200, o lote ainda atualiza a peça que já existe", () => {
+    const base = sala();
+    const modelo = base.entidades.find((item) => item.id === "chao");
+    if (!modelo) throw new Error("chão ausente");
+    const cheio: Jogo = {
+      ...base,
+      entidades: Array.from({ length: 1200 }, (_, indice) => ({
+        ...modelo,
+        id: indice === 0 ? "chao" : `lotado-${indice}`,
+        nome: indice === 0 ? "Chão" : `Peça ${indice}`,
+      })),
+    };
+    const novo = applyTool(cheio, "lote", {
+      calls: [{ name: "entidade.criar", arguments: { id: "nova", nome: "Nova", papel: "decoracao" } }],
+    });
+    assert.equal(novo.ok, false);
+    assert.match(novo.text, /limite de 1200 entidades/);
+    assert.equal(novo.jogo.entidades.length, 1200);
+    assert.equal(novo.jogo.entidades.some((item) => item.id === "nova"), false);
+
+    const atualizado = applyTool(cheio, "lote", {
+      calls: [{ name: "entidade.criar", arguments: { id: "chao", nome: "Chão largo", x: 40, largura: 80 } }],
+    });
+    assert.equal(atualizado.ok, true, atualizado.text);
+    assert.match(atualizado.text, /entidade chao atualizada/);
+    assert.equal(atualizado.jogo.entidades.length, 1200);
+    assert.equal(atualizado.jogo.entidades.find((item) => item.id === "chao")?.nome, "Chão largo");
+    assert.equal(atualizado.jogo.entidades.find((item) => item.id === "chao")?.x, 40);
+    assert.equal(atualizado.jogo.entidades.find((item) => item.id === "chao")?.largura, 80);
+    assert.equal(cheio.entidades.find((item) => item.id === "chao")?.nome, "Chão");
+
+    const direto = applyTool(cheio, "entidade.criar", { id: "chao", nome: "Direto", papel: "cenario" });
+    assert.equal(direto.ok, false);
+    assert.equal(direto.text, "id já existe: chao");
+    assert.equal(direto.jogo.entidades.length, 1200);
   });
 
   it("a prova de aventura com inimigo no caminho termina e diz onde", () => {

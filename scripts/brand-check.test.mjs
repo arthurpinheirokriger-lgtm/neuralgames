@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,10 +17,41 @@ import {
 
 const TEMPLATE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT = join(TEMPLATE_ROOT, "scripts/brand-check.mjs");
-const OG_SKILL = join(TEMPLATE_ROOT, ".grok/skills/og/SKILL.md");
-const skipSemSkillOg = existsSync(OG_SKILL)
-  ? false
-  : "pula: .grok/skills/og/SKILL.md não está neste ambiente";
+
+function puloSeDiretorioAusente(diretorio, mensagem) {
+  try {
+    statSync(diretorio);
+    return false;
+  } catch (erro) {
+    if (erro && typeof erro === "object" && "code" in erro && erro.code === "ENOENT") return mensagem;
+    throw erro;
+  }
+}
+
+const skipSemSkillOg = puloSeDiretorioAusente(
+  join(TEMPLATE_ROOT, ".grok/skills"),
+  "pula: .grok/skills não está neste ambiente",
+);
+
+test("pula só sem .grok/skills; com a pasta e sem og/ a leitura falha", () => {
+  const raiz = mkdtempSync(join(tmpdir(), "brand-pulo-"));
+  const skills = join(raiz, ".grok/skills");
+  assert.equal(
+    puloSeDiretorioAusente(skills, "pula: .grok/skills não está neste ambiente"),
+    "pula: .grok/skills não está neste ambiente",
+  );
+
+  mkdirSync(skills, { recursive: true });
+  assert.equal(puloSeDiretorioAusente(skills, "pula"), false);
+  assert.throws(() => readFileSync(join(skills, "og/SKILL.md"), "utf8"));
+
+  const arquivo = join(raiz, "nao-dir");
+  writeFileSync(arquivo, "x");
+  assert.throws(
+    () => puloSeDiretorioAusente(join(arquivo, "filho"), "pula"),
+    (erro) => erro && erro.code === "ENOTDIR",
+  );
+});
 
 const GAME_SITE = JSON.stringify({ title: "Wild Race", type: "x:game", card: "custom" });
 const UTILITY_SITE = JSON.stringify({ title: "Invoice" });
