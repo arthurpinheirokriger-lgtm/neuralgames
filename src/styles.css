@@ -1551,3 +1551,145 @@ a.mcp-brand {
   font-size: 0.82rem;
   line-height: 1.45;
 }
+
+.mcp-stage-ui {
+  z-index: 8;
+}
+
+.mcp-marcas-barra {
+  position: absolute;
+  z-index: 6;
+  direction: inherit;
+  inset-inline-start: 0.5rem;
+  top: 4.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  max-width: min(28rem, calc(100% - 1rem));
+  padding: 0.35rem;
+  background: #0e1114;
+  color: #e6edf3;
+  border: 1px solid #8b9aab;
+  border-radius: 0.75rem;
+}
+
+.mcp-marcas-lista {
+  position: absolute;
+  z-index: 4;
+  direction: inherit;
+  inset-inline-end: 0.5rem;
+  top: 8.25rem;
+  bottom: auto;
+  width: min(16rem, 46%);
+  max-height: 58%;
+  overflow: auto;
+  padding: 0.6rem;
+  background: #0e1114;
+  color: #e6edf3;
+  border: 1px solid #8b9aab;
+  border-radius: 0.75rem;
+}
+
+.mcp-marcas-lista h2,
+.mcp-marcas-lista p {
+  margin: 0 0 0.4rem;
+  color: #e6edf3;
+}
+
+.mcp-marcas-lista ol {
+  margin: 0 0 0.5rem;
+  padding-inline-start: 1.1rem;
+}
+
+.mcp-marcas-barra button,
+.mcp-marcas-lista button,
+.mcp-marca-alfinete,
+.mcp-marcas-opcao {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.mcp-marcas-opcao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+}
+
+.mcp-marca-selo {
+  position: absolute;
+  z-index: 6;
+  top: 0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.35rem 0.7rem;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  background: #0e1114;
+  color: #e6edf3;
+  border: 1px solid #e6edf3;
+  border-radius: 999px;
+  font-weight: 650;
+  animation: none;
+}
+
+.mcp-marca-pins {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  direction: ltr;
+  pointer-events: none;
+}
+
+.mcp-marca-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: auto;
+  direction: ltr;
+}
+
+.mcp-marca-num {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.mcp-marca-alfinete {
+  border-radius: 999px;
+  background: #e6edf3;
+  color: #0e1114;
+  border: 2px solid #0e1114;
+  font-weight: 700;
+}
+
+.mcp-marca-balao {
+  display: block;
+  max-width: 14rem;
+  margin: 0 0 0.25rem;
+  padding: 0.35rem 0.5rem;
+  background: #0e1114;
+  color: #e6edf3;
+  border: 1px solid #8b9aab;
+  border-radius: 0.6rem;
+  font-size: 0.75rem;
+}
+
+.mcp-marca-alfinete:focus-visible {
+  outline: 2px solid #e6edf3;
+  outline-offset: 2px;
+  animation: mcp-marca-foco 1.4s ease-in-out infinite;
+}
+
+@keyframes mcp-marca-foco {
+  50% {
+    outline-color: #8b9aab;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mcp-marca-alfinete:focus-visible {
+    animation: none;
+  }
+}

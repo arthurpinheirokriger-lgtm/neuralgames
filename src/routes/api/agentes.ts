@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { rodarAgentes } from "@/mcp/agentes.server";
+import { pedirConsertoMarcas, rodarAgentes } from "@/mcp/agentes.server";
+import { IA_SEM_CHAVE } from "@/mcp/marcas";
 import { sanitizeJogo } from "@/mcp/document";
 import { iaConectada } from "@/mcp/ia-conectada";
 import { guardar } from "@/mcp/porta.server";
@@ -26,6 +27,15 @@ export const Route = createFileRoute("/api/agentes")({
           const data = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
           const jogo = sanitizeJogo(data.jogo);
           if (!jogo) return Response.json({ ok: false, erro: "documento inválido" }, { status: 400 });
+          if (data.marcas === true) {
+            const lingua = data.lingua === "en" ? "en" : "pt";
+            const resultado = await pedirConsertoMarcas(jogo, lingua);
+            const status = resultado.ok ? 200 : resultado.codigo === IA_SEM_CHAVE ? 503 : 502;
+            return Response.json(
+              { ok: resultado.ok, codigo: resultado.codigo, texto: resultado.texto, proposta: resultado.proposta },
+              { status },
+            );
+          }
           const pedido = typeof data.pedido === "string" ? data.pedido : "";
           const agentes = Array.isArray(data.agentes) ? data.agentes.filter((item) => typeof item === "string") : [];
           const resultado = await rodarAgentes(pedido, agentes, jogo);

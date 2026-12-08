@@ -102,6 +102,16 @@ export type LuzExtra = { id: string; x: number; y: number; z: number; cor: strin
 
 export type Marco = { id: string; nome: string; x: number; y: number; largura: number; altura: number };
 
+export type MarcaPrevia = {
+  id: string;
+  x: number;
+  y: number;
+  frase: string;
+  entidadeId: string;
+  quadro: number;
+  tempo: number;
+};
+
 export type PecaPrefab = {
   nome: string;
   papel: Papel;
@@ -171,6 +181,7 @@ export type Jogo = {
   camera?: CameraJogo;
   luzes?: LuzExtra[];
   marcos?: Marco[];
+  marcas?: MarcaPrevia[];
   prefabs?: Prefab[];
   fundos?: Fundo[];
   paineis: Painel[];
@@ -365,6 +376,7 @@ export function sanitizeJogo(raw: unknown): Jogo | null {
     camera: readCamera(data.camera),
     luzes: Array.isArray(data.luzes) ? data.luzes.slice(0, 16).map(readLuz).filter((item) => item !== null) : [],
     marcos: Array.isArray(data.marcos) ? data.marcos.slice(0, 32).map(readMarco).filter((item) => item !== null) : [],
+    marcas: Array.isArray(data.marcas) ? data.marcas.slice(0, 24).map(readMarca).filter((item) => item !== null) : [],
     prefabs: Array.isArray(data.prefabs) ? data.prefabs.slice(0, 24).map(readPrefab).filter((item) => item !== null) : [],
     fundos: Array.isArray(data.fundos) ? data.fundos.slice(0, 6).map(readFundo).filter((item) => item !== null) : [],
     paineis: Array.isArray(data.paineis) ? data.paineis.slice(0, 16).map(readPainel).filter((item) => item !== null) : [],
@@ -520,6 +532,22 @@ function readLuz(raw: unknown): LuzExtra | null {
     cor: paint(clip(data.cor, 32) || "ambar"),
     raio: num(data.raio, 120, 8, 800),
     forca: num(data.forca, 1, 0, 4),
+  };
+}
+
+function readMarca(raw: unknown): MarcaPrevia | null {
+  const data = asRecord(raw);
+  if (!data) return null;
+  const id = clip(data.id, 40);
+  if (!id) return null;
+  return {
+    id,
+    x: num(data.x, 0, -200000, 200000),
+    y: num(data.y, 0, -200000, 200000),
+    frase: clip(data.frase, 180),
+    entidadeId: clip(data.entidadeId, 40),
+    quadro: Math.round(num(data.quadro, 0, 0, 1_000_000)),
+    tempo: num(data.tempo, 0, 0, 86_400),
   };
 }
 

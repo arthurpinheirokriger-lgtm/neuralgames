@@ -1,12 +1,13 @@
 import { Copy, Send, Server, Trash2, Undo2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { sanitizeJogo, validateJogo, type Dimensao, type Jogo } from "./document";
+import { sanitizeJogo, validateJogo, type Dimensao, type Jogo, type MarcaPrevia } from "./document";
 import { EXAMPLES } from "./examples";
 import { handleRpc, jogoFromResult, type RpcResponse } from "./rpc";
 import { resolveTool, TOOLS } from "./schema";
 import { PlayTestPainel, type CamadasPlay } from "./PlayTestPainel";
 import {
   aposGuardar,
+  abrirProposta,
   aplicarProposta,
   comecarTeste,
   deixarConsertar,
@@ -255,6 +256,31 @@ export function Console() {
     setSessao((atual) => reconciliar(atual, jogo, prev));
     setJogo(prev);
     setPlay(estadoInicial());
+  }
+
+  function gravarMarcas(marcas: MarcaPrevia[], historico: boolean) {
+    setJogo((atual) => ({ ...atual, marcas }));
+    if (historico) setPast((stack) => [...stack, jogo].slice(-25));
+  }
+
+  function aprovarMarca(proposta: Proposta) {
+    const aplicado = aplicarProposta(jogo, proposta, applyTool);
+    if (!aplicado.ok) {
+      setNote(aplicado.text);
+      return;
+    }
+    remember({ ...aplicado.jogo, marcas: jogo.marcas });
+  }
+
+  function refazerMarca(proposta: Proposta): { ok: boolean; resultado: string } {
+    const saida = testarCopia(jogo, proposta, play.segundosPedidos || 6, jogo.faseAtual, applyTool);
+    if (!saida.ok || !saida.prova) {
+      setPlay((atual) => receberProva(atual, { ok: false, text: saida.text, prova: null, proposta: null }));
+      return { ok: false, resultado: "" };
+    }
+    const prova = saida.prova;
+    setPlay((atual) => receberCopia(abrirProposta(atual, proposta), prova));
+    return { ok: true, resultado: prova.resultado };
   }
 
   function provarAgora() {
@@ -693,7 +719,24 @@ export function Console() {
               {vista === "3d" ? (
                 <Stage3D jogo={jogo} jogar sentir={sentido} />
               ) : (
-                <Stage jogo={jogo} jogar sentir={sentido} arco={arco} teste={testePalco} rotulo={rotuloPalco} />
+                <Stage
+                  jogo={jogo}
+                  jogar
+                  sentir={sentido}
+                  arco={arco}
+                  teste={testePalco}
+                  rotulo={rotuloPalco}
+                  marcas={
+                    tab === "ver"
+                      ? {
+                          onMarcas: gravarMarcas,
+                          onProposta: (proposta) => setPlay((atual) => abrirProposta(atual, proposta)),
+                          onAprovar: aprovarMarca,
+                          onRefazer: refazerMarca,
+                        }
+                      : undefined
+                  }
+                />
               )}
               <PlayTestPainel
                 jogo={jogo}

@@ -2,6 +2,9 @@ import { applyTool } from "./apply";
 import { deployPublico, TEXTO_SEM_IA } from "./publico.ts";
 import { EQUIPE, ehAgente, type AgenteId } from "./agentes";
 import type { Jogo } from "./document";
+import { IA_FALHOU, IA_SEM_CHAVE, mapearRespostaMarcas, montarPedido, rotuloDaMarca, type CodigoIa } from "./marcas";
+import type { Proposta } from "./playtest";
+import { TEXTOS } from "../web/textos";
 import { abrirProjeto, listarProjetos, salvarProjeto } from "./projetos.server";
 import { executar, linguagemDe } from "./run.server";
 import { TOOLS } from "./schema";
@@ -133,4 +136,50 @@ export async function rodarAgentes(pedido: string, pedidosIds: string[], jogo: J
   const ok = agentes.some((agente) => agente.ok);
   const linha = agentes.map((agente) => `${agente.nome}: ${agente.texto}`).join(" | ");
   return { ok, texto: linha || "A equipe não respondeu.", jogo: atual, agentes };
+}
+
+export async function pedirConsertoMarcas(
+  jogo: Jogo,
+  lingua: "pt" | "en" = "pt",
+): Promise<{ ok: boolean; codigo?: CodigoIa; texto: string; proposta?: Proposta; jogo: Jogo }> {
+  const chave = process.env.XAI_API_KEY;
+  if (!chave) return { ok: false, codigo: IA_SEM_CHAVE, texto: "", jogo };
+  const marcas = jogo.marcas ?? [];
+  if (!marcas.length) return { ok: false, codigo: IA_FALHOU, texto: "", jogo };
+  const copia = TEXTOS[lingua].marcas;
+  const pecas = jogo.entidades.map((entidade) => ({
+    id: entidade.id,
+    nome: entidade.nome,
+    x: entidade.x,
+    y: entidade.y,
+  }));
+  const pedido = montarPedido(marcas, (marca) => rotuloDaMarca(marca, pecas, copia.quadro), copia);
+  try {
+    const resposta = await fetch("https://api.x.ai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${chave}` },
+      signal: AbortSignal.timeout(45000),
+      body: JSON.stringify({
+        model: MODELO_GROK,
+        temperature: 0.2,
+        max_tokens: 900,
+        messages: [
+          {
+            role: "system",
+            content:
+              "Responda só com JSON. causa é uma frase. proposta tem uma chamada por alfinete, na mesma ordem, com marca igual ao id. Ferramentas: entidade.atualizar, entidade.criar, peca.mudar. Não grave.",
+          },
+          { role: "user", content: pedido },
+        ],
+      }),
+    });
+    if (!resposta.ok) return { ok: false, codigo: IA_FALHOU, texto: "", jogo };
+    const corpo = (await resposta.json()) as { choices?: Array<{ message?: { content?: string | null } }> };
+    const content = corpo.choices?.[0]?.message?.content ?? "";
+    const mapeada = mapearRespostaMarcas(content, marcas, jogo, applyTool);
+    if (!mapeada.ok) return { ok: false, codigo: IA_FALHOU, texto: "", jogo };
+    return { ok: true, texto: mapeada.proposta.causa, proposta: mapeada.proposta, jogo };
+  } catch {
+    return { ok: false, codigo: IA_FALHOU, texto: "", jogo };
+  }
 }

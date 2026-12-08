@@ -1,6 +1,8 @@
 import { Play, Square } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { Jogo } from "./document";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { Jogo, MarcaPrevia } from "./document";
+import { MarcasCamada } from "./MarcasCamada";
+import { mudouCena, ordenarPecas, type CaixaPeca, type CameraMarca } from "./marcas";
 import { ControlesPrevia } from "./ControlesPrevia";
 import { atualizarFps, bufferDaPrevia, gravarPreferenciaPrevia, lerPreferenciaPrevia, pixelRatioEfetivo, suavizarCanvas } from "./previa";
 import { passoCena, type Impulso } from "./script";
@@ -18,7 +20,7 @@ import { aplicarDoJogo, faseDoArco, pontosDoArco, vidaAoMudar, avancarRelogio, t
 import { contextoDoPasso, contextoSemJogador, contextoTempo, textoFimFase, type ContextoFim } from "./fim";
 import { useLinguaUi } from "./lingua-ui";
 import { rotuloPlacar } from "./placar";
-import { enquadrar, type Sobreposicao } from "./playtest";
+import { enquadrar, type Proposta, type Sobreposicao } from "./playtest";
 import { TEXTOS } from "../web/textos";
 
 type Mode = "edit" | "play" | "pause" | "win" | "lose";
@@ -146,6 +148,7 @@ export function Stage({
   arco = null,
   teste = null,
   rotulo = "",
+  marcas,
 }: {
   jogo: Jogo;
   jogar?: boolean;
@@ -153,6 +156,12 @@ export function Stage({
   arco?: ArcoPrevia | null;
   teste?: Sobreposicao | null;
   rotulo?: string;
+  marcas?: {
+    onMarcas: (marcas: MarcaPrevia[], historico: boolean) => void;
+    onProposta: (proposta: Proposta) => void;
+    onAprovar: (proposta: Proposta) => void;
+    onRefazer: (proposta: Proposta) => { ok: boolean; resultado: string };
+  };
 }) {
   const [linguaUi] = useLinguaUi();
   const frases = TEXTOS[linguaUi].estudio;
@@ -180,6 +189,16 @@ export function Stage({
   testeRef.current = teste;
   const reduzidoRef = useRef(false);
   const modeRef = useRef<Mode>("edit");
+  const palcoRef = useRef<HTMLDivElement>(null);
+  const marcarRef = useRef(false);
+  const quadroRef = useRef(0);
+  const cameraRef = useRef<CameraMarca>({ zoom: 1, left: 0, top: 0 });
+  const lerCamera = useCallback(() => cameraRef.current, []);
+  const [marcando, setMarcando] = useState(false);
+  const [pausaMarca, setPausaMarca] = useState<{ quadro: number; tempo: number } | null>(null);
+  const [pecasMarca, setPecasMarca] = useState<CaixaPeca[]>([]);
+  const cenaVista = useRef(jogo);
+  const jogarVisto = useRef(jogar);
   const actorsRef = useRef<Actor[]>(spawn(jogo, sentirRef.current.vidas));
   const vidasVistas = useRef(sentirRef.current.vidas);
   const relogioRef = useRef(0);
@@ -199,6 +218,15 @@ export function Stage({
   }, []);
 
   useEffect(() => {
+    const cena = mudouCena(cenaVista.current, jogo);
+    const jogoTrocou = cenaVista.current !== jogo;
+    const jogarTrocou = jogarVisto.current !== jogar;
+    cenaVista.current = jogo;
+    jogarVisto.current = jogar;
+    if (jogoTrocou && !cena && !jogarTrocou) return;
+    marcarRef.current = false;
+    setMarcando(false);
+    quadroRef.current = 0;
     const sentido = sentirRef.current ?? aplicarDoJogo(jogo);
     faseRef.current = faseInicial(jogo);
     actorsRef.current = spawn(jogo, sentido.vidas);
@@ -212,6 +240,12 @@ export function Stage({
     setHint("");
     face = 1;
   }, [jogo, jogar]);
+
+  useEffect(() => {
+    if (marcas) return;
+    marcarRef.current = false;
+    setMarcando(false);
+  }, [marcas]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -252,6 +286,7 @@ export function Stage({
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
+      if (marcarRef.current) return;
       keys.add(event.code);
       if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) event.preventDefault();
     };
@@ -381,6 +416,7 @@ export function Stage({
         }
         return;
       }
+      quadroRef.current += 1;
       const side = isSide(current);
       let ix = 0;
       let iy = 0;
@@ -543,6 +579,7 @@ export function Stage({
       }
       left += Math.sin(tick / 28) * tremorRef.current;
       top += Math.cos(tick / 23) * tremorRef.current * 0.6;
+      cameraRef.current = { zoom, left, top };
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.imageSmoothingEnabled = suave;
@@ -728,8 +765,10 @@ export function Stage({
     const loop = (now: number) => {
       const dt = Math.min(0.032, (now - last) / 1000);
       last = now;
-      step(dt);
-      tick = now;
+      if (!marcarRef.current) {
+        step(dt);
+        tick = now;
+      }
       draw();
       quadrosFps += 1;
       const amostra = atualizarFps(quadrosFps, desdeFps, now);
@@ -804,8 +843,43 @@ export function Stage({
   const side = isSide(jogo);
   const running = mode === "play";
 
+  function soltarMarca() {
+    marcarRef.current = false;
+    setMarcando(false);
+  }
+
+  function pecasAgora(): CaixaPeca[] {
+    const nomes = new Map(jogoRef.current.entidades.map((entidade) => [entidade.id, entidade.nome]));
+    const atores = actorsRef.current.filter((ator) => !ator.hide);
+    return ordenarPecas(atores, isSide(jogoRef.current)).map((ator) => ({
+      id: ator.id,
+      nome: nomes.get(ator.id) || ator.id,
+      papel: ator.papel,
+      x: ator.x,
+      y: ator.y,
+      largura: ator.w,
+      altura: ator.h,
+    }));
+  }
+
+  function alternarMarca() {
+    if (marcarRef.current) {
+      soltarMarca();
+      return;
+    }
+    if (modeRef.current === "play") {
+      modeRef.current = "pause";
+      setMode("pause");
+      pararMusica();
+    }
+    marcarRef.current = true;
+    setPecasMarca(pecasAgora());
+    setPausaMarca({ quadro: quadroRef.current, tempo: relogioRef.current });
+    setMarcando(true);
+  }
+
   return (
-    <div className="mcp-stage">
+    <div className="mcp-stage" ref={palcoRef} tabIndex={marcas ? 0 : undefined}>
       <canvas ref={canvasRef} role={rotulo ? "img" : undefined} aria-label={rotulo || undefined} />
       <MarcaTeste jogo={jogo} teste={teste} editando={mode === "edit"} />
       <ControlesPrevia
@@ -840,6 +914,7 @@ export function Stage({
                 else if (mode === "pause") {
                   modeRef.current = "play";
                   setMode("play");
+                  soltarMarca();
                 } else {
                   modeRef.current = "pause";
                   setMode("pause");
@@ -856,7 +931,7 @@ export function Stage({
             ) : null}
           </>
         ) : (
-          <button type="button" className={running ? "" : "is-primary"} onClick={() => run(mode !== "play")}>
+          <button type="button" className={running ? "" : "is-primary"} onClick={() => { soltarMarca(); run(mode !== "play"); }}>
             {running ? <Square /> : <Play />}
             {running ? frases.parar : frases.rodar}
           </button>
@@ -865,6 +940,21 @@ export function Stage({
       </div>
       <p className="mcp-hud mcp-hud-foot">{mode === "win" || mode === "lose" ? hint : mode === "pause" ? frases.pausado : running ? `${jogo.itens?.some((item) => item.evento === "usa") ? frases.ajudaItem : ""}${jogo.genero === "direcao" ? frases.ajudaDirecao : side ? frases.ajudaLado : frases.ajudaOito}` : frases.previa}</p>
       {running && <Stick />}
+      {marcas ? (
+        <MarcasCamada
+          jogo={jogo}
+          marcando={marcando}
+          pausa={pausaMarca}
+          pecas={pecasMarca}
+          lerCamera={lerCamera}
+          palcoRef={palcoRef}
+          onMarcar={alternarMarca}
+          onMarcas={marcas.onMarcas}
+          onProposta={marcas.onProposta}
+          onAprovar={marcas.onAprovar}
+          onRefazer={marcas.onRefazer}
+        />
+      ) : null}
       {running && side && (
         <button
           type="button"
