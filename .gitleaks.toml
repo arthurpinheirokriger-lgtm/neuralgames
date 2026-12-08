@@ -1,0 +1,6 @@
+# Configuração mínima do gitleaks para o NeuralGames.
+# Estende as regras padrão. Sem allowlist de placeholders do LocalNeuron.
+title = "NeuralGames"
+
+[extend]
+useDefault = true
