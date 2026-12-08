@@ -1,12 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { rodarAgentes } from "@/mcp/agentes.server";
 import { sanitizeJogo } from "@/mcp/document";
+import { iaConectada } from "@/mcp/ia-conectada";
 import { guardar } from "@/mcp/porta.server";
 import { recusarAgentesPublicos } from "@/mcp/publico";
 
 export const Route = createFileRoute("/api/agentes")({
   server: {
     handlers: {
+      GET: async ({ request }) => {
+        const bloqueio = recusarAgentesPublicos();
+        if (bloqueio) return bloqueio;
+        return guardar(request, () => Response.json({ conectada: iaConectada() }));
+      },
       POST: async ({ request }) => {
         const bloqueio = recusarAgentesPublicos();
         if (bloqueio) return bloqueio;
