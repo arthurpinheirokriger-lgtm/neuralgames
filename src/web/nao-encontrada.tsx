@@ -1,15 +1,18 @@
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { gravarLingua, lerLinguaGuardada, linguaDaRota } from "../mcp/lingua-ui";
+import { gravarLingua, langDoDocumento, lerLinguaGuardada, linguaDaRota } from "../mcp/lingua-ui";
 import { TEXTOS, type Lingua } from "./textos";
 
 export function PaginaNaoEncontrada() {
   const pathname = useRouterState({ select: (estado) => estado.location.pathname });
-  const [guardada, setGuardada] = useState<Lingua | null>(null);
+  const [guardada, setGuardada] = useState<Lingua | null>(() =>
+    typeof window === "undefined" ? null : lerLinguaGuardada(),
+  );
   useEffect(() => {
     const lida = lerLinguaGuardada();
     setGuardada(lida);
     if (pathname === "/en" || pathname.startsWith("/en/")) gravarLingua("en");
+    else document.documentElement.lang = langDoDocumento(pathname, lida);
   }, [pathname]);
   const lingua = linguaDaRota(pathname, guardada);
   const t = TEXTOS[lingua].paginas;

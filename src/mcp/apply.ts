@@ -316,7 +316,6 @@ export function applyTool(
   }
 
   if (name === "entidade.criar") {
-    if (jogo.entidades.length >= 1200) return { ok: false, text: "limite de 1200 entidades", jogo };
     const nome = text(args.nome, 60);
     if (!nome) return { ok: false, text: "nome é obrigatório", jogo };
     const papel = text(args.papel, 20) as Papel;
@@ -326,6 +325,8 @@ export function applyTool(
       return { ok: false, text: "forma inválida", jogo };
     }
     const id = text(args.id, 40) || uid(nome);
+    // No lote, um id que já existe é atualização. Isso tem de valer mesmo no
+    // teto: o limite só barra uma peça nova.
     if (jogo.entidades.some((entidade) => entidade.id === id)) {
       if (opcoes?.emLote) {
         const atualizado = applyTool(jogo, "entidade.atualizar", { ...args, id }, autor);
@@ -334,6 +335,7 @@ export function applyTool(
       }
       return { ok: false, text: `id já existe: ${id}`, jogo };
     }
+    if (jogo.entidades.length >= 1200) return { ok: false, text: "limite de 1200 entidades", jogo };
     const papelFinal = PAPEIS.includes(papel) ? papel : "decoracao";
     let asset = "";
     if ("asset" in args) {

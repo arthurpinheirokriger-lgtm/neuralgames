@@ -2,7 +2,7 @@ import type { ErrorComponentProps } from "@tanstack/react-router";
 import { useRouterState } from "@tanstack/react-router";
 import { TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
-import { lerLinguaGuardada, linguaDaRota } from "@/mcp/lingua-ui";
+import { langDoDocumento, lerLinguaGuardada, linguaDaRota } from "@/mcp/lingua-ui";
 import { TEXTOS, type Lingua } from "@/web/textos";
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -13,10 +13,14 @@ function errorMessage(error: unknown, fallback: string): string {
 
 export function AppErrorComponent({ error }: ErrorComponentProps) {
   const pathname = useRouterState({ select: (estado) => estado.location.pathname });
-  const [guardada, setGuardada] = useState<Lingua | null>(null);
+  const [guardada, setGuardada] = useState<Lingua | null>(() =>
+    typeof window === "undefined" ? null : lerLinguaGuardada(),
+  );
   useEffect(() => {
-    setGuardada(lerLinguaGuardada());
-  }, []);
+    const lida = lerLinguaGuardada();
+    setGuardada(lida);
+    document.documentElement.lang = langDoDocumento(pathname, lida);
+  }, [pathname]);
   const t = TEXTOS[linguaDaRota(pathname, guardada)].paginas;
   return (
     <main
