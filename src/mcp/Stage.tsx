@@ -161,6 +161,7 @@ export function Stage({
     onProposta: (proposta: Proposta) => void;
     onAprovar: (proposta: Proposta) => void;
     onRefazer: (proposta: Proposta) => { ok: boolean; resultado: string };
+    avisoNuvem: boolean;
   };
 }) {
   const [linguaUi] = useLinguaUi();
@@ -953,6 +954,7 @@ export function Stage({
           onProposta={marcas.onProposta}
           onAprovar={marcas.onAprovar}
           onRefazer={marcas.onRefazer}
+          avisoNuvem={marcas.avisoNuvem}
         />
       ) : null}
       {running && side && (

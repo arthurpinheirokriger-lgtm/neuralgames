@@ -10,17 +10,24 @@ import {
   acaoMarca,
   anuncioAlfinete,
   mapearRespostaMarcas,
+  cortarParaNuvem,
   montarPedido,
   moverAlfinete,
   mudouCena,
+  mundoParaTela,
   ordenarPecas,
   pecaNoPonto,
   pontoDaPeca,
+  pontoDentro,
   propostaDaMarca,
+  propostaJaNoJogo,
   rotuloDaMarca,
+  telaParaMundo,
+  LIMITE_NUVEM,
   type CaixaPeca,
 } from "./marcas.ts";
-import { abrirProposta, estadoInicial } from "./playtest.ts";
+import { pedirConsertoMarcas, respostaDasMarcas } from "./marcas-pedido.ts";
+import { abrirProposta, aplicarProposta, estadoInicial } from "./playtest.ts";
 
 function caixa(parcial: Partial<CaixaPeca> & Pick<CaixaPeca, "id" | "nome">): CaixaPeca {
   return {
@@ -151,6 +158,7 @@ describe("pedido único e proposta por alfinete", () => {
     assert.equal(pedido.includes("marca-1"), true);
     assert.equal(pedido.includes("marca-2"), true);
     assert.equal(pedido.includes("plataforma alta_3 · 40, 80"), true);
+    assert.equal(pedido.includes("· 80, 88:"), true);
     const en = montarPedido(marcas, (item) => rotuloDaMarca(item, pecas, TEXTOS.en.marcas.quadro), TEXTOS.en.marcas);
     assert.equal(en.includes("sobe demais"), true);
     assert.equal(en.includes("para aqui"), true);
@@ -217,8 +225,10 @@ describe("teclado e acessibilidade das marcas", () => {
   });
 
   it("Tab percorre, Enter edita, setas movem e Esc não apaga a frase", () => {
-    assert.deepEqual(acaoMarca({ ...base, tecla: "Tab", indice: 2 }), { tipo: "foco", indice: 0 });
-    assert.deepEqual(acaoMarca({ ...base, tecla: "Tab", shift: true, indice: 0 }), { tipo: "foco", indice: 2 });
+    assert.deepEqual(acaoMarca({ ...base, tecla: "Tab", indice: 1 }), { tipo: "foco", indice: 2 });
+    assert.equal(acaoMarca({ ...base, tecla: "Tab", indice: 2 }).tipo, "ignorar");
+    assert.equal(acaoMarca({ ...base, tecla: "Tab", shift: true, indice: 0 }).tipo, "ignorar");
+    assert.deepEqual(acaoMarca({ ...base, tecla: "Tab", shift: true, indice: 2 }), { tipo: "foco", indice: 1 });
     assert.equal(acaoMarca({ ...base, tecla: "Enter" }).tipo, "editar");
     assert.deepEqual(acaoMarca({ ...base, tecla: "ArrowRight" }), { tipo: "mover", dx: 1, dy: 0 });
     assert.deepEqual(acaoMarca({ ...base, tecla: "ArrowUp", shift: true }), { tipo: "mover", dx: 0, dy: -10 });
@@ -252,8 +262,105 @@ describe("teclado e acessibilidade das marcas", () => {
     assert.match(css, /\.mcp-marca-num\s*\{[^}]*direction:\s*ltr/);
     assert.match(camada, /aria-label=\{anuncio\}/);
     assert.match(camada, /marcas: true/);
-    assert.match(rota, /data\.marcas === true/);
-    assert.match(rota, /IA_SEM_CHAVE/);
+    assert.match(camada, /estudio\.avisoNuvem/);
+    assert.match(camada, /aria-describedby=\{avisoNuvem \? AVISO_MARCAS_ID : undefined\}/);
+    assert.match(camada, /pointercancel/);
+    assert.match(rota, /respostaDasMarcas\(data\)/);
+    const pedido = readFileSync(new URL("./marcas-pedido.ts", import.meta.url), "utf8");
+    assert.match(pedido, /data\.marcas !== true/);
+    assert.match(pedido, /cortarParaNuvem/);
     assert.equal(camada.includes("circulo"), false);
+  });
+});
+
+describe("nuvem, coordenadas e aprovar de novo", () => {
+  it("converte o mundo para a tela e recusa ponto fora do palco", () => {
+    const camera = { zoom: 2, left: 10, top: 5 };
+    assert.deepEqual(mundoParaTela(camera, 30, 15), { x: 40, y: 20 });
+    assert.deepEqual(telaParaMundo(camera, 40, 20), { x: 30, y: 15 });
+    const palco = { left: 0, top: 0, right: 100, bottom: 80 };
+    assert.equal(pontoDentro(palco, 100, 80), true);
+    assert.equal(pontoDentro(palco, 101, 80), false);
+  });
+
+  it("o texto enviado cabe em 1.200 caracteres", () => {
+    const sistema = "instrução";
+    const pedido = "a".repeat(4000);
+    const enviado = cortarParaNuvem(sistema, pedido);
+    assert.equal(enviado.sistema.length + enviado.pedido.length, LIMITE_NUVEM);
+    assert.equal(enviado.sistema, sistema);
+    assert.equal(enviado.pedido.startsWith("a"), true);
+  });
+
+  it("Aprovar de novo não muda a peça que já está no valor", () => {
+    const jogo = sala();
+    const marcas = [marca({ id: "marca-1", entidadeId: "alta_3", frase: "alarga", x: 80, y: 88 })];
+    const saida = mapearRespostaMarcas(
+      JSON.stringify({
+        causa: "alargar",
+        proposta: [{ marca: "marca-1", name: "entidade.atualizar", arguments: { id: "alta_3", largura: 200 } }],
+      }),
+      marcas,
+      jogo,
+      applyTool,
+    );
+    assert.equal(saida.ok, true);
+    if (!saida.ok) return;
+    const uma = propostaDaMarca(saida.proposta, "marca-1");
+    assert.ok(uma);
+    assert.equal(propostaJaNoJogo(jogo, uma), false);
+    const aplicado = aplicarProposta(jogo, uma, applyTool);
+    assert.equal(aplicado.ok, true);
+    assert.equal(propostaJaNoJogo(aplicado.jogo, uma), true);
+    assert.equal(aplicado.jogo.entidades.find((entidade) => entidade.id === "alta_3")?.largura, 200);
+  });
+
+  it("sem chave a rota de marcas devolve ia_sem_chave e com chave o pedido cabe no limite", async () => {
+    const jogo = {
+      ...sala(),
+      marcas: Array.from({ length: 12 }, (_, indice) =>
+        marca({ id: `marca-${indice + 1}`, entidadeId: "alta_3", frase: "vão ".repeat(40), x: indice, y: indice }),
+      ),
+    };
+    const anterior = process.env.XAI_API_KEY;
+    delete process.env.XAI_API_KEY;
+    const fetchOriginal = globalThis.fetch;
+    try {
+      const vazio = await respostaDasMarcas({ jogo: sala() });
+      assert.equal(vazio, null);
+      const semChave = await respostaDasMarcas({ marcas: true, lingua: "pt", jogo });
+      assert.ok(semChave);
+      assert.equal(semChave.status, 503);
+      const corpoSem = (await semChave.json()) as { codigo?: string; proposta?: unknown };
+      assert.equal(corpoSem.codigo, "ia_sem_chave");
+      assert.equal(corpoSem.proposta, undefined);
+      process.env.XAI_API_KEY = "chave-de-teste";
+      let tamanho = 0;
+      let sistema = "";
+      globalThis.fetch = async (_url, init) => {
+        const body = JSON.parse(String(init?.body)) as { messages: { content: string }[] };
+        sistema = body.messages[0]?.content ?? "";
+        const pedido = body.messages[1]?.content ?? "";
+        tamanho = sistema.length + pedido.length;
+        const proposta = jogo.marcas.map((item) => ({
+          marca: item.id,
+          name: "entidade.atualizar",
+          arguments: { id: "alta_3", largura: 180 },
+        }));
+        return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ causa: "ok", proposta }) } }] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      };
+      const comChave = await pedirConsertoMarcas(jogo, "en");
+      assert.equal(comChave.ok, true);
+      assert.ok(tamanho <= LIMITE_NUVEM);
+      assert.equal(sistema.startsWith("Reply with JSON only"), true);
+      assert.equal(jogo.entidades.find((entidade) => entidade.id === "alta_3")?.largura, 120);
+    } finally {
+      globalThis.fetch = fetchOriginal;
+      if (anterior === undefined) delete process.env.XAI_API_KEY;
+      else process.env.XAI_API_KEY = anterior;
+    }
   });
 });

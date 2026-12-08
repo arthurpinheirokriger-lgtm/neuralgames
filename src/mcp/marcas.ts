@@ -2,6 +2,8 @@ import type { Jogo, MarcaPrevia } from "./document";
 import { montarProposta, preencher, type Aplicador, type Proposta } from "./playtest";
 
 export const LIMITE_MARCAS = 24;
+export const LIMITE_NUVEM = 1200;
+export const AVISO_MARCAS_ID = "aviso-marcas-nuvem";
 export const IA_SEM_CHAVE = "ia_sem_chave";
 export const IA_FALHOU = "ia_falhou";
 
@@ -149,11 +151,11 @@ export function acaoMarca(entrada: {
   if ((entrada.tecla === "Delete" || entrada.tecla === "Del") && entrada.indice >= 0) {
     return { tipo: "ferramenta", qual: "apagar" };
   }
-  if (entrada.tecla === "Tab" && entrada.total > 0) {
-    const delta = entrada.shift ? -1 : 1;
-    const base = entrada.indice >= 0 ? entrada.indice : entrada.shift ? 0 : -1;
-    const indice = (base + delta + entrada.total) % entrada.total;
-    return { tipo: "foco", indice };
+  if (entrada.tecla === "Tab" && entrada.total > 0 && entrada.indice >= 0) {
+    const ultimo = entrada.total - 1;
+    if (!entrada.shift && entrada.indice >= ultimo) return { tipo: "ignorar" };
+    if (entrada.shift && entrada.indice <= 0) return { tipo: "ignorar" };
+    return { tipo: "foco", indice: entrada.indice + (entrada.shift ? -1 : 1) };
   }
   if (entrada.tecla === "Enter" && entrada.indice >= 0) return { tipo: "editar" };
   if (entrada.indice < 0) return { tipo: "ignorar" };
@@ -175,10 +177,41 @@ export function montarPedido(
       n: indice + 1,
       id: marca.id,
       peca: rotuloDe(marca),
+      x: coordenada(marca.x),
+      y: coordenada(marca.y),
       frase: marca.frase,
     }),
   );
   return [copia.pedidoCabeca, ...linhas, copia.pedidoFim].join("\n");
+}
+
+/** O texto que vai para a nuvem cabe no limite do aviso. O sistema entra na conta. */
+export function cortarParaNuvem(sistema: string, pedido: string, limite = LIMITE_NUVEM): { sistema: string; pedido: string } {
+  const sistemaCorto = sistema.slice(0, Math.max(0, limite));
+  const pedidoCorto = pedido.slice(0, Math.max(0, limite - sistemaCorto.length));
+  return { sistema: sistemaCorto, pedido: pedidoCorto };
+}
+
+export function pontoDentro(
+  rect: { left: number; top: number; right: number; bottom: number },
+  x: number,
+  y: number,
+): boolean {
+  return x >= rect.left && y >= rect.top && x <= rect.right && y <= rect.bottom;
+}
+
+export function propostaJaNoJogo(jogo: { entidades: { id: string }[] }, proposta: Proposta): boolean {
+  if (!proposta.mudancas.length) return false;
+  return proposta.mudancas.every((mudanca) => {
+    const entidade = jogo.entidades.find((item) => item.id === mudanca.id) as Record<string, unknown> | undefined;
+    if (!entidade) return false;
+    return String(entidade[mudanca.campo] ?? "") === mudanca.depois;
+  });
+}
+
+export function statusDasMarcas(resultado: { ok: boolean; codigo?: string }): number {
+  if (resultado.ok) return 200;
+  return resultado.codigo === IA_SEM_CHAVE ? 503 : 502;
 }
 
 export function extrairJson(texto: string): unknown | null {

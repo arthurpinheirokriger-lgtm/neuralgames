@@ -542,7 +542,7 @@ export const TEXTOS: Record<Lingua, Textos> = {
       passou: "A prova passou. O jogo não mudou.",
       falhouProva: "A prova falhou. O jogo não mudou.",
       pedidoCabeca: "Marcas na prévia. Um pedido só. Não grave.",
-      pedidoLinha: "{n}. {id} · {peca}: {frase}",
+      pedidoLinha: "{n}. {id} · {peca} · {x}, {y}: {frase}",
       pedidoFim:
         'Responda só com JSON: {"causa":"","proposta":[{"marca":"id","name":"entidade.atualizar","arguments":{}}]}. Uma chamada por alfinete, na mesma ordem. Nada é gravado.',
     },
@@ -962,7 +962,7 @@ export const TEXTOS: Record<Lingua, Textos> = {
       passou: "The test passed. The game did not change.",
       falhouProva: "The test failed. The game did not change.",
       pedidoCabeca: "Marks on the preview. One request only. Do not save.",
-      pedidoLinha: "{n}. {id} · {peca}: {frase}",
+      pedidoLinha: "{n}. {id} · {peca} · {x}, {y}: {frase}",
       pedidoFim:
         'Reply with JSON only: {"causa":"","proposta":[{"marca":"id","name":"entidade.atualizar","arguments":{}}]}. One call per pin, in the same order. Nothing is saved.',
     },

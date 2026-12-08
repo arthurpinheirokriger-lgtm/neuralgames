@@ -1,6 +1,7 @@
 import { Copy, Send, Server, Trash2, Undo2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { sanitizeJogo, validateJogo, type Dimensao, type Jogo, type MarcaPrevia } from "./document";
+import { propostaJaNoJogo } from "./marcas";
 import { EXAMPLES } from "./examples";
 import { handleRpc, jogoFromResult, type RpcResponse } from "./rpc";
 import { resolveTool, TOOLS } from "./schema";
@@ -264,6 +265,7 @@ export function Console() {
   }
 
   function aprovarMarca(proposta: Proposta) {
+    if (propostaJaNoJogo(jogo, proposta)) return;
     const aplicado = aplicarProposta(jogo, proposta, applyTool);
     if (!aplicado.ok) {
       setNote(aplicado.text);
@@ -733,6 +735,7 @@ export function Console() {
                           onProposta: (proposta) => setPlay((atual) => abrirProposta(atual, proposta)),
                           onAprovar: aprovarMarca,
                           onRefazer: refazerMarca,
+                          avisoNuvem: !web && conectada === true,
                         }
                       : undefined
                   }

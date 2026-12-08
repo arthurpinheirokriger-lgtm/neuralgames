@@ -4,6 +4,7 @@ import { fetchAutenticado } from "./cliente";
 import { notaAposRodar } from "./aviso-agentes";
 import { useLinguaUi } from "./lingua-ui";
 import {
+  AVISO_MARCAS_ID,
   LIMITE_MARCAS,
   acaoMarca,
   anuncioAlfinete,
@@ -12,6 +13,7 @@ import {
   mundoParaTela,
   pecaNoPonto,
   pontoDaPeca,
+  pontoDentro,
   propostaDaMarca,
   rotuloDaMarca,
   telaParaMundo,
@@ -33,6 +35,7 @@ export function MarcasCamada({
   onProposta,
   onAprovar,
   onRefazer,
+  avisoNuvem,
 }: {
   jogo: Jogo;
   marcando: boolean;
@@ -45,6 +48,7 @@ export function MarcasCamada({
   onProposta: (proposta: Proposta) => void;
   onAprovar: (proposta: Proposta) => void;
   onRefazer: (proposta: Proposta) => { ok: boolean; resultado: string };
+  avisoNuvem: boolean;
 }) {
   const [lingua] = useLinguaUi();
   const t = TEXTOS[lingua].marcas;
@@ -149,24 +153,38 @@ export function MarcasCamada({
       criando = true;
     }
 
+    function dentro(event: PointerEvent) {
+      return pontoDentro(raiz.getBoundingClientRect(), event.clientX, event.clientY);
+    }
+
     function up(event: PointerEvent) {
-      if (arrastando) {
+      const gesto = arrastando;
+      const cria = criando;
+      arrastando = null;
+      criando = false;
+      if (!dentro(event)) return;
+      if (gesto) {
         const ponto = mundoDe(event);
-        gravar(arrastando.id, ponto.x + arrastando.dx, ponto.y + arrastando.dy);
-        arrastando = null;
+        gravar(gesto.id, ponto.x + gesto.dx, ponto.y + gesto.dy);
         return;
       }
-      if (!criando) return;
-      criando = false;
+      if (!cria) return;
       const ponto = mundoDe(event);
       criar(ponto.x, ponto.y);
     }
 
+    function cancelar() {
+      arrastando = null;
+      criando = false;
+    }
+
     palco.addEventListener("pointerdown", down);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancelar);
     return () => {
       palco.removeEventListener("pointerdown", down);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancelar);
     };
   }, [lerCamera, palcoRef]);
 
@@ -495,7 +513,17 @@ export function MarcasCamada({
             );
           })}
         </ol>
-        <button type="button" disabled={!marcas.length || busy} onClick={() => void mandar()}>
+        {avisoNuvem ? (
+          <p id={AVISO_MARCAS_ID} className="mcp-aviso-nuvem">
+            {estudio.avisoNuvem}
+          </p>
+        ) : null}
+        <button
+          type="button"
+          disabled={!marcas.length || busy}
+          aria-describedby={avisoNuvem ? AVISO_MARCAS_ID : undefined}
+          onClick={() => void mandar()}
+        >
           {busy ? t.enviando : marcas.length === 1 ? t.mandarUm : preencher(t.mandar, { n: marcas.length })}
         </button>
         {erro ? (
