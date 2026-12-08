@@ -44,44 +44,48 @@ async function perguntar(
   jogo: Jogo,
   chave: string,
 ): Promise<{ ok: boolean; codigo?: "ia_falhou"; texto: string; chamadas: Chamada[] }> {
-  const resposta = await fetch("https://api.x.ai/v1/chat/completions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${chave}` },
-    signal: AbortSignal.timeout(45000),
-    body: JSON.stringify({
-      model: MODELO_GROK,
-      temperature: 0.2,
-      max_tokens: 900,
-      messages: [
-        { role: "system", content: sistema(id, jogo) },
-        { role: "user", content: pedido },
-      ],
-      tools: ferramentas(),
-      tool_choice: "auto",
-    }),
-  });
-  if (!resposta.ok) {
-    await resposta.text().catch(() => "");
+  try {
+    const resposta = await fetch("https://api.x.ai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${chave}` },
+      signal: AbortSignal.timeout(45000),
+      body: JSON.stringify({
+        model: MODELO_GROK,
+        temperature: 0.2,
+        max_tokens: 900,
+        messages: [
+          { role: "system", content: sistema(id, jogo) },
+          { role: "user", content: pedido },
+        ],
+        tools: ferramentas(),
+        tool_choice: "auto",
+      }),
+    });
+    if (!resposta.ok) {
+      await resposta.text().catch(() => "");
+      return { ok: false, codigo: "ia_falhou", texto: "", chamadas: [] };
+    }
+    const corpo = (await resposta.json()) as {
+      choices?: Array<{ message?: { content?: string | null; tool_calls?: Array<{ function?: { name?: string; arguments?: string } }> } }>;
+    };
+    const mensagem = corpo.choices?.[0]?.message;
+    const chamadas: Chamada[] = [];
+    for (const call of mensagem?.tool_calls ?? []) {
+      const nome = call.function?.name ?? "";
+      if (!nome || nome === "agentes.rodar") continue;
+      let args: Record<string, unknown> = {};
+      try {
+        const cru = JSON.parse(call.function?.arguments || "{}") as unknown;
+        if (cru && typeof cru === "object" && !Array.isArray(cru)) args = cru as Record<string, unknown>;
+      } catch {
+        continue;
+      }
+      chamadas.push({ nome, args });
+    }
+    return { ok: true, texto: (mensagem?.content || "").trim().slice(0, 280), chamadas: chamadas.slice(0, LIMITE) };
+  } catch {
     return { ok: false, codigo: "ia_falhou", texto: "", chamadas: [] };
   }
-  const corpo = (await resposta.json()) as {
-    choices?: Array<{ message?: { content?: string | null; tool_calls?: Array<{ function?: { name?: string; arguments?: string } }> } }>;
-  };
-  const mensagem = corpo.choices?.[0]?.message;
-  const chamadas: Chamada[] = [];
-  for (const call of mensagem?.tool_calls ?? []) {
-    const nome = call.function?.name ?? "";
-    if (!nome || nome === "agentes.rodar") continue;
-    let args: Record<string, unknown> = {};
-    try {
-      const cru = JSON.parse(call.function?.arguments || "{}") as unknown;
-      if (cru && typeof cru === "object" && !Array.isArray(cru)) args = cru as Record<string, unknown>;
-    } catch {
-      continue;
-    }
-    chamadas.push({ nome, args });
-  }
-  return { ok: true, texto: (mensagem?.content || "").trim().slice(0, 280), chamadas: chamadas.slice(0, LIMITE) };
 }
 
 async function aplicar(jogo: Jogo, nome: string, args: Record<string, unknown>): Promise<{ ok: boolean; text: string; jogo: Jogo }> {
