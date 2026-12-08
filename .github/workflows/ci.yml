@@ -1,0 +1,57 @@
+# CI inicial do NeuralGames. Roda em PRs e na main.
+# Node 22, como no README e no guia da Vercel.
+# As actions são pinadas pelo SHA, no molde do security.yml do LocalNeuron.
+# O npm audit é bloqueante nas dependências de produção (alto ou crítico).
+# O job da tríade só roda quando o script do changelog já existe no commit.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  conferir:
+    name: typecheck, lint, test, build e audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: typecheck
+        run: npm run typecheck
+
+      - name: lint
+        run: npm run lint
+
+      - name: test
+        run: npm test
+
+      - name: build
+        run: npm run build
+
+      - name: npm audit (produção, alto ou crítico, bloqueante)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Conferir package.json e CHANGELOG
+        if: hashFiles('scripts/check-release-version.mjs') != ''
+        run: node scripts/check-release-version.mjs
