@@ -6,11 +6,11 @@ O fluxo de release só continua quando três valores são iguais: a tag `vX.Y.Z`
 
 ## [Não publicado]
 
-Nada nesta seção: a 0.1.0 já reúne os PRs #1 a #15, que estão na `main` `e101938`.
+Nada nesta seção: a 0.1.0 já reúne os PRs #1 a #16 e #19, que estão na `main` `69c38f3`.
 
-## [0.1.0] - 2026-12-07
+## [0.1.0] - 2026-12-08
 
-Primeira versão numerada. Resume o que entrou na `main` até o commit `e101938` (PRs #1 a #15). Ainda não há tag. A data é 7 de dezembro de 2026 (horário de Brasília); se a tag cair noutro dia, ajuste-a antes de publicar.
+Primeira versão numerada. Resume o que entrou na `main` até o commit `69c38f3` (PRs #1 a #16 e #19). Ainda não há tag. A data é 8 de dezembro de 2026 (horário de Brasília); se a tag cair noutro dia, ajuste-a antes de publicar.
 
 ### Adicionado
 
@@ -24,6 +24,7 @@ Primeira versão numerada. Resume o que entrou na `main` até o commit `e101938`
 - Aba Publicar: conferência local, no navegador, de chave de IA no código e de chamada paga. Nada é enviado; a publicação fica bloqueada até a chave sair; a conferência não estima valor em dinheiro (#9).
 - Prévia do `play_test`: a IA prova o jogo numa simulação (sem desenhar e sem alterar o documento) e devolve o resultado, a trilha e o ponto de falha. O conserto proposto só entra no jogo depois do ok da pessoa (#11).
 - Textos e mensagens de erro em pt-BR e inglês, com um idioma só gravado em `neuralgames.packs.lingua`. As abas, a prévia, a biblioteca, `/jogar` e as frases de falha passam aos dois idiomas. Sem função nova (#14).
+- Aviso antes de «Rodar agentes», na Mesa: antes do clique, a pessoa vê que o pedido e um resumo do jogo vão para a IA conectada, na nuvem. Sem IA, aparece só «Sem IA»; no site público o aviso não aparece. `GET /api/agentes` diz só se há IA configurada, sem expor a chave (#19).
 
 ### Alterado
 
@@ -35,3 +36,4 @@ Primeira versão numerada. Resume o que entrou na `main` até o commit `e101938`
 - Contraste da biblioteca, sobreposição da prévia com o Ajuste fino na coluna estreita, e o guardar que duplicava o jogo (#10).
 - `regra.criar` recusa condição ou efeito que o motor não entende; o fim da prova e as mensagens do MCP deixam de se comportar de forma inconsistente com o código (#12).
 - Títulos de `/assets-pedidos` e `/protocolo` no formato `Nome — Neuron Hub`, nos dois idiomas. O som instalado passa a ser servido por `/api/sons` e o botão Ouvir avisa quando o arquivo não está no disco. A rota não sai da pasta de sons (recusa travessia, caminho absoluto, byte nulo e extensão que não é áudio). No lote, `entidade.criar` com id já existente atualiza essa peça e o lote segue; fora do lote, id repetido continua recusado. O resultado do `play_test` deixa de reduzir o palco 2D (#15).
+- Pendências de revisão: os testes do PWA rodam sempre e só pulam quando a pasta do ambiente não existe; inglês da Mesa revisto; `<html lang>` segue o idioma guardado; no lote, atualizar uma peça existente funciona no teto de 1200 entidades; a proposta de conserto do `play_test` recusa `entidade.criar` com id existente e `lote` (#16).
