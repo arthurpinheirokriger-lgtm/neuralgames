@@ -1543,3 +1543,11 @@ a.mcp-brand {
 .mcp-placar:empty {
   display: none;
 }
+
+/* Aviso de «Rodar agentes»: tinta clara no painel da Mesa (contraste ≥ 4,5). */
+.mcp-aviso-nuvem {
+  color: var(--color-fg);
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}

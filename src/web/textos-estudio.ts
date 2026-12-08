@@ -88,6 +88,8 @@ export type Estudio = {
   pedidoVazio: string;
   equipeCalada: string;
   equipeFalhou: string;
+  avisoNuvem: string;
+  semIa: string;
   copiado: string;
   copiarFalhou: string;
   ferramenta: string;
@@ -209,7 +211,10 @@ export const ESTUDIO: Record<Lingua, Estudio> = {
     cadaAgente: "Cada agente tem o motor inteiro. A função só diz por onde começa.",
     pedidoVazio: "Escreva o pedido e deixe ao menos um agente ligado.",
     equipeCalada: "A equipe não respondeu.",
-    equipeFalhou: "Não foi possível falar com o Grok.",
+    equipeFalhou: "A IA conectada não respondeu. Tente de novo ou use o Ajuste fino.",
+    avisoNuvem:
+      "Este botão envia o seu pedido e um resumo do seu jogo (até 1.200 caracteres) para a IA conectada, na nuvem. A sua chave fica neste computador. O Ajuste fino roda no seu computador.",
+    semIa: "Nenhuma IA está conectada. Conecte uma em Conectar, ou use o Ajuste fino.",
     copiado: "Documento copiado.",
     copiarFalhou: "Não foi possível copiar.",
     ferramenta: "Ferramenta",
@@ -313,7 +318,10 @@ export const ESTUDIO: Record<Lingua, Estudio> = {
     cadaAgente: "Each agent has the whole engine. The role only says where it starts.",
     pedidoVazio: "Write the request and leave at least one agent on.",
     equipeCalada: "The team did not answer.",
-    equipeFalhou: "Couldn't reach Grok.",
+    equipeFalhou: "The connected AI didn't respond. Try again or use Fine tuning.",
+    avisoNuvem:
+      "This button sends your request and a summary of your game (up to 1,200 characters) to the connected AI, in the cloud. Your key stays on this computer. Fine tuning runs on your computer.",
+    semIa: "No AI is connected. Connect one in Connect, or use Fine tuning.",
     copiado: "Document copied.",
     copiarFalhou: "Couldn't copy.",
     ferramenta: "Tool",

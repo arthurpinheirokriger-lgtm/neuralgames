@@ -37,6 +37,7 @@ import { fetchAutenticado } from "./cliente";
 import { guardarAviso, textoConfirmacao } from "./biblioteca-local";
 import { guardarJogo, responderNoNavegador } from "./navegador";
 import { enderecoLocal } from "./publico";
+import { AVISO_RODAR_ID, blocoDoBotao, notaAposRodar, situacaoDoBotao } from "./aviso-agentes";
 import { PacksPainel } from "./PacksPainel";
 import { OrigemPainel } from "./OrigemPainel";
 import { ConferenciaPainel } from "./ConferenciaPainel";
@@ -114,6 +115,7 @@ export function Console() {
     Array<{ id: string; nome: string; ok: boolean; texto: string }>
   >([]);
   const [note, setNote] = useState("");
+  const [conectada, setConectada] = useState<boolean | null>(null);
   const [seq, setSeq] = useState(1);
   const fonteRef = useRef<HTMLTextAreaElement>(null);
   const [focoCodigo, setFocoCodigo] = useState<{ linha: number; seq: number } | null>(null);
@@ -126,6 +128,27 @@ export function Console() {
   frasesRef.current = frases;
   const linguaRef = useRef(linguaUi);
   linguaRef.current = linguaUi;
+
+  useEffect(() => {
+    if (web) return;
+    let ativo = true;
+    void fetchAutenticado("/api/agentes")
+      .then(async (resposta) => {
+        if (!ativo) return;
+        if (!resposta.ok) {
+          setConectada(false);
+          return;
+        }
+        const data = (await resposta.json()) as { conectada?: unknown };
+        setConectada(data.conectada === true);
+      })
+      .catch(() => {
+        if (ativo) setConectada(false);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [web]);
 
   useEffect(() => {
     setLog((atual) => atual.map((linha) => (linha.id === "intro" ? { ...linha, body: frases.introMesa } : linha)));
@@ -425,10 +448,20 @@ export function Console() {
       };
       const next = sanitizeJogo(data.jogo);
       if (next) remember(next);
-      setRelatos(data.agentes ?? []);
-      setNote(data.texto || data.erro || frasesRef.current.equipeCalada);
+      const frasesAtuais = frasesRef.current;
+      const nota = notaAposRodar(
+        { status: resposta.status, ok: data.ok === true, texto: data.texto || data.erro || "" },
+        frasesAtuais,
+      );
+      const lista = (data.agentes ?? []).map((relato) =>
+        relato.ok ? relato : { ...relato, texto: frasesAtuais.equipeFalhou },
+      );
+      const falhaIa =
+        resposta.status === 502 || resposta.status === 503 || (!data.ok && resposta.status >= 500);
+      setRelatos(resposta.status === 503 ? [] : lista);
+      setNote(falhaIa ? nota : lista.length ? lista.map((item) => `${item.nome}: ${item.texto}`).join(" | ") : nota);
     } catch {
-      setNote(frasesRef.current.equipeFalhou);
+      setNote(notaAposRodar({ status: 0, ok: false, texto: "" }, frasesRef.current));
       setRelatos([]);
     } finally {
       setBusy(false);
@@ -496,6 +529,9 @@ export function Console() {
       setNote(frasesRef.current.copiarFalhou);
     }
   }
+
+  const situacao = situacaoDoBotao({ publico: web, conectada });
+  const bloco = blocoDoBotao(situacao);
 
   return (
     <div className="mcp">
@@ -774,21 +810,29 @@ export function Console() {
                 </button>
               ))}
             </div>
-            {web ? (
+            {situacao === "publico" ? (
               <p className="mcp-note">
                 {frases.notaEquipeWeb}{" "}
                 <a href={linguaUi === "en" ? "/en/connect" : "/conectar"}>{frases.conectar}</a>.
               </p>
-            ) : (
+            ) : null}
+            {bloco.aviso ? (
+              <p id={AVISO_RODAR_ID} className="mcp-aviso-nuvem">
+                {frases.avisoNuvem}
+              </p>
+            ) : null}
+            {bloco.botao ? (
               <button
                 type="button"
                 className="is-primary"
+                aria-describedby={AVISO_RODAR_ID}
                 onClick={() => void rodarEquipe()}
                 disabled={busy}
               >
                 {frases.rodarAgentes}
               </button>
-            )}
+            ) : null}
+            {bloco.semIa ? <p className="mcp-aviso-nuvem">{frases.semIa}</p> : null}
             <p className="mcp-note">
               {frases.cadaAgente}
             </p>
