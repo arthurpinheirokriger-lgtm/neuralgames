@@ -1,4 +1,4 @@
-# neuralGAmes
+# NeuralGames
 
 Motor para uma IA gravar jogos 2D e 3D. A IA chama uma ferramenta. A pessoa vê a prévia. O que fica gravado é o documento do jogo, não um executável solto.
 
@@ -30,7 +30,7 @@ A execução de código fica desligada. Para ligar, `NEURALGAMES_EXEC_ENABLED=tr
 
 Por padrão não há CORS. Host e Origin precisam ser localhost, 127.0.0.1 ou ::1, salvo allowlist no `.env.example`. Um `Content-Type` que não seja `application/json` recebe 415.
 
-A chave da xAI (`XAI_API_KEY`) só entra na ferramenta que manda um pedido aos agentes, e só depois do token. Sem ela, essa ferramenta responde que o Grok não está disponível neste ambiente.
+A chave da xAI (`XAI_API_KEY`) só entra na ferramenta que manda um pedido aos agentes, e só depois do token. Sem ela, essa ferramenta responde o código `ia_sem_chave`: não há uma IA conectada neste ambiente.
 
 Modelos, sprites, música e sons listados em `MISSING_ASSETS.md` não vieram neste repositório. A prévia ainda desenha formas e cores. O arquivo correspondente precisa existir em `public/` para o modelo, o sprite ou o som aparecer.
 

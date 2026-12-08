@@ -1,3 +1,5 @@
+import { TEXTOS_EQUIPE } from "../web/textos-estudio.ts";
+
 export const PROTOCOLO = "1.2.0";
 
 export type ToolDef = {
@@ -520,7 +522,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: "agentes.rodar",
-    description: "Manda o pedido ao Grok. Cada agente tem acesso a todas as ferramentas e eles trabalham ao mesmo tempo.",
+    description: TEXTOS_EQUIPE.pt.agentesRodar,
     inputSchema: {
       type: "object",
       required: ["pedido"],

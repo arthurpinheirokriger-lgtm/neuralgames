@@ -1,7 +1,7 @@
 import { applyTool } from "./apply";
 import { emptyJogo, sanitizeJogo, type Jogo } from "./document";
 import type { Proposta, ProvaVista } from "./playtest";
-import { TOOLS } from "./schema";
+import { PROTOCOLO, TOOLS } from "./schema";
 
 export type RpcId = string | number | null;
 
@@ -13,7 +13,7 @@ export type RpcResponse = {
 };
 
 const INSTRUCTIONS =
-  "neuralGAmes 1.1.0 é uma engine de jogos e IA. agentes.rodar manda um pedido ao Grok. Cada agente tem acesso a todas as ferramentas e eles trabalham ao mesmo tempo. projeto.salvar guarda o jogo. javascript, python com def tick e c++ com void tick() entram na cena. play_test prova sem desenhar. A proposta volta só na resposta desta chamada: não é gravada nem fica guardada. A pessoa testa o conserto na prévia. A IA não grava o conserto. Packs do SSD: assets_list_packs, assets_search, assets_request_install e assets_install. Packs do manifesto: packs_list e install_pack. install_pack só abre pedido. A pessoa aprova na aba Packs do estúdio. A IA não aprova.";
+  `NeuralGames ${PROTOCOLO} é uma engine de jogos e IA. agentes.rodar manda um pedido à IA conectada. Cada agente tem acesso a todas as ferramentas e eles trabalham ao mesmo tempo. projeto.salvar guarda o jogo. javascript, python com def tick e c++ com void tick() entram na cena. play_test prova sem desenhar. A proposta volta só na resposta desta chamada: não é gravada nem fica guardada. A pessoa testa o conserto na prévia. A IA não grava o conserto. Packs do SSD: assets_list_packs, assets_search, assets_request_install e assets_install. Packs do manifesto: packs_list e install_pack. install_pack só abre pedido. A pessoa aprova na aba Packs do estúdio. A IA não aprova.`;
 
 function fail(id: RpcId, code: number, message: string): RpcResponse {
   return { jsonrpc: "2.0", id, error: { code, message } };
@@ -67,7 +67,7 @@ export function handleRpc(body: unknown): RpcResponse | RpcResponse[] {
     return ok(id, {
       protocolVersion: "2024-11-05",
       capabilities: { tools: { listChanged: false }, resources: {}, prompts: {} },
-      serverInfo: { name: "neuralgames-mcp", version: "1.1.0", title: "neuralGAmes" },
+      serverInfo: { name: "neuralgames-mcp", version: PROTOCOLO, title: "NeuralGames" },
       instructions: INSTRUCTIONS,
     });
   }

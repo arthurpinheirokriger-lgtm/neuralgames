@@ -4,12 +4,14 @@ import { sanitizeJogo, type Jogo } from "@/mcp/document";
 import { executar, linguagemDe } from "@/mcp/run.server";
 import { rodarAgentes } from "@/mcp/agentes.server";
 import { abrirProjeto, listarProjetos, salvarProjeto } from "@/mcp/projetos.server";
-import { guardar } from "@/mcp/porta.server";
+import { guardar, linguaDoPedido } from "@/mcp/porta.server";
 import { ehFerramentaAsset, executarFerramentaAssets } from "@/mcp/asset-packs";
 import { ehFerramentaPack, executarFerramentaPacks } from "@/mcp/packs-remotos";
 import { ausenteNoPublico } from "@/mcp/publico";
 import { aplicarRegistros } from "@/mcp/origem";
-import { resolveTool } from "@/mcp/schema";
+import { PROTOCOLO, resolveTool } from "@/mcp/schema";
+import { ehCodigoAgente, textoDoCodigo } from "@/mcp/erros-agentes";
+import type { LinguaEquipe } from "@/web/textos-estudio";
 
 function json(body: unknown, status = 200) {
   return Response.json(body, { status });
@@ -19,11 +21,19 @@ function comoTexto(valor: unknown) {
   return typeof valor === "string" ? valor : "";
 }
 
-function resposta(id: RpcResponse["id"], text: string, jogo: Jogo | null, isError = false): RpcResponse {
-  return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text }], structuredContent: { jogo }, isError } };
+function resposta(id: RpcResponse["id"], text: string, jogo: Jogo | null, isError = false, codigo?: string): RpcResponse {
+  const structured: { jogo: Jogo | null; codigo?: string } = { jogo };
+  if (codigo) structured.codigo = codigo;
+  return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text }], structuredContent: structured, isError } };
 }
 
-async function despacharProjeto(nome: string, args: Record<string, unknown>, jogo: Jogo | null, id: RpcResponse["id"]): Promise<RpcResponse | null> {
+async function despacharProjeto(
+  nome: string,
+  args: Record<string, unknown>,
+  jogo: Jogo | null,
+  id: RpcResponse["id"],
+  lingua: LinguaEquipe,
+): Promise<RpcResponse | null> {
   if (nome !== "projeto.salvar" && nome !== "projeto.abrir" && nome !== "projeto.listar" && nome !== "project.save" && nome !== "project.open" && nome !== "project.list") {
     return null;
   }
@@ -36,12 +46,12 @@ async function despacharProjeto(nome: string, args: Record<string, unknown>, jog
     if (!projeto) return resposta(id, "projeto não encontrado", jogo, true);
     return resposta(id, `projeto ${projeto.id} ${projeto.nome} /jogar/${projeto.id}`, projeto.jogo);
   }
-  if (!jogo) return resposta(id, "documento inválido", null, true);
+  if (!jogo) return resposta(id, textoDoCodigo("documento_invalido", lingua), null, true, "documento_invalido");
   const projeto = await salvarProjeto(comoTexto(args.nome) || jogo.titulo || "jogo", jogo, comoTexto(args.id));
   return resposta(id, `projeto ${projeto.id} /jogar/${projeto.id}`, jogo);
 }
 
-async function despachar(body: unknown): Promise<RpcResponse | RpcResponse[]> {
+async function despachar(body: unknown, linguaMensagem: LinguaEquipe): Promise<RpcResponse | RpcResponse[]> {
   if (!body || typeof body !== "object" || Array.isArray(body)) return handleRpc(body);
   const data = body as Record<string, unknown>;
   const params = data.params && typeof data.params === "object" && !Array.isArray(data.params) ? (data.params as Record<string, unknown>) : null;
@@ -60,13 +70,14 @@ async function despachar(body: unknown): Promise<RpcResponse | RpcResponse[]> {
       const comOrigem = jogo && saida.origens?.length ? aplicarRegistros(jogo, saida.origens, "pack") : jogo;
       return resposta(id, saida.texto, comOrigem, !saida.ok);
     }
-    const projeto = await despacharProjeto(nome, args, jogo, id);
+    const projeto = await despacharProjeto(nome, args, jogo, id, linguaMensagem);
     if (projeto) return projeto;
     if ((nome === "agentes.rodar" || nome === "agents.run") && jogo) {
       const pedido = comoTexto(args.pedido);
       const escolhidos = Array.isArray(args.agentes) ? args.agentes.filter((item) => typeof item === "string") : ["codigo", "design", "mapa", "narrativa", "teste"];
       const equipe = await rodarAgentes(pedido, escolhidos, jogo);
-      return resposta(id, equipe.texto, equipe.jogo, !equipe.ok);
+      const texto = equipe.codigo && ehCodigoAgente(equipe.codigo) ? textoDoCodigo(equipe.codigo, linguaMensagem) : equipe.texto;
+      return resposta(id, texto, equipe.jogo, !equipe.ok, equipe.codigo);
     }
   }
   if (data.method !== "tools/call" || (nome !== "codigo.rodar" && nome !== "code.run") || !params) return handleRpc(body);
@@ -103,7 +114,7 @@ export const Route = createFileRoute("/api/mcp")({
         return guardar(request, () =>
           json({
             name: "neuralgames-mcp",
-            protocol: "1.1.0",
+            protocol: PROTOCOLO,
             transport: "POST JSON-RPC",
             sdk: "/sdk/neuralgames.js",
             instructions:
@@ -115,13 +126,21 @@ export const Route = createFileRoute("/api/mcp")({
         const ausente = ausenteNoPublico();
         if (ausente) return ausente;
         return guardar(request, async () => {
+          const lingua = linguaDoPedido(request.headers.get("accept-language"));
           let body: unknown;
           try {
             body = await request.json();
           } catch {
-            return json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "JSON inválido" } }, 400);
+            return json(
+              {
+                jsonrpc: "2.0",
+                id: null,
+                error: { code: -32700, message: textoDoCodigo("json_invalido", lingua), data: { codigo: "json_invalido" } },
+              },
+              400,
+            );
           }
-          return json(await despachar(body));
+          return json(await despachar(body, lingua));
         });
       },
     },

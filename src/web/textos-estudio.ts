@@ -379,3 +379,25 @@ export const PAGINAS: Record<Lingua, Paginas> = {
     erroCorpo: "An unexpected error occurred. Try reloading the page.",
   },
 };
+
+/** Frases da equipe que a tela e as rotas montam a partir do código de erro. */
+export const TEXTOS_EQUIPE = {
+  pt: {
+    pedidoAusente: "Escreva o pedido para a equipe.",
+    agentesAusentes: "Escolha pelo menos um agente.",
+    jsonPedido: "O pedido não é um JSON válido.",
+    documentoInvalido: "O documento não é válido.",
+    leituraIa: "Não deu para saber se há uma IA conectada.",
+    agentesRodar: "Manda o pedido à IA conectada. Cada agente tem acesso a todas as ferramentas e eles trabalham ao mesmo tempo.",
+  },
+  en: {
+    pedidoAusente: "Write the request for the team.",
+    agentesAusentes: "Choose at least one agent.",
+    jsonPedido: "The request is not valid JSON.",
+    documentoInvalido: "The document is not valid.",
+    leituraIa: "Couldn't tell whether an AI is connected.",
+    agentesRodar: "Sends the request to the connected AI. Each agent can use every tool, and they work at the same time.",
+  },
+} as const;
+
+export type LinguaEquipe = keyof typeof TEXTOS_EQUIPE;

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { TEXTOS } from "../web/textos.ts";
+import { TEXTOS_EQUIPE } from "../web/textos-estudio.ts";
 import { AVISO_RODAR_ID, blocoDoBotao, notaAposRodar, situacaoDoBotao } from "./aviso-agentes.ts";
 import { iaConectada } from "./ia-conectada.ts";
 
@@ -80,6 +81,21 @@ describe("aviso de Rodar agentes", () => {
     assert.equal(bloco.aviso, false);
     assert.equal(bloco.semIa, false);
     assert.equal(bloco.botao, false);
+    assert.equal(bloco.leitura, false);
+  });
+
+  it("falha ao ler o status não vira Sem IA", () => {
+    const situacao = situacaoDoBotao({ publico: false, conectada: false, leitura: "falha" });
+    const bloco = blocoDoBotao(situacao);
+    assert.equal(situacao, "leitura");
+    assert.equal(bloco.semIa, false);
+    assert.equal(bloco.aviso, false);
+    assert.equal(bloco.leitura, true);
+    assert.match(mesa, /leituraDoStatus\(null\)/);
+    assert.match(mesa, /\{bloco\.leitura \? <p className="mcp-aviso-nuvem">\{frasesNota\.leituraIa\}<\/p>/);
+    assert.equal(mesa.includes("setConectada(false)"), false);
+    assert.equal(TEXTOS_EQUIPE.pt.leituraIa, "Não deu para saber se há uma IA conectada.");
+    assert.equal(TEXTOS_EQUIPE.en.leituraIa, "Couldn't tell whether an AI is connected.");
   });
 
   it("a frase de erro aparece quando a IA não responde", () => {
@@ -131,6 +147,8 @@ describe("textos do aviso nos dois idiomas", () => {
       TEXTOS.en.estudio.equipeFalhou,
       TEXTOS.pt.estudio.semIa,
       TEXTOS.en.estudio.semIa,
+      ...Object.values(TEXTOS_EQUIPE.pt),
+      ...Object.values(TEXTOS_EQUIPE.en),
     ];
     for (const frase of frases) {
       assert.equal(PROIBIDO.test(frase), false, frase);
@@ -167,7 +185,8 @@ describe("presença da IA", () => {
     assert.equal(corpo, '{"conectada":true}');
     assert.equal(corpo.includes(segredo), false);
     assert.match(rota, /GET: async \(\{ request \}\) => \{[\s\S]*?recusarAgentesPublicos\(\)[\s\S]*?iaConectada\(\)/);
-    assert.match(rota, /Response\.json\(\{ conectada: iaConectada\(\) \}\)/);
+    assert.match(rota, /respostaStatusIa\(iaConectada\(\)\)/);
+    assert.equal(rota.includes("não está"), false);
     assert.equal(mesa.includes("XAI_API_KEY"), false);
     assert.equal(mesa.includes("ia-conectada"), false);
   });

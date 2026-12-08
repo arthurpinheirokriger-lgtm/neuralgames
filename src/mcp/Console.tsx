@@ -38,6 +38,7 @@ import { guardarAviso, textoConfirmacao } from "./biblioteca-local";
 import { guardarJogo, responderNoNavegador } from "./navegador";
 import { enderecoLocal } from "./publico";
 import { AVISO_RODAR_ID, blocoDoBotao, notaAposRodar, situacaoDoBotao } from "./aviso-agentes";
+import { leituraDoStatus, type LeituraIa } from "./erros-agentes";
 import { PacksPainel } from "./PacksPainel";
 import { OrigemPainel } from "./OrigemPainel";
 import { ConferenciaPainel } from "./ConferenciaPainel";
@@ -46,6 +47,7 @@ import { SonsPainel } from "./SonsPainel";
 import { mensagemDaResposta } from "./fim";
 import { useLinguaUi } from "./lingua-ui";
 import { TEXTOS } from "../web/textos";
+import { TEXTOS_EQUIPE } from "../web/textos-estudio";
 import { aplicarRegistros, dataLocal, registrarImportado } from "./origem";
 import { comEscolha } from "./sons";
 import { definirEscolhasSom } from "./som";
@@ -61,7 +63,7 @@ type LogLine = { id: string; ok: boolean; title: string; body: string };
 const INTRO: LogLine = {
   id: "intro",
   ok: true,
-  title: "neuralGAmes",
+  title: "NeuralGames",
   body: TEXTOS.pt.estudio.introMesa,
 };
 
@@ -116,6 +118,7 @@ export function Console() {
   >([]);
   const [note, setNote] = useState("");
   const [conectada, setConectada] = useState<boolean | null>(null);
+  const [leituraStatus, setLeituraStatus] = useState<LeituraIa>("pendente");
   const [seq, setSeq] = useState(1);
   const fonteRef = useRef<HTMLTextAreaElement>(null);
   const [focoCodigo, setFocoCodigo] = useState<{ linha: number; seq: number } | null>(null);
@@ -124,26 +127,30 @@ export function Console() {
   const [quadroTeste, setQuadroTeste] = useState(0);
   const [linguaUi, escolherLingua] = useLinguaUi();
   const frases = TEXTOS[linguaUi].estudio;
-  const frasesRef = useRef(frases);
-  frasesRef.current = frases;
+  const frasesNota = { ...frases, ...TEXTOS_EQUIPE[linguaUi] };
+  const frasesRef = useRef(frasesNota);
+  frasesRef.current = frasesNota;
   const linguaRef = useRef(linguaUi);
   linguaRef.current = linguaUi;
 
   useEffect(() => {
     if (web) return;
     let ativo = true;
-    void fetchAutenticado("/api/agentes")
+    void fetchAutenticado("/api/agentes", { cache: "no-store" })
       .then(async (resposta) => {
         if (!ativo) return;
-        if (!resposta.ok) {
-          setConectada(false);
-          return;
-        }
-        const data = (await resposta.json()) as { conectada?: unknown };
-        setConectada(data.conectada === true);
+        let corpo: { conectada?: unknown } | null = null;
+        if (resposta.ok) corpo = (await resposta.json()) as { conectada?: unknown };
+        const lido = leituraDoStatus(resposta.ok ? { ok: true, conectada: corpo?.conectada } : { ok: false });
+        if (!ativo) return;
+        setConectada(lido.conectada);
+        setLeituraStatus(lido.leitura);
       })
       .catch(() => {
-        if (ativo) setConectada(false);
+        if (!ativo) return;
+        const lido = leituraDoStatus(null);
+        setConectada(lido.conectada);
+        setLeituraStatus(lido.leitura);
       });
     return () => {
       ativo = false;
@@ -443,6 +450,7 @@ export function Console() {
         ok?: boolean;
         texto?: string;
         erro?: string;
+        codigo?: string;
         jogo?: unknown;
         agentes?: Array<{ id: string; nome: string; ok: boolean; texto: string }>;
       };
@@ -450,7 +458,12 @@ export function Console() {
       if (next) remember(next);
       const frasesAtuais = frasesRef.current;
       const nota = notaAposRodar(
-        { status: resposta.status, ok: data.ok === true, texto: data.texto || data.erro || "" },
+        {
+          status: resposta.status,
+          ok: data.ok === true,
+          texto: data.texto || data.erro || "",
+          codigo: typeof data.codigo === "string" ? data.codigo : undefined,
+        },
         frasesAtuais,
       );
       const lista = (data.agentes ?? []).map((relato) =>
@@ -530,7 +543,7 @@ export function Console() {
     }
   }
 
-  const situacao = situacaoDoBotao({ publico: web, conectada });
+  const situacao = situacaoDoBotao({ publico: web, conectada, leitura: leituraStatus });
   const bloco = blocoDoBotao(situacao);
 
   return (
@@ -539,7 +552,7 @@ export function Console() {
         <a className="mcp-brand" href="/">
           <span className="mcp-mark" aria-hidden />
           <div>
-            <strong>neuralGAmes</strong>
+            <strong>NeuralGames</strong>
             <em>Engine</em>
           </div>
         </a>
@@ -833,6 +846,7 @@ export function Console() {
               </button>
             ) : null}
             {bloco.semIa ? <p className="mcp-aviso-nuvem">{frases.semIa}</p> : null}
+            {bloco.leitura ? <p className="mcp-aviso-nuvem">{frasesNota.leituraIa}</p> : null}
             <p className="mcp-note">
               {frases.cadaAgente}
             </p>
