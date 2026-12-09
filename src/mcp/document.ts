@@ -239,7 +239,7 @@ export function emptyJogo(): Jogo {
     codigo: {
       javascript: "function tick(api) {\n  // api.tecla('KeyD')  api.impulso(1, 0)  api.pular()  api.animar('anda')\n}\n",
       python: "def tick(api):\n    if api.tecla('KeyD'):\n        api.impulso(1, 0)\n    if api.tecla('KeyA'):\n        api.impulso(-1, 0)\n    if api.tecla('Space'):\n        api.pular()\n",
-      cpp: "#include <iostream>\nint main() {\n  std::cout << \"neuralGAmes\\n\";\n}\n\nvoid tick() {\n  if (tecla(\"KeyD\")) impulso(1, 0);\n  if (tecla(\"KeyA\")) impulso(-1, 0);\n  if (tecla(\"Space\")) pular();\n}\n",
+      cpp: "#include <iostream>\nint main() {\n  std::cout << \"NeuralGames\\n\";\n}\n\nvoid tick() {\n  if (tecla(\"KeyD\")) impulso(1, 0);\n  if (tecla(\"KeyA\")) impulso(-1, 0);\n  if (tecla(\"Space\")) pular();\n}\n",
     },
     entidades: [],
     regras: [],

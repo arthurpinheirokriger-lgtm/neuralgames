@@ -1,6 +1,7 @@
 import { applyTool } from "./apply";
 import { deployPublico, TEXTO_SEM_IA } from "./publico.ts";
 import { EQUIPE, ehAgente, type AgenteId } from "./agentes";
+import type { CodigoAgente } from "./erros-agentes.ts";
 import type { Jogo } from "./document";
 import { abrirProjeto, listarProjetos, salvarProjeto } from "./projetos.server";
 import { executar, linguagemDe } from "./run.server";
@@ -10,7 +11,7 @@ import { leitura } from "./sim";
 const LIMITE = 8;
 const MODELO_GROK = "grok-4.5";
 
-export type Relato = { id: AgenteId; nome: string; ok: boolean; texto: string; chamadas: string[] };
+export type Relato = { id: AgenteId; nome: string; ok: boolean; texto: string; chamadas: string[]; codigo?: "ia_falhou" };
 
 type Chamada = { nome: string; args: Record<string, unknown> };
 
@@ -28,7 +29,7 @@ function ferramentas() {
 function sistema(id: AgenteId, jogo: Jogo) {
   const agente = EQUIPE.find((item) => item.id === id)!;
   return [
-    `Você é o agente ${agente.nome} da engine neuralGAmes.`,
+    `Você é o agente ${agente.nome} da engine NeuralGames.`,
     "Acesso total: qualquer ferramenta serve, menos agentes.rodar. A função só diz por onde começar.",
     agente.papel,
     `Até ${LIMITE} ferramentas nesta resposta. Não repita o que outra parte do pedido já resolve.`,
@@ -37,45 +38,54 @@ function sistema(id: AgenteId, jogo: Jogo) {
   ].join("\n");
 }
 
-async function perguntar(id: AgenteId, pedido: string, jogo: Jogo, chave: string): Promise<{ ok: boolean; texto: string; chamadas: Chamada[] }> {
-  const resposta = await fetch("https://api.x.ai/v1/chat/completions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${chave}` },
-    signal: AbortSignal.timeout(45000),
-    body: JSON.stringify({
-      model: MODELO_GROK,
-      temperature: 0.2,
-      max_tokens: 900,
-      messages: [
-        { role: "system", content: sistema(id, jogo) },
-        { role: "user", content: pedido },
-      ],
-      tools: ferramentas(),
-      tool_choice: "auto",
-    }),
-  });
-  if (!resposta.ok) {
-    const detalhe = (await resposta.text()).slice(0, 180);
-    return { ok: false, texto: `Grok recusou (${resposta.status}). ${detalhe}`, chamadas: [] };
-  }
-  const corpo = (await resposta.json()) as {
-    choices?: Array<{ message?: { content?: string | null; tool_calls?: Array<{ function?: { name?: string; arguments?: string } }> } }>;
-  };
-  const mensagem = corpo.choices?.[0]?.message;
-  const chamadas: Chamada[] = [];
-  for (const call of mensagem?.tool_calls ?? []) {
-    const nome = call.function?.name ?? "";
-    if (!nome || nome === "agentes.rodar") continue;
-    let args: Record<string, unknown> = {};
-    try {
-      const cru = JSON.parse(call.function?.arguments || "{}") as unknown;
-      if (cru && typeof cru === "object" && !Array.isArray(cru)) args = cru as Record<string, unknown>;
-    } catch {
-      continue;
+async function perguntar(
+  id: AgenteId,
+  pedido: string,
+  jogo: Jogo,
+  chave: string,
+): Promise<{ ok: boolean; codigo?: "ia_falhou"; texto: string; chamadas: Chamada[] }> {
+  try {
+    const resposta = await fetch("https://api.x.ai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${chave}` },
+      signal: AbortSignal.timeout(45000),
+      body: JSON.stringify({
+        model: MODELO_GROK,
+        temperature: 0.2,
+        max_tokens: 900,
+        messages: [
+          { role: "system", content: sistema(id, jogo) },
+          { role: "user", content: pedido },
+        ],
+        tools: ferramentas(),
+        tool_choice: "auto",
+      }),
+    });
+    if (!resposta.ok) {
+      await resposta.text().catch(() => "");
+      return { ok: false, codigo: "ia_falhou", texto: "", chamadas: [] };
     }
-    chamadas.push({ nome, args });
+    const corpo = (await resposta.json()) as {
+      choices?: Array<{ message?: { content?: string | null; tool_calls?: Array<{ function?: { name?: string; arguments?: string } }> } }>;
+    };
+    const mensagem = corpo.choices?.[0]?.message;
+    const chamadas: Chamada[] = [];
+    for (const call of mensagem?.tool_calls ?? []) {
+      const nome = call.function?.name ?? "";
+      if (!nome || nome === "agentes.rodar") continue;
+      let args: Record<string, unknown> = {};
+      try {
+        const cru = JSON.parse(call.function?.arguments || "{}") as unknown;
+        if (cru && typeof cru === "object" && !Array.isArray(cru)) args = cru as Record<string, unknown>;
+      } catch {
+        continue;
+      }
+      chamadas.push({ nome, args });
+    }
+    return { ok: true, texto: (mensagem?.content || "").trim().slice(0, 280), chamadas: chamadas.slice(0, LIMITE) };
+  } catch {
+    return { ok: false, codigo: "ia_falhou", texto: "", chamadas: [] };
   }
-  return { ok: true, texto: (mensagem?.content || "").trim().slice(0, 280), chamadas: chamadas.slice(0, LIMITE) };
 }
 
 async function aplicar(jogo: Jogo, nome: string, args: Record<string, unknown>): Promise<{ ok: boolean; text: string; jogo: Jogo }> {
@@ -102,7 +112,11 @@ async function aplicar(jogo: Jogo, nome: string, args: Record<string, unknown>):
   return applyTool(jogo, nome, args, { ia: "Grok", modelo: MODELO_GROK });
 }
 
-export async function rodarAgentes(pedido: string, pedidosIds: string[], jogo: Jogo): Promise<{ ok: boolean; texto: string; jogo: Jogo; agentes: Relato[] }> {
+export async function rodarAgentes(
+  pedido: string,
+  pedidosIds: string[],
+  jogo: Jogo,
+): Promise<{ ok: boolean; codigo?: CodigoAgente; texto: string; jogo: Jogo; agentes: Relato[] }> {
   if (deployPublico()) {
     return {
       ok: false,
@@ -112,11 +126,11 @@ export async function rodarAgentes(pedido: string, pedidosIds: string[], jogo: J
     };
   }
   const chave = process.env.XAI_API_KEY;
-  if (!chave) return { ok: false, texto: "O Grok não está disponível neste ambiente.", jogo, agentes: [] };
+  if (!chave) return { ok: false, codigo: "ia_sem_chave", texto: "", jogo, agentes: [] };
   const texto = pedido.trim().slice(0, 800);
-  if (!texto) return { ok: false, texto: "Escreva o pedido para a equipe.", jogo, agentes: [] };
+  if (!texto) return { ok: false, codigo: "pedido_vazio", texto: "", jogo, agentes: [] };
   const ids = [...new Set(pedidosIds.filter(ehAgente))].slice(0, EQUIPE.length);
-  if (!ids.length) return { ok: false, texto: "Escolha pelo menos um agente.", jogo, agentes: [] };
+  if (!ids.length) return { ok: false, codigo: "agentes_vazios", texto: "", jogo, agentes: [] };
   const partes = await Promise.all(ids.map(async (id) => ({ id, ...(await perguntar(id, texto, jogo, chave)) })));
   let atual = jogo;
   const agentes: Relato[] = [];
@@ -128,9 +142,11 @@ export async function rodarAgentes(pedido: string, pedidosIds: string[], jogo: J
       chamadas.push(`${chamada.nome} ${resultado.ok ? "ok" : resultado.text}`);
     }
     const nome = EQUIPE.find((item) => item.id === parte.id)?.nome ?? parte.id;
-    agentes.push({ id: parte.id, nome, ok: parte.ok, texto: parte.texto || (chamadas.length ? chamadas.join(" · ") : "sem mudança"), chamadas });
+    const textoAgente = parte.ok ? parte.texto || (chamadas.length ? chamadas.join(" · ") : "sem mudança") : "";
+    agentes.push({ id: parte.id, nome, ok: parte.ok, texto: textoAgente, chamadas, codigo: parte.codigo });
   }
   const ok = agentes.some((agente) => agente.ok);
-  const linha = agentes.map((agente) => `${agente.nome}: ${agente.texto}`).join(" | ");
-  return { ok, texto: linha || "A equipe não respondeu.", jogo: atual, agentes };
+  if (!ok) return { ok: false, codigo: "ia_falhou", texto: "", jogo: atual, agentes };
+  const linha = agentes.filter((agente) => agente.ok).map((agente) => `${agente.nome}: ${agente.texto}`).join(" | ");
+  return { ok: true, texto: linha, jogo: atual, agentes };
 }

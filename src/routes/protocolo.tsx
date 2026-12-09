@@ -22,7 +22,7 @@ function Protocolo() {
     <main className="mcp-doc">
       <p><a href="/estudio">Voltar à mesa</a></p>
       <h1>{titulo.cabeca}</h1>
-      <p>neuralGAmes {PROTOCOLO}</p>
+      <p>NeuralGames {PROTOCOLO}</p>
       <p>Protocolo para uma IA criar o jogo. O documento vai em <code>params.jogo</code> e volta em <code>structuredContent.jogo</code>.</p>
       <ol>
         <li><code>POST /api/mcp</code> com <code>initialize</code>, <code>tools/list</code> ou <code>tools/call</code>.</li>
