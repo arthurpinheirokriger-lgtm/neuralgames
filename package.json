@@ -1,6 +1,8 @@
 {
-  "name": "app-builder-workspace",
+  "name": "neuralgames",
+  "version": "0.1.0",
   "private": true,
+  "license": "UNLICENSED",
   "sideEffects": false,
   "type": "module",
   "overrides": {

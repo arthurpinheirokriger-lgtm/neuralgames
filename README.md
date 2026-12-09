@@ -4,7 +4,7 @@ Motor para uma IA gravar jogos 2D e 3D. A IA chama uma ferramenta. A pessoa vê 
 
 A mesa em `/` fala JSON-RPC com `/api/mcp`. Sem a mesa, um jogo salvo abre em `/jogar/$id`. A biblioteca fica em `/biblioteca`.
 
-O código é proprietário. Todos os direitos reservados.
+O código é proprietário (licença fechada, UNLICENSED). Todos os direitos reservados. O texto completo está no arquivo LICENSE.
 
 ## Como rodar
 
