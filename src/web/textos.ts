@@ -1,5 +1,6 @@
 import type { CopiaConferencia } from "../mcp/conferencia.ts";
 import type { CopiaOrigem } from "../mcp/origem.ts";
+import type { CopiaMarcas } from "../mcp/marcas.ts";
 import type { CopiaPlay } from "../mcp/playtest.ts";
 import { ESTUDIO, PAGINAS, type Estudio, type Paginas } from "./textos-estudio.ts";
 
@@ -120,6 +121,7 @@ export type Textos = {
   origem: CopiaOrigem;
   conferencia: CopiaConferencia;
   play: CopiaPlay;
+  marcas: CopiaMarcas;
   estudio: Estudio;
   paginas: Paginas;
 };
@@ -516,6 +518,34 @@ export const TEXTOS: Record<Lingua, Textos> = {
       so3d: "No 3D, o caminho fica de fora neste passe. O resultado está neste cartão.",
       camadas: "Camadas",
     },
+    marcas: {
+      marcar: "Marcar",
+      marcarAria: "Marcar na prévia e pausar",
+      pausado: "❚❚ Pausado · quadro {quadro} · {tempo}",
+      alfinete: "Alfinete (A)",
+      apagar: "Apagar (Del)",
+      semArrastar: "Marcar sem arrastar",
+      atalhos: "Atalhos de uma letra",
+      lista: "Marcas ({n})",
+      mandar: "Mandar {n} marcas à IA",
+      mandarUm: "Mandar 1 marca à IA",
+      aprovar: "Aprovar",
+      refazer: "Refazer a prova",
+      anuncio: "Alfinete {n} de {total}, {peca}: {frase}",
+      quadro: "quadro {n}",
+      frase: "Frase",
+      escolher: "Peça sob a marca",
+      nenhumaPeca: "Nenhuma peça",
+      soltar: "Soltar o alfinete na peça",
+      vazio: "Nenhuma marca ainda.",
+      enviando: "Enviando as marcas…",
+      passou: "A prova passou. O jogo não mudou.",
+      falhouProva: "A prova falhou. O jogo não mudou.",
+      pedidoCabeca: "Marcas na prévia. Um pedido só. Não grave.",
+      pedidoLinha: "{n}. {id} · {peca} · {x}, {y}: {frase}",
+      pedidoFim:
+        'Responda só com JSON: {"causa":"","proposta":[{"marca":"id","name":"entidade.atualizar","arguments":{}}]}. Uma chamada por alfinete, na mesma ordem. Nada é gravado.',
+    },
     estudio: ESTUDIO.pt,
     paginas: PAGINAS.pt,
   },
@@ -907,6 +937,34 @@ export const TEXTOS: Record<Lingua, Textos> = {
       pedidoOutra: "Declined. Propose another fix with play_test, in the proposta field, without applying it.",
       so3d: "In 3D, the path is left out of this pass. The result is in this card.",
       camadas: "Layers",
+    },
+    marcas: {
+      marcar: "Mark",
+      marcarAria: "Mark on the preview and pause",
+      pausado: "❚❚ Paused · frame {quadro} · {tempo}",
+      alfinete: "Pin (A)",
+      apagar: "Erase (Del)",
+      semArrastar: "Mark without dragging",
+      atalhos: "Single-letter shortcuts",
+      lista: "Marks ({n})",
+      mandar: "Send {n} marks to the AI",
+      mandarUm: "Send 1 mark to the AI",
+      aprovar: "Approve",
+      refazer: "Run the test again",
+      anuncio: "Pin {n} of {total}, {peca}: {frase}",
+      quadro: "frame {n}",
+      frase: "Sentence",
+      escolher: "Piece under the mark",
+      nenhumaPeca: "No piece",
+      soltar: "Drop the pin on the piece",
+      vazio: "No marks yet.",
+      enviando: "Sending the marks…",
+      passou: "The test passed. The game did not change.",
+      falhouProva: "The test failed. The game did not change.",
+      pedidoCabeca: "Marks on the preview. One request only. Do not save.",
+      pedidoLinha: "{n}. {id} · {peca} · {x}, {y}: {frase}",
+      pedidoFim:
+        'Reply with JSON only: {"causa":"","proposta":[{"marca":"id","name":"entidade.atualizar","arguments":{}}]}. One call per pin, in the same order. Nothing is saved.',
     },
     estudio: ESTUDIO.en,
     paginas: PAGINAS.en,
