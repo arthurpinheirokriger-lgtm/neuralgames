@@ -26,6 +26,7 @@ export type Mudanca = {
   antes: string;
   depois: string;
   novo: boolean;
+  marca?: string;
 };
 
 export type Contorno = {
@@ -37,7 +38,7 @@ export type Contorno = {
   novo: boolean;
 };
 
-export type Chamada = { name: string; arguments: Record<string, unknown> };
+export type Chamada = { name: string; arguments: Record<string, unknown>; marca?: string };
 
 export type Proposta = {
   causa: string;
@@ -278,6 +279,10 @@ export function comecarTeste(estado: EstadoPlay, segundos: number, quem: EstadoP
     copia: null,
     quem,
   };
+}
+
+export function abrirProposta(estado: EstadoPlay, proposta: Proposta): EstadoPlay {
+  return { ...estado, fase: "proposta", mensagem: "", proposta, copia: null, quem: "ia" };
 }
 
 export function receberProva(

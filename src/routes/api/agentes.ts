@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { rodarAgentes } from "@/mcp/agentes.server";
+import { respostaDasMarcas } from "@/mcp/marcas-pedido";
 import { sanitizeJogo } from "@/mcp/document";
 import { ehCodigoAgente, respostaStatusIa, statusDaEquipe, textoDoCodigo } from "@/mcp/erros-agentes";
 import { iaConectada } from "@/mcp/ia-conectada";
@@ -36,6 +37,8 @@ export const Route = createFileRoute("/api/agentes")({
               { status: 400 },
             );
           }
+          const marcas = await respostaDasMarcas(data);
+          if (marcas) return marcas;
           const pedido = typeof data.pedido === "string" ? data.pedido : "";
           const agentes = Array.isArray(data.agentes) ? data.agentes.filter((item) => typeof item === "string") : [];
           const resultado = await rodarAgentes(pedido, agentes, jogo);
